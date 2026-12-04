@@ -1050,6 +1050,21 @@ compute_custom_k_fold_CV <- function(processed_folds, ml_method, tuneGrid) {
     probs <- stats::predict(model, newdata = test_data, type = "prob")
     preds <- stats::predict(model, newdata = test_data)
 
+    # Guard: when kernlab cannot fit the class probabilities of an SVM ("line search fails"), caret returns an NA
+    # matrix with nrow(test_data) * n_classes rows (and the predicted classes may be NA too). Give them one row per
+    # test sample, so this hyperparameter combination is excluded in calculate_cv_metrics() instead of stopping the run.
+    # Inactive when the predictions have the expected size.
+    if (NROW(probs) != nrow(test_data)) {
+      warning(ml_method, ": class probabilities could not be computed in ", processed_folds$fold_name,
+              " (", paste(names(hp), hp[1, ], sep = " = ", collapse = ", "), "); this hyperparameter combination is excluded.",
+              call. = FALSE)
+      probs <- data.frame(matrix(NA_real_, nrow(test_data), length(levels(processed_folds$obs_test)),
+                                 dimnames = list(NULL, levels(processed_folds$obs_test))))
+    }
+    if (length(preds) != nrow(test_data)) {
+      preds <- factor(rep(NA_character_, nrow(test_data)), levels = levels(processed_folds$obs_test))
+    }
+
     # Prepare results
     rownames(hp) <- NULL
     hp <- tibble::as_tibble(hp)
@@ -2711,6 +2726,18 @@ calculate_cv_metrics = function(ml_model, metric, hyperparameters = NULL){
   # - AUROC / AUPRC: performance metrics computed using all predictions
   # within that resample.
   # NOTE: AUROC and AUPRC are constant within each Resample because they are calculated once per fold using all samples in that fold.
+
+  # Hyperparameter combinations without class probabilities in some fold (see compute_custom_k_fold_CV()) are
+  # excluded before computing the metrics. Inactive when all probabilities are available.
+  if (!is.null(hyperparameters) && anyNA(ml_model$Prediction_folds$yes)) {
+    failed = ml_model$Prediction_folds %>%
+      dplyr::group_by(dplyr::across(dplyr::all_of(hyperparameters))) %>%
+      dplyr::summarise(failed = anyNA(yes), .groups = "drop")
+    if (all(failed$failed)) stop("No hyperparameter combination could compute class probabilities in every fold.")
+    ml_model$Prediction_folds = ml_model$Prediction_folds %>%
+      dplyr::semi_join(failed[!failed$failed, hyperparameters, drop = FALSE], by = hyperparameters)
+    warning(sum(failed$failed), " hyperparameter combination(s) excluded: class probabilities missing in at least one fold.", call. = FALSE)
+  }
 
   ml_model$Prediction_folds = ml_model$Prediction_folds %>%
     dplyr::group_by(dplyr::across(dplyr::all_of(group_vars))) %>% ## Group by resample and parameters
