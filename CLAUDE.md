@@ -100,7 +100,10 @@ Contract of a fold construction function:
 
 ### Cross-Validation Strategies
 - Default: Repeated stratified k-fold
-- Multi-cohort: Leave-One-Dataset-Out (LODO) via `construct_stratified_cohort_folds()`
+- Multi-cohort: Leave-One-Dataset-Out (LODO) via `construct_stratified_cohort_folds()` (k folds within each cohort, merged across cohorts)
+- Leave-one-cohort-out inner CV (added 2026-12-05, classification only): `compute_features.training.ML(inner_cv = "leave_one_cohort_out", batch_var = ...)` builds one fold per cohort with `construct_leave_one_cohort_out_folds()` (train on the other cohorts, validate on that cohort; folds named `Out_<cohort>`; stops if < 2 cohorts or a cohort has a single class). `k_folds`, `n_rep` and `LODO` are then ignored. The `dataset` column is added to `train_data` when `LODO = TRUE` or `inner_cv = "leave_one_cohort_out"`. Default `inner_cv = "kfold"` keeps the previous behaviour. Survival stops with an error if `inner_cv` or `cv_summary` is not the default.
+- Fold summary for selection (added 2026-12-05, classification only): `cv_summary = "median"` (default, unchanged) or `"mean"`. Passed to `calculate_cv_metrics(summary = )` and `compute_cv_AUC(summary = )`. With `"mean"`, `calculate_cv_metrics()` first takes one value per resample (group by `Resample` + hyperparameters), then the mean across resamples, so every fold weighs the same; the median mode takes the median over all prediction rows (folds weighted by size). `compute_cv_AUC()` then ranks models by `Mean_AUROC`/`Mean_AUPRC` with `SD_*` columns (instead of `Median_*`/`MAD_*`), and `plot_cv_metric()` takes `stat`/`spread` column prefixes for its labels. The returned `AUROC_median`/`AUPRC_median` keep their names in both modes.
+- First use: multideconv paper, nested LODO on 6 melanoma cohorts (outer: one held-out cohort; inner: leave-one-cohort-out on the 5 training cohorts, `cv_summary = "mean"`; pooled scaling done in the paper's fold function wrapper, not in pipeML).
 
 ### Parallelization
 - `doParallel` + `foreach %dopar%` for cross-fold parallelization

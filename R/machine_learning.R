@@ -3,7 +3,7 @@ utils::globalVariables(c(
   "obs", "yes", "AUROC", "AUPRC", "Precision", "F1", "MCC", "Kappa", "AccuracySD",
   "KappaSD", "features", "Overall", "importance", "weighted_importance", "Category",
   "Trait", "dataset", "Models", "binomial", "Actual", "Prediction", ".outcome",
-  "Median_AUROC", "Median_AUPRC", "SD_AUROC", "SD_AUPRC", "Mean_Accuracy", "SD_Accuracy",
+  "Median_AUROC", "Median_AUPRC", "SD_AUROC", "SD_AUPRC", "Mean_AUROC", "Mean_AUPRC", "Mean_Accuracy", "SD_Accuracy",
   "resample", "rowIndex", "Samples", "color.roc", "color.prc", "Folder", "AUC_roc",
   "AUC_prc", "Cohort", "medianAUROC", "medianAUPRC", "fpr", ".",
   "Value", "feature", "shap_value", "mean_shap", "direction", "seed",
@@ -71,13 +71,21 @@ utils::globalVariables(c(
 #' @param preprocess Logical. If \code{TRUE} (default), near-zero variance and highly correlated features are
 #'   removed with \code{preprocess_features()}: once on all training samples before the cross-validation, or,
 #'   with \code{fold_construction_fun}, on the training part of each fold and on the final training set.
+#' @param inner_cv Character. \code{"kfold"} (default): folds from \code{k_folds} and \code{n_rep} (stratified by
+#'   cohort with \code{LODO = TRUE}). \code{"leave_one_cohort_out"}: one fold per cohort of the \code{dataset}
+#'   column, trained on the other cohorts and validated on that cohort; \code{k_folds}, \code{n_rep} and
+#'   \code{LODO} are not used.
+#' @param cv_summary Character. How the metric of each hyperparameter combination and of each model is summarized
+#'   across the cross-validation folds to select them: \code{"median"} (default) or \code{"mean"} (mean of the
+#'   per-fold values, each fold weighted equally whatever its size).
 #'
 #' @return A list containing:
 #' \itemize{
 #'   \item \code{Model}: the selected machine learning model, trained on all training samples
 #'   \item \code{ML_Models}: all trained machine learning models (models that predict the same value for all
 #'     training samples are excluded)
-#'   \item \code{AUROC_median}, \code{AUPRC_median}: median and MAD of the cross-validation AUROC and AUPRC of each model
+#'   \item \code{AUROC_median}, \code{AUPRC_median}: median and MAD (with \code{cv_summary = "mean"}: mean and SD)
+#'     of the cross-validation AUROC and AUPRC of each model
 #'   \item \code{Custom_output}: output of \code{fold_construction_fun} for the selected model (only with a custom function)
 #' }
 #'
@@ -87,7 +95,7 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", file_
                              ncores = NULL, return = FALSE, fold_construction_fun = NULL,
                              fold_construction_args_fixed = NULL,
                              fold_construction_args_tunable = NULL,
-                             seed = 123, preprocess = TRUE){
+                             seed = 123, preprocess = TRUE, inner_cv = "kfold", cv_summary = "median"){
 
   ensure_caret() # the "knn" model needs caret attached (see ensure_caret())
   if (!is.null(seed)) set.seed(seed)
@@ -103,7 +111,10 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", file_
   ######### Machine Learning models
 
   ######### Stratify K fold cross-validation
-  if(LODO == T){
+  if(inner_cv == "leave_one_cohort_out"){
+    multifolds = construct_leave_one_cohort_out_folds(train_data, 'dataset', 'target')
+    train_data = train_data %>% dplyr::select(-dataset)
+  }else if(LODO == T){
     multifolds = construct_stratified_cohort_folds(train_data, 'dataset', 'target', k_folds = k_folds, n_rep = n_rep)
     train_data = train_data %>% dplyr::select(-dataset) #After creating multifolds we remove this variable to be able to train
   }else{
@@ -378,7 +389,7 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", file_
         names(model)[names(model) == "results"] <- "Results_folds"
         names(model)[names(model) == "resample"] <- "Resample_matrix"
 
-        res <- calculate_cv_metrics(model, metric, hyperparams[[name]])
+        res <- calculate_cv_metrics(model, metric, hyperparams[[name]], summary = cv_summary)
 
         # Remove transition objects (might change after with better code)
         model$Prediction_folds = NULL
@@ -432,7 +443,7 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", file_
 
         # Iterate over models and update everything
         updated_results <- lapply(names(models), function(name){
-          res <- calculate_cv_metrics(models[[name]], metric, hyperparams[[name]]) #Re-tuned hyperparams based on a different metric than 'Accuracy'
+          res <- calculate_cv_metrics(models[[name]], metric, hyperparams[[name]], summary = cv_summary) #Re-tuned hyperparams based on a different metric than 'Accuracy'
 
           # Re-calculate training set based on new optimized hyperparams
           training_all <- do.call(
@@ -489,7 +500,7 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", file_
 
         # Iterate over models and update everything
         updated_results <- lapply(names(models), function(name){
-          res <- calculate_cv_metrics(models[[name]], metric, hyperparams[[name]]) #Re-tuned hyperparams based on a different metric than 'Accuracy' (e.g. AUROC)
+          res <- calculate_cv_metrics(models[[name]], metric, hyperparams[[name]], summary = cv_summary) #Re-tuned hyperparams based on a different metric than 'Accuracy' (e.g. AUROC)
 
           ###### Re-calculate training set
           # Here res$bestTune only has the ML hyperparameters of the model (no feature parameters to tune): it is passed
@@ -961,7 +972,7 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", file_
   gc()
 
   #Top model with best accuracy or AUC
-  metrics = compute_cv_AUC(ensembleResults, file_name = file_name, AUC_type = metric, return = return)
+  metrics = compute_cv_AUC(ensembleResults, file_name = file_name, AUC_type = metric, return = return, summary = cv_summary)
 
   top_model = metrics[["Top_model"]]
   AUROC_median = metrics[["AUROC"]]
@@ -1167,6 +1178,18 @@ compute_custom_k_fold_CV <- function(processed_folds, ml_method, tuneGrid) {
 #' @param preprocess Logical. If \code{TRUE} (default), near-constant and highly correlated (|r| > 0.9)
 #'   features are removed before training (see Details). The features must then be numeric. Use \code{FALSE}
 #'   to train on the features as given.
+#' @param inner_cv Character. Cross-validation used to tune the hyperparameters and select the model
+#'   (classification):
+#'   \itemize{
+#'     \item \code{"kfold"} (default): repeated k-fold cross-validation (\code{k_folds}, \code{n_rep}), stratified
+#'       by cohort with \code{LODO = TRUE}.
+#'     \item \code{"leave_one_cohort_out"}: one fold per cohort of \code{batch_var}, trained on the other cohorts
+#'       and validated on that cohort. \code{batch_var} is required (at least 2 cohorts, each with samples of both
+#'       classes); \code{k_folds}, \code{n_rep} and \code{LODO} are not used.
+#'   }
+#' @param cv_summary Character. Summary of the cross-validation metric across folds used to select the
+#'   hyperparameters and the model (classification): \code{"median"} (default) or \code{"mean"} (each fold
+#'   weighted equally, whatever its size).
 #'
 #' @details
 #' Classification trains and tunes 11 algorithms with \pkg{caret} (\code{treebag}, \code{rf}, \code{C5.0},
@@ -1238,7 +1261,11 @@ compute_features.training.ML = function(features_train, task_type = c("classific
                                         time_var = NULL, event_var = NULL, metric = NULL, k_folds = 10, n_rep = 5, LODO = FALSE,
                                         batch_var = NULL, file_name = NULL, ncores = NULL, return = FALSE,
                                         fold_construction_fun = NULL, fold_construction_args_fixed = NULL, fold_construction_args_tunable = NULL,
-                                        seed = 123, preprocess = TRUE){
+                                        seed = 123, preprocess = TRUE, inner_cv = c("kfold", "leave_one_cohort_out"),
+                                        cv_summary = c("median", "mean")){
+
+  inner_cv <- match.arg(inner_cv)
+  cv_summary <- match.arg(cv_summary)
 
   # ---------------------------------------------------------------------------
   # Validate task_type and required arguments
@@ -1282,6 +1309,14 @@ compute_features.training.ML = function(features_train, task_type = c("classific
     stop("When `LODO = TRUE`, `batch_var` (the cohort of each sample) must be provided.\n")
   }
 
+  if (inner_cv == "leave_one_cohort_out" && is.null(batch_var)) {
+    stop("When `inner_cv = \"leave_one_cohort_out\"`, `batch_var` (the cohort of each sample) must be provided.\n")
+  }
+
+  if (task_type == "survival" && (inner_cv != "kfold" || cv_summary != "median")) {
+    stop("`inner_cv = \"leave_one_cohort_out\"` and `cv_summary = \"mean\"` are only available for classification.\n")
+  }
+
 
   # ---------------------------------------------------------------------------
   # === CASE 1: CLASSIFICATION TASK ==========================================
@@ -1298,7 +1333,7 @@ compute_features.training.ML = function(features_train, task_type = c("classific
 
     train_data$target <- factor(train_data$target, levels = c("no", "yes"))  # Order, just in case to ensure positive class is not well defined
 
-    if(LODO == T){
+    if(LODO == T || inner_cv == "leave_one_cohort_out"){
       train_data = train_data %>%
         dplyr::mutate(dataset = batch_var)
     }
@@ -1308,7 +1343,7 @@ compute_features.training.ML = function(features_train, task_type = c("classific
                                  file_name = file_name, LODO = LODO, ncores = ncores, return= return,
                                  fold_construction_fun = fold_construction_fun, fold_construction_args_fixed = fold_construction_args_fixed,
                                  fold_construction_args_tunable = fold_construction_args_tunable,
-                                 seed = seed, preprocess = preprocess)
+                                 seed = seed, preprocess = preprocess, inner_cv = inner_cv, cv_summary = cv_summary)
 
   }
 
@@ -1653,16 +1688,19 @@ compute_features.ML <- function(features_train, features_test, coldata,
 #'   (\code{AUROC_CV_methods_<file_name>.pdf} and \code{AUPRC_CV_methods_<file_name>.pdf}): models sorted from best to worst,
 #'   selected model highlighted, error bars of one MAD and a dashed line for a random classifier
 #'   ([plot_cv_metric()], also used for the survival C-index).
+#' @param summary Character. \code{"median"} (default): median and MAD across resamples. \code{"mean"}: mean and
+#'   SD across resamples (columns \code{Mean_*} and \code{SD_*}), each resample weighted equally.
 #'
 #' @return A list containing:
 #' \describe{
-#'   \item{\code{AUROC}}{Data frame with the median (\code{Median_AUROC}) and MAD (\code{MAD_AUROC}) of AUROC for each model, sorted from best to worst.}
-#'   \item{\code{AUPRC}}{Data frame with the median (\code{Median_AUPRC}) and MAD (\code{MAD_AUPRC}) of AUPRC for each model, sorted from best to worst.}
-#'   \item{\code{Top_model}}{Character string: the model with the highest median value for the selected metric (\code{AUC_type}).}
+#'   \item{\code{AUROC}}{Data frame with the median (\code{Median_AUROC}) and MAD (\code{MAD_AUROC}) of AUROC for each model
+#'     (with \code{summary = "mean"}: \code{Mean_AUROC} and \code{SD_AUROC}), sorted from best to worst.}
+#'   \item{\code{AUPRC}}{Same for AUPRC.}
+#'   \item{\code{Top_model}}{Character string: the model with the highest median (or mean) value for the selected metric (\code{AUC_type}).}
 #' }
 #'
 #' @keywords internal
-compute_cv_AUC = function(models, file_name = NULL, AUC_type = "AUROC", return = TRUE){
+compute_cv_AUC = function(models, file_name = NULL, AUC_type = "AUROC", return = TRUE, summary = "median"){
 
   if(!(AUC_type %in% c("AUROC", "AUPRC"))){
     stop("AUC type provided don't correspond neither to ROC or PRC")
@@ -1687,21 +1725,40 @@ compute_cv_AUC = function(models, file_name = NULL, AUC_type = "AUROC", return =
   auprc_data = do.call(rbind, auprc)
 
   ### Calculate AUROC and AUPRC across resamples for each model
-  res_auroc <- auroc_data %>%
-    dplyr::group_by(model) %>%
-    dplyr::summarise(
-      Median_AUROC = median(.data$AUROC),
-      MAD_AUROC = stats::mad(.data$AUROC)
-    ) %>%
-    dplyr::arrange(desc(Median_AUROC))
+  if (summary == "mean") {
+    res_auroc <- auroc_data %>%
+      dplyr::group_by(model) %>%
+      dplyr::summarise(
+        Mean_AUROC = mean(.data$AUROC),
+        SD_AUROC = stats::sd(.data$AUROC)
+      ) %>%
+      dplyr::arrange(desc(Mean_AUROC))
 
-  res_auprc <- auprc_data %>%
-    dplyr::group_by(model) %>%
-    dplyr::summarise(
-      Median_AUPRC = median(.data$AUPRC),
-      MAD_AUPRC = stats::mad(.data$AUPRC)
-    ) %>%
-    dplyr::arrange(desc(Median_AUPRC))
+    res_auprc <- auprc_data %>%
+      dplyr::group_by(model) %>%
+      dplyr::summarise(
+        Mean_AUPRC = mean(.data$AUPRC),
+        SD_AUPRC = stats::sd(.data$AUPRC)
+      ) %>%
+      dplyr::arrange(desc(Mean_AUPRC))
+  } else {
+    res_auroc <- auroc_data %>%
+      dplyr::group_by(model) %>%
+      dplyr::summarise(
+        Median_AUROC = median(.data$AUROC),
+        MAD_AUROC = stats::mad(.data$AUROC)
+      ) %>%
+      dplyr::arrange(desc(Median_AUROC))
+
+    res_auprc <- auprc_data %>%
+      dplyr::group_by(model) %>%
+      dplyr::summarise(
+        Median_AUPRC = median(.data$AUPRC),
+        MAD_AUPRC = stats::mad(.data$AUPRC)
+      ) %>%
+      dplyr::arrange(desc(Median_AUPRC))
+  }
+  stat <- if (summary == "mean") c("Mean", "SD") else c("Median", "MAD")
 
 
   if(return){
@@ -1710,13 +1767,14 @@ compute_cv_AUC = function(models, file_name = NULL, AUC_type = "AUROC", return =
 
     grDevices::pdf(paste0("Results/AUROC_CV_methods_", file_name, ".pdf"), width = 10)
     plot(plot_cv_metric(res_auroc, "AUROC", chance = 0.5, selected_model = selected_model, selected_by = AUC_type,
-                        n_resamples = n_resamples))
+                        n_resamples = n_resamples, stat = stat[1], spread = stat[2]))
     grDevices::dev.off()
 
     # A random classifier has an AUPRC equal to the proportion of positive samples
     grDevices::pdf(paste0("Results/AUPRC_CV_methods_", file_name, ".pdf"), width = 10)
     plot(plot_cv_metric(res_auprc, "AUPRC", chance = mean(models[[1]]$trainingData$.outcome == "yes"),
-                        selected_model = selected_model, selected_by = AUC_type, n_resamples = n_resamples))
+                        selected_model = selected_model, selected_by = AUC_type, n_resamples = n_resamples,
+                        stat = stat[1], spread = stat[2]))
     grDevices::dev.off()
 
   }
@@ -1756,14 +1814,16 @@ compute_cv_AUC = function(models, file_name = NULL, AUC_type = "AUROC", return =
 #'   survival model names).
 #' @param chance_label Character. Name of the random prediction in the caption. Default:
 #'   \code{"random classifier"}.
+#' @param stat,spread Character. Prefixes of the columns of \code{res} with the summary of each model and its
+#'   spread: \code{"Median"} and \code{"MAD"} (default), or \code{"Mean"} and \code{"SD"}.
 #'
 #' @return A ggplot object.
 #' @keywords internal
 plot_cv_metric <- function(res, metric, chance, selected_model, selected_by, n_resamples, label = metric,
-                           wrap_names = FALSE, chance_label = "random classifier") {
+                           wrap_names = FALSE, chance_label = "random classifier", stat = "Median", spread = "MAD") {
   df <- data.frame(model = factor(res$model, levels = res$model),
-                   median = res[[paste0("Median_", metric)]],
-                   mad = res[[paste0("MAD_", metric)]])
+                   median = res[[paste0(stat, "_", metric)]],
+                   mad = res[[paste0(spread, "_", metric)]])
   df$selected <- ifelse(df$model == selected_model, "selected", "other")
   df$lower <- pmax(0, df$median - df$mad)
   df$upper <- pmin(1, df$median + df$mad)
@@ -1778,11 +1838,11 @@ plot_cv_metric <- function(res, metric, chance, selected_model, selected_by, n_r
     ggplot2::scale_y_continuous(breaks = seq(0, 1, by = 0.1), expand = c(0, 0)) +
     ggplot2::coord_cartesian(ylim = c(0, 1.08)) +
     ggplot2::labs(title = paste0("Cross-validation ", label, " of each model"),
-                  subtitle = paste0("Median across ", n_resamples, " resamples (error bars: +/- MAD). ",
+                  subtitle = paste0(stat, " across ", n_resamples, " resamples (error bars: +/- ", spread, "). ",
                                     "Selected model, by ", selected_by, ", in blue: ", selected_model),
                   caption = paste0("Dashed line: ", chance_label, " (", sprintf("%.2f", chance), ")"),
                   x = NULL,
-                  y = paste0("Median ", label)) +
+                  y = paste0(stat, " ", label)) +
     ggplot2::theme_minimal(base_size = 12) +
     ggplot2::theme(plot.title = ggplot2::element_text(face = "bold"),
                    plot.title.position = "plot",
@@ -2664,6 +2724,43 @@ construct_stratified_cohort_folds = function(train_data, batch_id, target_id, k_
   return(multifolds)
 }
 
+#' Construct Leave-One-Cohort-Out Folds for Cross-Validation
+#'
+#' Generates one cross-validation fold per cohort: the model is trained on all other cohorts and validated on
+#' that cohort.
+#'
+#' @param train_data Data frame containing the training data.
+#' @param batch_id Column name indicating cohort or batch membership for each sample.
+#' @param target_id Column name of the target variable.
+#'
+#' @return A named list with the row indices of the training samples of each fold (all samples outside the
+#'   validation cohort), named \code{Out_<cohort>}.
+#'
+#' @details Stops with an error if there are fewer than 2 cohorts, or if a cohort has samples of a single class
+#'   (its AUROC and AUPRC could not be computed).
+#'
+#' @keywords internal
+construct_leave_one_cohort_out_folds = function(train_data, batch_id, target_id){
+
+  cohort <- as.character(train_data[[batch_id]])
+  cohorts <- unique(cohort)
+  if (length(cohorts) < 2) {
+    stop("Leave-one-cohort-out cross-validation needs at least 2 cohorts in `batch_var`.\n")
+  }
+
+  # The AUROC and AUPRC of a validation cohort need samples of both classes
+  n_classes <- sapply(cohorts, function(co) length(unique(train_data[[target_id]][cohort == co])))
+  if (any(n_classes < 2)) {
+    stop("Cohort(s) with samples of a single class, which cannot be validation folds: ",
+         paste(cohorts[n_classes < 2], collapse = ", "), ".\n")
+  }
+
+  multifolds <- lapply(cohorts, function(co) which(cohort != co))
+  names(multifolds) <- paste0("Out_", make.names(cohorts))
+
+  return(multifolds)
+}
+
 #' Calculate Cross-Validated Metrics for Machine Learning Models
 #'
 #' This function computes cross-validated performance metrics for a trained machine learning model,
@@ -2676,6 +2773,9 @@ construct_stratified_cohort_folds = function(train_data, batch_id, target_id, k_
 #' @param hyperparameters Character vector of hyperparameter column names of `Prediction_folds` to evaluate. For a model
 #'   without hyperparameters (treebag), `"parameter"` is used: the column that holds `"none"`. With `NULL`, no
 #'   hyperparameter tuning is performed and all resamples get the same aggregated value.
+#' @param summary Character. How each hyperparameter combination is summarized across resamples to select it:
+#'   \code{"median"} (default; median over the out-of-fold predictions of all resamples) or \code{"mean"} (one value
+#'   per resample, then their mean: each resample weighted equally, whatever its size).
 #'
 #' @return A list containing:
 #' \describe{
@@ -2700,7 +2800,7 @@ construct_stratified_cohort_folds = function(train_data, batch_id, target_id, k_
 #' This workflow ensures robust cross-validation evaluation and hyperparameter tuning in a reproducible way.
 #'
 #' @keywords internal
-calculate_cv_metrics = function(ml_model, metric, hyperparameters = NULL){
+calculate_cv_metrics = function(ml_model, metric, hyperparameters = NULL, summary = "median"){
 
   ## List hyperparameters
   if(is.null(hyperparameters)==F){
@@ -2800,15 +2900,34 @@ calculate_cv_metrics = function(ml_model, metric, hyperparameters = NULL){
     # - `df_avg` contains AUROC, AUPRC, and Accuracy for each resample using the tuned model
 
     ## Average across all resamples and per hyperparameter configuration
-    ml_model$Results_folds <- ml_model$Prediction_folds %>%
-      dplyr::group_by(dplyr::across(dplyr::all_of(hyperparameters))) %>% ## here we only group by hyperparameter not resample (to choose best hyperparams combination)
-      dplyr::summarise(
-        AUROC = median(AUROC, na.rm = TRUE),
-        AUPRC = median(AUPRC, na.rm = TRUE),
-        Accuracy = median(Accuracy, na.rm = TRUE),
-        .groups = "keep"  # Ensures all groups are retained
-      ) %>%
-      dplyr::ungroup()
+    if (summary == "mean") {
+      # One value per resample (AUROC and AUPRC are constant within a resample), then the mean across resamples
+      ml_model$Results_folds <- ml_model$Prediction_folds %>%
+        dplyr::group_by(dplyr::across(dplyr::all_of(group_vars))) %>%
+        dplyr::summarise(
+          AUROC = median(AUROC, na.rm = TRUE),
+          AUPRC = median(AUPRC, na.rm = TRUE),
+          Accuracy = median(Accuracy, na.rm = TRUE),
+          .groups = "drop"
+        ) %>%
+        dplyr::group_by(dplyr::across(dplyr::all_of(hyperparameters))) %>%
+        dplyr::summarise(
+          AUROC = mean(AUROC, na.rm = TRUE),
+          AUPRC = mean(AUPRC, na.rm = TRUE),
+          Accuracy = mean(Accuracy, na.rm = TRUE),
+          .groups = "drop"
+        )
+    } else {
+      ml_model$Results_folds <- ml_model$Prediction_folds %>%
+        dplyr::group_by(dplyr::across(dplyr::all_of(hyperparameters))) %>% ## here we only group by hyperparameter not resample (to choose best hyperparams combination)
+        dplyr::summarise(
+          AUROC = median(AUROC, na.rm = TRUE),
+          AUPRC = median(AUPRC, na.rm = TRUE),
+          Accuracy = median(Accuracy, na.rm = TRUE),
+          .groups = "keep"  # Ensures all groups are retained
+        ) %>%
+        dplyr::ungroup()
+    }
 
     ##### Hyperparameter tuning
     tune = which.max(data.frame(ml_model$Results_folds)[,metric]) # Tuning parameter (select combination with top AUROC or AUPRC)

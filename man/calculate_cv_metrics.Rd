@@ -4,7 +4,12 @@
 \alias{calculate_cv_metrics}
 \title{Calculate Cross-Validated Metrics for Machine Learning Models}
 \usage{
-calculate_cv_metrics(ml_model, metric, hyperparameters = NULL)
+calculate_cv_metrics(
+  ml_model,
+  metric,
+  hyperparameters = NULL,
+  summary = "median"
+)
 }
 \arguments{
 \item{ml_model}{A trained machine learning model object containing \code{Prediction_folds} (out-of-fold predictions),
@@ -15,6 +20,10 @@ calculate_cv_metrics(ml_model, metric, hyperparameters = NULL)
 \item{hyperparameters}{Character vector of hyperparameter column names of \code{Prediction_folds} to evaluate. For a model
 without hyperparameters (treebag), \code{"parameter"} is used: the column that holds \code{"none"}. With \code{NULL}, no
 hyperparameter tuning is performed and all resamples get the same aggregated value.}
+
+\item{summary}{Character. How each hyperparameter combination is summarized across resamples to select it:
+\code{"median"} (default; median over the out-of-fold predictions of all resamples) or \code{"mean"} (one value
+per resample, then their mean: each resample weighted equally, whatever its size).}
 }
 \value{
 A list containing:

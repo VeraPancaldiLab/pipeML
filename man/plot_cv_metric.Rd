@@ -13,7 +13,9 @@ plot_cv_metric(
   n_resamples,
   label = metric,
   wrap_names = FALSE,
-  chance_label = "random classifier"
+  chance_label = "random classifier",
+  stat = "Median",
+  spread = "MAD"
 )
 }
 \arguments{
@@ -38,6 +40,9 @@ survival model names).}
 
 \item{chance_label}{Character. Name of the random prediction in the caption. Default:
 \code{"random classifier"}.}
+
+\item{stat, spread}{Character. Prefixes of the columns of \code{res} with the summary of each model and its
+spread: \code{"Median"} and \code{"MAD"} (default), or \code{"Mean"} and \code{"SD"}.}
 }
 \value{
 A ggplot object.

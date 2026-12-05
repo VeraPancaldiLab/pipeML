@@ -23,7 +23,9 @@ compute_features.training.ML(
   fold_construction_args_fixed = NULL,
   fold_construction_args_tunable = NULL,
   seed = 123,
-  preprocess = TRUE
+  preprocess = TRUE,
+  inner_cv = c("kfold", "leave_one_cohort_out"),
+  cv_summary = c("median", "mean")
 )
 }
 \arguments{
@@ -107,6 +109,20 @@ workers is not covered: seed those workers inside that function.}
 \item{preprocess}{Logical. If \code{TRUE} (default), near-constant and highly correlated (|r| > 0.9)
 features are removed before training (see Details). The features must then be numeric. Use \code{FALSE}
 to train on the features as given.}
+
+\item{inner_cv}{Character. Cross-validation used to tune the hyperparameters and select the model
+(classification):
+\itemize{
+\item \code{"kfold"} (default): repeated k-fold cross-validation (\code{k_folds}, \code{n_rep}), stratified
+by cohort with \code{LODO = TRUE}.
+\item \code{"leave_one_cohort_out"}: one fold per cohort of \code{batch_var}, trained on the other cohorts
+and validated on that cohort. \code{batch_var} is required (at least 2 cohorts, each with samples of both
+classes); \code{k_folds}, \code{n_rep} and \code{LODO} are not used.
+}}
+
+\item{cv_summary}{Character. Summary of the cross-validation metric across folds used to select the
+hyperparameters and the model (classification): \code{"median"} (default) or \code{"mean"} (each fold
+weighted equally, whatever its size).}
 }
 \value{
 A named list:

@@ -4,7 +4,13 @@
 \alias{compute_cv_AUC}
 \title{Internal: Compute Cross-Validated AUROC and AUPRC for ML Models}
 \usage{
-compute_cv_AUC(models, file_name = NULL, AUC_type = "AUROC", return = TRUE)
+compute_cv_AUC(
+  models,
+  file_name = NULL,
+  AUC_type = "AUROC",
+  return = TRUE,
+  summary = "median"
+)
 }
 \arguments{
 \item{models}{Named list of trained ML models. Each model must contain a \code{$resample} data frame with \code{AUROC} and \code{AUPRC} columns
@@ -18,13 +24,17 @@ compute_cv_AUC(models, file_name = NULL, AUC_type = "AUROC", return = TRUE)
 (\code{AUROC_CV_methods_<file_name>.pdf} and \code{AUPRC_CV_methods_<file_name>.pdf}): models sorted from best to worst,
 selected model highlighted, error bars of one MAD and a dashed line for a random classifier
 (\code{\link[=plot_cv_metric]{plot_cv_metric()}}, also used for the survival C-index).}
+
+\item{summary}{Character. \code{"median"} (default): median and MAD across resamples. \code{"mean"}: mean and
+SD across resamples (columns \code{Mean_*} and \code{SD_*}), each resample weighted equally.}
 }
 \value{
 A list containing:
 \describe{
-\item{\code{AUROC}}{Data frame with the median (\code{Median_AUROC}) and MAD (\code{MAD_AUROC}) of AUROC for each model, sorted from best to worst.}
-\item{\code{AUPRC}}{Data frame with the median (\code{Median_AUPRC}) and MAD (\code{MAD_AUPRC}) of AUPRC for each model, sorted from best to worst.}
-\item{\code{Top_model}}{Character string: the model with the highest median value for the selected metric (\code{AUC_type}).}
+\item{\code{AUROC}}{Data frame with the median (\code{Median_AUROC}) and MAD (\code{MAD_AUROC}) of AUROC for each model
+(with \code{summary = "mean"}: \code{Mean_AUROC} and \code{SD_AUROC}), sorted from best to worst.}
+\item{\code{AUPRC}}{Same for AUPRC.}
+\item{\code{Top_model}}{Character string: the model with the highest median (or mean) value for the selected metric (\code{AUC_type}).}
 }
 }
 \description{

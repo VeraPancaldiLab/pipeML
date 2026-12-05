@@ -17,7 +17,9 @@ compute_k_fold_CV(
   fold_construction_args_fixed = NULL,
   fold_construction_args_tunable = NULL,
   seed = 123,
-  preprocess = TRUE
+  preprocess = TRUE,
+  inner_cv = "kfold",
+  cv_summary = "median"
 )
 }
 \arguments{
@@ -66,6 +68,15 @@ fitting are reproducible. \code{NULL} leaves the random number generator untouch
 \item{preprocess}{Logical. If \code{TRUE} (default), near-zero variance and highly correlated features are
 removed with \code{preprocess_features()}: once on all training samples before the cross-validation, or,
 with \code{fold_construction_fun}, on the training part of each fold and on the final training set.}
+
+\item{inner_cv}{Character. \code{"kfold"} (default): folds from \code{k_folds} and \code{n_rep} (stratified by
+cohort with \code{LODO = TRUE}). \code{"leave_one_cohort_out"}: one fold per cohort of the \code{dataset}
+column, trained on the other cohorts and validated on that cohort; \code{k_folds}, \code{n_rep} and
+\code{LODO} are not used.}
+
+\item{cv_summary}{Character. How the metric of each hyperparameter combination and of each model is summarized
+across the cross-validation folds to select them: \code{"median"} (default) or \code{"mean"} (mean of the
+per-fold values, each fold weighted equally whatever its size).}
 }
 \value{
 A list containing:
@@ -73,7 +84,8 @@ A list containing:
 \item \code{Model}: the selected machine learning model, trained on all training samples
 \item \code{ML_Models}: all trained machine learning models (models that predict the same value for all
 training samples are excluded)
-\item \code{AUROC_median}, \code{AUPRC_median}: median and MAD of the cross-validation AUROC and AUPRC of each model
+\item \code{AUROC_median}, \code{AUPRC_median}: median and MAD (with \code{cv_summary = "mean"}: mean and SD)
+of the cross-validation AUROC and AUPRC of each model
 \item \code{Custom_output}: output of \code{fold_construction_fun} for the selected model (only with a custom function)
 }
 }
