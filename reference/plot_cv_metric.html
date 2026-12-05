@@ -63,7 +63,9 @@ the limits of the metrics) and a dashed line for the performance of a random pre
 <span>  <span class="va">n_resamples</span>,</span>
 <span>  label <span class="op">=</span> <span class="va">metric</span>,</span>
 <span>  wrap_names <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  chance_label <span class="op">=</span> <span class="st">"random classifier"</span></span>
+<span>  chance_label <span class="op">=</span> <span class="st">"random classifier"</span>,</span>
+<span>  stat <span class="op">=</span> <span class="st">"Median"</span>,</span>
+<span>  spread <span class="op">=</span> <span class="st">"MAD"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -109,6 +111,11 @@ survival model names).</p></dd>
 <dt id="arg-chance-label">chance_label<a class="anchor" aria-label="anchor" href="#arg-chance-label"></a></dt>
 <dd><p>Character. Name of the random prediction in the caption. Default:
 <code>"random classifier"</code>.</p></dd>
+
+
+<dt id="arg-stat-spread">stat, spread<a class="anchor" aria-label="anchor" href="#arg-stat-spread"></a></dt>
+<dd><p>Character. Prefixes of the columns of <code>res</code> with the summary of each model and its
+spread: <code>"Median"</code> and <code>"MAD"</code> (default), or <code>"Mean"</code> and <code>"SD"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

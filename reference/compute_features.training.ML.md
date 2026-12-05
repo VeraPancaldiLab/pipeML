@@ -33,7 +33,9 @@ compute_features.training.ML(
   fold_construction_args_fixed = NULL,
   fold_construction_args_tunable = NULL,
   seed = 123,
-  preprocess = TRUE
+  preprocess = TRUE,
+  inner_cv = c("kfold", "leave_one_cohort_out"),
+  cv_summary = c("median", "mean")
 )
 ```
 
@@ -184,6 +186,25 @@ compute_features.training.ML(
   (\|r\| \> 0.9) features are removed before training (see Details). The
   features must then be numeric. Use `FALSE` to train on the features as
   given.
+
+- inner_cv:
+
+  Character. Cross-validation used to tune the hyperparameters and
+  select the model (classification):
+
+  - `"kfold"` (default): repeated k-fold cross-validation (`k_folds`,
+    `n_rep`), stratified by cohort with `LODO = TRUE`.
+
+  - `"leave_one_cohort_out"`: one fold per cohort of `batch_var`,
+    trained on the other cohorts and validated on that cohort.
+    `batch_var` is required (at least 2 cohorts, each with samples of
+    both classes); `k_folds`, `n_rep` and `LODO` are not used.
+
+- cv_summary:
+
+  Character. Summary of the cross-validation metric across folds used to
+  select the hyperparameters and the model (classification): `"median"`
+  (default) or `"mean"` (each fold weighted equally, whatever its size).
 
 ## Value
 

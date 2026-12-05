@@ -67,7 +67,9 @@ user-specified metric (AUROC or AUPRC).</p>
 <span>  fold_construction_args_fixed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fold_construction_args_tunable <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">123</span>,</span>
-<span>  preprocess <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  preprocess <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  inner_cv <span class="op">=</span> <span class="st">"kfold"</span>,</span>
+<span>  cv_summary <span class="op">=</span> <span class="st">"median"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -146,13 +148,27 @@ fitting are reproducible. <code>NULL</code> leaves the random number generator u
 removed with <code><a href="preprocess_features.html">preprocess_features()</a></code>: once on all training samples before the cross-validation, or,
 with <code>fold_construction_fun</code>, on the training part of each fold and on the final training set.</p></dd>
 
+
+<dt id="arg-inner-cv">inner_cv<a class="anchor" aria-label="anchor" href="#arg-inner-cv"></a></dt>
+<dd><p>Character. <code>"kfold"</code> (default): folds from <code>k_folds</code> and <code>n_rep</code> (stratified by
+cohort with <code>LODO = TRUE</code>). <code>"leave_one_cohort_out"</code>: one fold per cohort of the <code>dataset</code>
+column, trained on the other cohorts and validated on that cohort; <code>k_folds</code>, <code>n_rep</code> and
+<code>LODO</code> are not used.</p></dd>
+
+
+<dt id="arg-cv-summary">cv_summary<a class="anchor" aria-label="anchor" href="#arg-cv-summary"></a></dt>
+<dd><p>Character. How the metric of each hyperparameter combination and of each model is summarized
+across the cross-validation folds to select them: <code>"median"</code> (default) or <code>"mean"</code> (mean of the
+per-fold values, each fold weighted equally whatever its size).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list containing:</p><ul><li><p><code>Model</code>: the selected machine learning model, trained on all training samples</p></li>
 <li><p><code>ML_Models</code>: all trained machine learning models (models that predict the same value for all
 training samples are excluded)</p></li>
-<li><p><code>AUROC_median</code>, <code>AUPRC_median</code>: median and MAD of the cross-validation AUROC and AUPRC of each model</p></li>
+<li><p><code>AUROC_median</code>, <code>AUPRC_median</code>: median and MAD (with <code>cv_summary = "mean"</code>: mean and SD)
+of the cross-validation AUROC and AUPRC of each model</p></li>
 <li><p><code>Custom_output</code>: output of <code>fold_construction_fun</code> for the selected model (only with a custom function)</p></li>
 </ul></div>
 

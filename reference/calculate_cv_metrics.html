@@ -51,7 +51,12 @@ It also handles hyperparameter tuning by selecting the optimal parameter set bas
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">calculate_cv_metrics</span><span class="op">(</span><span class="va">ml_model</span>, <span class="va">metric</span>, hyperparameters <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">calculate_cv_metrics</span><span class="op">(</span></span>
+<span>  <span class="va">ml_model</span>,</span>
+<span>  <span class="va">metric</span>,</span>
+<span>  hyperparameters <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  summary <span class="op">=</span> <span class="st">"median"</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -71,6 +76,12 @@ It also handles hyperparameter tuning by selecting the optimal parameter set bas
 <dd><p>Character vector of hyperparameter column names of <code>Prediction_folds</code> to evaluate. For a model
 without hyperparameters (treebag), <code>"parameter"</code> is used: the column that holds <code>"none"</code>. With <code>NULL</code>, no
 hyperparameter tuning is performed and all resamples get the same aggregated value.</p></dd>
+
+
+<dt id="arg-summary">summary<a class="anchor" aria-label="anchor" href="#arg-summary"></a></dt>
+<dd><p>Character. How each hyperparameter combination is summarized across resamples to select it:
+<code>"median"</code> (default; median over the out-of-fold predictions of all resamples) or <code>"mean"</code> (one value
+per resample, then their mean: each resample weighted equally, whatever its size).</p></dd>
 
 </dl></div>
     <div class="section level2">

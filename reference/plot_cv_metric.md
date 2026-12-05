@@ -22,7 +22,9 @@ plot_cv_metric(
   n_resamples,
   label = metric,
   wrap_names = FALSE,
-  chance_label = "random classifier"
+  chance_label = "random classifier",
+  stat = "Median",
+  spread = "MAD"
 )
 ```
 
@@ -68,6 +70,12 @@ plot_cv_metric(
 
   Character. Name of the random prediction in the caption. Default:
   `"random classifier"`.
+
+- stat, spread:
+
+  Character. Prefixes of the columns of `res` with the summary of each
+  model and its spread: `"Median"` and `"MAD"` (default), or `"Mean"`
+  and `"SD"`.
 
 ## Value
 

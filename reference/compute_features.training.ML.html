@@ -82,7 +82,9 @@ It allows flexible cross-validation schemes, including:</p><ul><li><p>Standard s
 <span>  fold_construction_args_fixed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fold_construction_args_tunable <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">123</span>,</span>
-<span>  preprocess <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  preprocess <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  inner_cv <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"kfold"</span>, <span class="st">"leave_one_cohort_out"</span><span class="op">)</span>,</span>
+<span>  cv_summary <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"median"</span>, <span class="st">"mean"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -198,6 +200,22 @@ workers is not covered: seed those workers inside that function.</p></dd>
 <dd><p>Logical. If <code>TRUE</code> (default), near-constant and highly correlated (|r| &gt; 0.9)
 features are removed before training (see Details). The features must then be numeric. Use <code>FALSE</code>
 to train on the features as given.</p></dd>
+
+
+<dt id="arg-inner-cv">inner_cv<a class="anchor" aria-label="anchor" href="#arg-inner-cv"></a></dt>
+<dd><p>Character. Cross-validation used to tune the hyperparameters and select the model
+(classification):</p><ul><li><p><code>"kfold"</code> (default): repeated k-fold cross-validation (<code>k_folds</code>, <code>n_rep</code>), stratified
+by cohort with <code>LODO = TRUE</code>.</p></li>
+<li><p><code>"leave_one_cohort_out"</code>: one fold per cohort of <code>batch_var</code>, trained on the other cohorts
+and validated on that cohort. <code>batch_var</code> is required (at least 2 cohorts, each with samples of both
+classes); <code>k_folds</code>, <code>n_rep</code> and <code>LODO</code> are not used.</p></li>
+</ul></dd>
+
+
+<dt id="arg-cv-summary">cv_summary<a class="anchor" aria-label="anchor" href="#arg-cv-summary"></a></dt>
+<dd><p>Character. Summary of the cross-validation metric across folds used to select the
+hyperparameters and the model (classification): <code>"median"</code> (default) or <code>"mean"</code> (each fold
+weighted equally, whatever its size).</p></dd>
 
 </dl></div>
     <div class="section level2">

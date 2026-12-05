@@ -38,6 +38,7 @@
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/compute_ml_survival.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/compute_prediction.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/compute_shap_values.html</loc></url>
+<url><loc>https://verapancaldilab.github.io/pipeML/reference/construct_leave_one_cohort_out_folds.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/construct_stratified_cohort_folds.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/counts_example.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/data_example_classification.html</loc></url>

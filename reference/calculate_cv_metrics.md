@@ -9,7 +9,12 @@ based on a specified metric.
 ## Usage
 
 ``` r
-calculate_cv_metrics(ml_model, metric, hyperparameters = NULL)
+calculate_cv_metrics(
+  ml_model,
+  metric,
+  hyperparameters = NULL,
+  summary = "median"
+)
 ```
 
 ## Arguments
@@ -31,6 +36,14 @@ calculate_cv_metrics(ml_model, metric, hyperparameters = NULL)
   `"parameter"` is used: the column that holds `"none"`. With `NULL`, no
   hyperparameter tuning is performed and all resamples get the same
   aggregated value.
+
+- summary:
+
+  Character. How each hyperparameter combination is summarized across
+  resamples to select it: `"median"` (default; median over the
+  out-of-fold predictions of all resamples) or `"mean"` (one value per
+  resample, then their mean: each resample weighted equally, whatever
+  its size).
 
 ## Value
 

@@ -7,7 +7,13 @@ for each model and optionally generates barplots.
 ## Usage
 
 ``` r
-compute_cv_AUC(models, file_name = NULL, AUC_type = "AUROC", return = TRUE)
+compute_cv_AUC(
+  models,
+  file_name = NULL,
+  AUC_type = "AUROC",
+  return = TRUE,
+  summary = "median"
+)
 ```
 
 ## Arguments
@@ -38,6 +44,12 @@ compute_cv_AUC(models, file_name = NULL, AUC_type = "AUROC", return = TRUE)
   ([`plot_cv_metric()`](https://verapancaldilab.github.io/pipeML/reference/plot_cv_metric.md),
   also used for the survival C-index).
 
+- summary:
+
+  Character. `"median"` (default): median and MAD across resamples.
+  `"mean"`: mean and SD across resamples (columns `Mean_*` and `SD_*`),
+  each resample weighted equally.
+
 ## Value
 
 A list containing:
@@ -45,14 +57,14 @@ A list containing:
 - `AUROC`:
 
   Data frame with the median (`Median_AUROC`) and MAD (`MAD_AUROC`) of
-  AUROC for each model, sorted from best to worst.
+  AUROC for each model (with `summary = "mean"`: `Mean_AUROC` and
+  `SD_AUROC`), sorted from best to worst.
 
 - `AUPRC`:
 
-  Data frame with the median (`Median_AUPRC`) and MAD (`MAD_AUPRC`) of
-  AUPRC for each model, sorted from best to worst.
+  Same for AUPRC.
 
 - `Top_model`:
 
-  Character string: the model with the highest median value for the
-  selected metric (`AUC_type`).
+  Character string: the model with the highest median (or mean) value
+  for the selected metric (`AUC_type`).

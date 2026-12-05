@@ -21,7 +21,9 @@ compute_k_fold_CV(
   fold_construction_args_fixed = NULL,
   fold_construction_args_tunable = NULL,
   seed = 123,
-  preprocess = TRUE
+  preprocess = TRUE,
+  inner_cv = "kfold",
+  cv_summary = "median"
 )
 ```
 
@@ -104,6 +106,21 @@ compute_k_fold_CV(
   `fold_construction_fun`, on the training part of each fold and on the
   final training set.
 
+- inner_cv:
+
+  Character. `"kfold"` (default): folds from `k_folds` and `n_rep`
+  (stratified by cohort with `LODO = TRUE`). `"leave_one_cohort_out"`:
+  one fold per cohort of the `dataset` column, trained on the other
+  cohorts and validated on that cohort; `k_folds`, `n_rep` and `LODO`
+  are not used.
+
+- cv_summary:
+
+  Character. How the metric of each hyperparameter combination and of
+  each model is summarized across the cross-validation folds to select
+  them: `"median"` (default) or `"mean"` (mean of the per-fold values,
+  each fold weighted equally whatever its size).
+
 ## Value
 
 A list containing:
@@ -114,8 +131,9 @@ A list containing:
 - `ML_Models`: all trained machine learning models (models that predict
   the same value for all training samples are excluded)
 
-- `AUROC_median`, `AUPRC_median`: median and MAD of the cross-validation
-  AUROC and AUPRC of each model
+- `AUROC_median`, `AUPRC_median`: median and MAD (with
+  `cv_summary = "mean"`: mean and SD) of the cross-validation AUROC and
+  AUPRC of each model
 
 - `Custom_output`: output of `fold_construction_fun` for the selected
   model (only with a custom function)
