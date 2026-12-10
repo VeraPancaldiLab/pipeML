@@ -1,22 +1,3 @@
-test_that("preprocess_features removes near-constant and correlated features", {
-  set.seed(1)
-  target <- rep(c("no", "yes"), 25)
-  d <- data.frame(a = rnorm(50), const = 1, row.names = paste0("S", 1:50))
-  d$a_copy <- d$a + rnorm(50, sd = 1e-3)   # |r| > 0.9 with a
-  d$b <- rnorm(50)
-
-  out <- pipeML:::preprocess_features(d, cor_thresh = 0.9)
-
-  expect_false("const" %in% colnames(out))
-  expect_true(xor("a" %in% colnames(out), "a_copy" %in% colnames(out)))
-  expect_true("b" %in% colnames(out))
-  expect_equal(rownames(out), rownames(d))
-
-  # a feature that is constant in one class and varies in the other separates the classes: it is kept
-  d$marker <- ifelse(target == "yes", rnorm(50, mean = 5), 0)
-  expect_true("marker" %in% colnames(pipeML:::preprocess_features(d)))
-})
-
 test_that("default survival hyperparameter grids have no duplicated configurations", {
   set.seed(1)
   X <- data.frame(g1 = rnorm(60), g2 = rnorm(60), g3 = rnorm(60))  # small data: values are capped
@@ -27,9 +8,8 @@ test_that("default survival hyperparameter grids have no duplicated configuratio
 })
 
 test_that("default survival grids only tune arguments that reach the engine, and work without train_x", {
-  # parsnip does not pass cost_complexity to partykit, nor learn_rate / sample_size / stop_iter to mboost
+  # parsnip does not pass cost_complexity to partykit
   expect_setequal(names(pipeML:::get_default_hyperparams("decision_tree_partykit")), c("tree_depth", "min_n"))
-  expect_setequal(names(pipeML:::get_default_hyperparams("boost_tree_mboost")), c("trees", "min_n", "tree_depth"))
   # without train_x the forests have no mtry (engine default) instead of an error
   expect_setequal(names(pipeML:::get_default_hyperparams("rand_forest_aorsf")), c("trees", "min_n"))
   X <- data.frame(g1 = rnorm(60), g2 = rnorm(60), g3 = rnorm(60))
@@ -46,12 +26,12 @@ test_that("ensure_caret() attaches caret", {
   expect_true("package:caret" %in% search())
 })
 
-test_that("preprocess_features stops with a clear message on invalid inputs", {
+test_that("check_numeric_features() stops with a clear message on non-numeric features", {
   set.seed(1)
   d <- data.frame(a = rnorm(40), b = rnorm(40))
-  expect_error(preprocess_features(cbind(d, grp = rep(c("x", "z"), each = 20))),
+  expect_null(check_numeric_features(d))
+  expect_error(check_numeric_features(cbind(d, grp = rep(c("x", "z"), each = 20))),
                "All features must be numeric. Non-numeric features: grp")
-  expect_error(preprocess_features(data.frame(const = rep(1, 40))), "No feature is left after preprocessing")
 })
 
 test_that("get_tune_grid() uses log-spaced lambda and estimates the svmRadial sigma from the features", {
@@ -68,4 +48,16 @@ test_that("get_tune_grid() uses log-spaced lambda and estimates the svmRadial si
   expect_identical(pipeML:::get_tune_grid("svmRadial", few), g_few) # deterministic: same grid in every fold
   # the estimated sigma shrinks as features are added
   expect_lt(max(pipeML:::get_tune_grid("svmRadial", many)$sigma), min(g_few$sigma))
+})
+
+test_that("per-sample vectors must match the rows of the features", {
+  X <- data.frame(a = 1:4, b = 4:1, row.names = c("s1", "s2", "s3", "s4"))
+  y <- c(s1 = "R", s2 = "NR", s3 = "R", s4 = "NR")
+  expect_null(pipeML:::check_sample_vectors(X, target_var = y, batch_var = NULL))
+  expect_null(pipeML:::check_sample_vectors(X, target_var = unname(y))) # unnamed: taken by position
+  expect_error(pipeML:::check_sample_vectors(X, target_var = y[1:3]), "one value per row")
+  expect_error(pipeML:::check_sample_vectors(X, target_var = rev(y)), "not in the order")
+  expect_error(pipeML:::check_sample_vectors(X, target_var = setNames(y, paste0("x", 1:4))), "are not the samples")
+  expect_null(pipeML:::check_sample_vectors(data.frame(a = 1:4), target_var = y)) # automatic row names: not compared
+  expect_error(train_models(X, target_var = rev(y), positive_class = "R"), "not in the order")
 })

@@ -1,50 +1,52 @@
-test_that("only AUROC and AUPRC are accepted as classification metrics", {
+test_that("only the supported classification metrics are accepted", {
   skip_on_cran()
   local_temp_wd()
   d <- sim_classification()
-  expect_error(compute_features.training.ML(features_train = d$X, target_var = d$y, task_type = "classification",
-                                            trait.positive = "R", metric = "Accuracy", k_folds = 2, n_rep = 1),
-               "Choose either \"AUROC\" or \"AUPRC\"")
+  expect_error(train_models(features_train = d$X, target_var = d$y, task_type = "classification",
+                            positive_class = "R", metric = "Accuracy", k_folds = 2, n_rep = 1),
+               "not supported. Choose one of: AUROC, AUPRC, Brier")
 })
 
-test_that("invalid inputs of compute_features.training.ML() stop with a clear message", {
+test_that("invalid inputs of train_models() stop with a clear message", {
   d <- sim_classification()
   s <- sim_survival()
-  train <- function(...) compute_features.training.ML(features_train = d$X, k_folds = 2, n_rep = 1, ...)
+  train <- function(...) train_models(features_train = d$X, k_folds = 2, n_rep = 1, ...)
 
-  expect_error(train(target_var = d$y, trait.positive = "R"), "`task_type` must be provided")
-  expect_error(train(task_type = "classification", target_var = d$y, trait.positive = "r"),
-               "with and without `trait.positive`")
-  expect_error(train(task_type = "classification", target_var = replace(d$y, 1, NA), trait.positive = "R"),
+  expect_error(train(target_var = d$y, positive_class = "R"), "`task_type` must be provided")
+  expect_error(train(task_type = "classification", target_var = d$y, positive_class = "r"),
+               "with and without `positive_class`")
+  expect_error(train(task_type = "classification", target_var = replace(d$y, 1, NA), positive_class = "R"),
                "missing values")
-  expect_error(train(task_type = "classification", target_var = d$y, trait.positive = "R", LODO = TRUE),
-               "`batch_var`")
-  expect_error(compute_features.training.ML(features_train = s$X, task_type = "survival", time_var = s$time,
-                                            event_var = factor(ifelse(s$event == 1, "dead", "alive"))),
+  expect_error(train(task_type = "classification", target_var = d$y, positive_class = "R",
+                     inner_cv = "leave_one_cohort_out"), "`batch_var`")
+  expect_error(train_models(features_train = s$X, task_type = "survival", time_var = s$time,
+                            event_var = factor(ifelse(s$event == 1, "dead", "alive"))),
                "1 = event, 0 = censored")
 
   # an event indicator given as a factor keeps its 0/1 values
-  testthat::local_mocked_bindings(compute_k_fold_CV_survival = function(df_features, df_outcome, ...) df_outcome)
-  outcome <- compute_features.training.ML(features_train = s$X, task_type = "survival", time_var = s$time,
-                                          event_var = factor(s$event))
+  testthat::local_mocked_bindings(compute_k_fold_CV_survival = function(df_features, df_outcome, ...) df_outcome,
+                                  fit_threshold = function(model, threshold) NULL) # default threshold "median"
+  outcome <- train_models(features_train = s$X, task_type = "survival", time_var = s$time,
+                          event_var = factor(s$event))
   expect_equal(outcome$event, s$event)
 })
 
-test_that("invalid inputs of compute_features.ML() stop with a clear message", {
+test_that("invalid inputs of the deprecated train_and_predict() stop with a clear message", {
   d <- sim_classification()
   s <- sim_survival()
   coldata <- data.frame(resp = d$y, cohort = "A", row.names = rownames(d$X))
   coldata_surv <- data.frame(time = s$time, event = s$event, row.names = rownames(s$X))
-  ml <- function(...) compute_features.ML(features_train = d$X[1:60, ], features_test = d$X[61:80, ], coldata = coldata,
-                                          k_folds = 2, n_rep = 1, ...)
-  ml_surv <- function(coldata, ...) compute_features.ML(features_train = s$X[1:40, ], features_test = s$X[41:60, ],
-                                                        coldata = coldata, task_type = "survival", ...)
+  ml <- function(...) suppressWarnings(train_and_predict(features_train = d$X[1:60, ], features_test = d$X[61:80, ],
+                                                         coldata = coldata, k_folds = 2, n_rep = 1, ...))
+  ml_surv <- function(coldata, ...) suppressWarnings(train_and_predict(features_train = s$X[1:40, ],
+                                                                       features_test = s$X[41:60, ], coldata = coldata,
+                                                                       task_type = "survival", ...))
 
-  expect_error(ml(trait = "resp", trait.positive = "R"), "`task_type` must be provided")
-  expect_error(ml(task_type = "regression", trait = "resp", trait.positive = "R"), "`task_type` must be provided")
-  expect_error(ml(task_type = "classification", trait.positive = "R"), "both `trait` and `trait.positive`")
-  expect_error(ml(task_type = "classification", trait = "resp", trait.positive = "r"), "with and without `trait.positive`")
-  expect_error(ml(task_type = "classification", trait = "resp", trait.positive = "R", LODO = TRUE), "`batch_id`")
+  expect_error(ml(trait = "resp", positive_class = "R"), "`task_type` must be provided")
+  expect_error(ml(task_type = "regression", trait = "resp", positive_class = "R"), "`task_type` must be provided")
+  expect_error(ml(task_type = "classification", positive_class = "R"), "both `trait` and `positive_class`")
+  expect_error(ml(task_type = "classification", trait = "resp", positive_class = "r"), "with and without `positive_class`")
+  expect_error(ml(task_type = "classification", trait = "resp", positive_class = "R", LODO = TRUE), "`batch_id`")
   expect_error(ml_surv(coldata_surv), "both `time_var` and `event_var`")
   expect_error(ml_surv(coldata_surv[-(1:3), ], time_var = "time", event_var = "event"), "missing from rownames\\(coldata\\)")
   expect_error(ml_surv(transform(coldata_surv, event = ifelse(event == 1, "dead", "alive")), time_var = "time",
@@ -72,26 +74,26 @@ test_that("custom fold function without tunable arguments and the default metric
   }
 
   # metric = NULL: AUROC is used
-  res <- suppressWarnings(compute_features.training.ML(features_train = d$X, target_var = d$y,
-                                                       task_type = "classification", trait.positive = "R",
-                                                       k_folds = 2, n_rep = 1, fold_construction_fun = fold_fun))
+  res <- suppressWarnings(train_models(features_train = d$X, target_var = d$y,
+                                       task_type = "classification", positive_class = "R",
+                                       k_folds = 2, n_rep = 1, custom_features = fold_fun))
   expect_s3_class(res$Model, "train")
   expect_setequal(setdiff(colnames(res$Model$trainingData), ".outcome"), c("f_sum", "f_g3"))
 })
 
-test_that("compute_cv_AUC() returns the median per model, sorted, and saves the plots", {
+test_that("compute_cv_AUC() returns the mean and SD per model, sorted, and saves the plots", {
   local_temp_wd()
   fake <- function(auroc) list(resample = data.frame(AUROC = auroc, AUPRC = auroc - 0.1),
                                trainingData = data.frame(.outcome = factor(c("no", "yes", "yes"))))
   models <- list(A = fake(c(0.6, 0.7, 0.9)), B = fake(c(0.8, 0.9, 0.95)))
 
-  res <- compute_cv_AUC(models, file_name = "test", AUC_type = "AUROC", return = TRUE)
-  expect_named(res$AUROC, c("model", "Median_AUROC", "MAD_AUROC"))
-  expect_named(res$AUPRC, c("model", "Median_AUPRC", "MAD_AUPRC"))
-  expect_equal(res$AUROC$model, c("B", "A"))
-  expect_equal(res$AUROC$Median_AUROC, c(0.9, 0.7))
+  res <- compute_cv_AUC(models, AUC_type = "AUROC", return = TRUE)
+  expect_named(res$CV_metrics, c("model", "Mean_AUROC", "SD_AUROC", "Mean_AUPRC", "SD_AUPRC"))
+  expect_equal(res$CV_metrics$model, c("B", "A"))
+  expect_equal(res$CV_metrics$Mean_AUROC, c(mean(c(0.8, 0.9, 0.95)), mean(c(0.6, 0.7, 0.9))))
+  expect_equal(res$CV_metrics$SD_AUROC[2], stats::sd(c(0.6, 0.7, 0.9)))
   expect_equal(res$Top_model, "B")
-  expect_true(all(file.exists(file.path("Results", c("AUROC_CV_methods_test.pdf", "AUPRC_CV_methods_test.pdf")))))
+  expect_true(all(file.exists(file.path("Results", c("AUROC_CV_methods.pdf", "AUPRC_CV_methods.pdf")))))
 })
 
 test_that("AUROC and AUPRC of a resample with a single class are NA, with a warning", {
@@ -138,23 +140,27 @@ test_that("invalid inputs of compute_prediction() stop with a clear message", {
   train_data <- cbind(d$X[1:60, ], target = factor(ifelse(d$y[1:60] == "R", "yes", "no"), levels = c("no", "yes")))
   fit <- function(data) suppressWarnings(caret::train(target ~ ., data = data, method = "glm",
                                                       trControl = caret::trainControl(method = "none", classProbs = TRUE)))
+  # the output of train_models() around a model
+  as_fit <- function(m) {
+    m$Positive_class <- "R"
+    structure(list(Model = m), class = c("pipeml_fit", "list"), task_type = "classification")
+  }
   model <- fit(train_data)
+  res <- as_fit(model)
   X_test <- d$X[61:80, ]; y_test <- d$y[61:80]
-  predict_test <- function(...) utils::capture.output(res <- compute_prediction(...)) # the function prints its progress
 
-  expect_error(compute_prediction(model, X_test, y_test, trait.positive = "R", task_type = "regression"), "`task_type` must be")
-  expect_error(compute_prediction(list(Model = model), X_test, y_test, trait.positive = "R"), "caret train object")
-  expect_error(compute_prediction(model, X_test, task_type = "survival", time_var = 1:20, event_var = rep(1, 20)),
-               "`\\$Model_object`")
-  expect_error(compute_prediction(model, X_test, y_test, trait.positive = "r"), "with and without `trait.positive`")
-  expect_error(compute_prediction(model, X_test[y_test == "R", ], y_test[y_test == "R"], trait.positive = "R"),
-               "with and without `trait.positive`")
-  expect_error(compute_prediction(model, X_test, replace(y_test, 1, NA), trait.positive = "R"), "missing values")
+  expect_error(compute_prediction(model, X_test, y_test), "output of train_models")
+  expect_error(compute_prediction(list(Model = model), X_test, y_test), "output of train_models")
+  expect_error(compute_prediction(res, X_test), "`target_var`")
+  expect_error(compute_prediction(res, X_test, tolower(y_test)), "with and without the positive class")
+  expect_error(compute_prediction(res, X_test[y_test == "R", ], y_test[y_test == "R"]),
+               "with and without the positive class")
+  expect_error(compute_prediction(res, X_test, replace(y_test, 1, NA)), "missing values")
 
   # a model with a single feature can be used for prediction
-  one_feature <- fit(train_data[, c("g1", "target")])
-  utils::capture.output(pred <- compute_prediction(one_feature, X_test, y_test, trait.positive = "R"))
-  expect_true(pred$AUC$AUROC$estimate >= 0 && pred$AUC$AUROC$estimate <= 1)
+  one_feature <- as_fit(fit(train_data[, c("g1", "target")]))
+  utils::capture.output(pred <- compute_prediction(one_feature, X_test, y_test))
+  expect_true(pipeML:::metric_ci(pred, "AUROC")$estimate >= 0 && pipeML:::metric_ci(pred, "AUROC")$estimate <= 1)
   expect_equal(nrow(pred$Predictions), 20)
 })
 
@@ -169,28 +175,33 @@ test_that("get_curves() saves the ROC and precision-recall plots, for one curve 
   m <- metrics(40)
 
   # one curve, also when the table is a tibble and without a file name
-  suppressWarnings(get_curves(data = tibble::as_tibble(m), color = "model", auc_roc = auc, auc_prc = auc))
-  expect_true(all(file.exists(file.path("Results", c("ROC_curve.pdf", "PRC_curve.pdf")))))
+  # without output_dir nothing is saved and the plots are returned
+  plots <- suppressWarnings(get_curves(data = tibble::as_tibble(m), color = "model", auc_roc = auc, auc_prc = auc))
+  expect_s3_class(plots$ROC, "ggplot")
+  expect_false(dir.exists("Results"))
+  suppressWarnings(get_curves(data = tibble::as_tibble(m), color = "model", auc_roc = auc, auc_prc = auc,
+                              output_dir = "plots"))
+  expect_true(all(file.exists(file.path("plots", c("ROC_curve.pdf", "PRC_curve.pdf")))))
 
   # several cohorts need LODO = TRUE and vectors named with the cohorts
   stacked <- rbind(cbind(metrics(30), cohort = "A"), cbind(metrics(30), cohort = "B"))
   per_cohort <- lapply(auc, function(v) c(A = v, B = v))
+  unlink("plots", recursive = TRUE)
   suppressWarnings(get_curves(data = stacked, color = "cohort", auc_roc = per_cohort, auc_prc = per_cohort, LODO = TRUE,
-                              file.name = "cohorts"))
-  expect_true(file.exists(file.path("Results", "ROC_curve_cohorts.pdf")))
+                              output_dir = "plots"))
+  expect_true(file.exists(file.path("plots", "ROC_curve.pdf")))
   expect_error(get_curves(data = stacked, color = "cohort", auc_roc = per_cohort, auc_prc = per_cohort), "several curves")
   expect_error(get_curves(data = stacked, color = "cohort", auc_roc = lapply(per_cohort, unname), auc_prc = per_cohort,
                           LODO = TRUE), "named with the values")
 })
 
-test_that("bootstrap_auc() does not reset the random numbers of the session and is reproducible", {
+test_that("bootstrap_auc() draws its resamples from the random numbers of the session: reproducible with set.seed()", {
   set.seed(1)
   pred <- data.frame(yes = stats::runif(40))
   target <- factor(sample(c("no", "yes"), 40, replace = TRUE), levels = c("no", "yes"))
-  set.seed(5); expected <- stats::runif(1)
   set.seed(5); b1 <- pipeML:::bootstrap_auc(pred, target, "m", B = 50)
-  expect_equal(stats::runif(1), expected)
-  expect_equal(pipeML:::bootstrap_auc(pred, target, "m", B = 50), b1) # same seed, same intervals
+  set.seed(5); expect_equal(pipeML:::bootstrap_auc(pred, target, "m", B = 50), b1) # same seed, same intervals
+  expect_false(isTRUE(all.equal(pipeML:::bootstrap_auc(pred, target, "m", B = 50), b1))) # pipeML does not reseed
 })
 
 test_that("roc_at_grid() and prc_at_grid() read the curves with straight lines between points, as they are drawn", {
@@ -218,4 +229,16 @@ test_that("bootstrap_auc() resamples each class separately, so a small test set 
   b <- pipeML:::bootstrap_auc(pred, target, "m", B = 200)
   expect_false(anyNA(b$AUROC$values))
   expect_true(b$AUROC$lower <= b$AUROC$upper)
+})
+
+test_that("chance p-values of the AUROC and AUPRC: vectorised AUPRC of the shuffles as calculate_auc_prc_resample()", {
+  set.seed(1)
+  yes <- round(runif(40), 1) # ties
+  pos <- runif(40) < 0.4
+  set.seed(2); p <- pipeML:::chance_classification(yes, pos, 200)
+  set.seed(2)
+  perms <- vapply(1:200, function(b) sample.int(40), integer(40))
+  observed <- calculate_auc_prc_resample(ifelse(pos, "yes", "no"), yes)
+  null <- apply(perms, 2, function(i) calculate_auc_prc_resample(ifelse(pos[i], "yes", "no"), yes))
+  expect_equal(p[2], (1 + sum(null >= observed)) / 201)
 })

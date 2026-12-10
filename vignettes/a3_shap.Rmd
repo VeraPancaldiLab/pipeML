@@ -29,24 +29,22 @@ prediction(sample) = average prediction + SHAP(feature_1) + SHAP(feature_2) + ..
 
 A positive SHAP value means the feature pushed the prediction above average, a negative value below. SHAP values are in the units of the model output:
 
-- **Classification**: probability of the positive class. A SHAP value of 0.05 means the feature raised the predicted probability by 5 percentage points.
-- **Survival**: risk score. Positive values push towards a higher risk.
+- **Classification**: probability of the positive class. A SHAP value of 0.05 means the feature raised the predicted probability by 5%.
+- **Survival**: risk score, where a higher score means the event is expected sooner (shorter survival). Positive values push towards a higher risk. The scale of the risk score depends on the model (log of the relative hazard for the Cox models, minus the predicted survival time for the tree models; see the [survival article](a2_survival.html#what-the-risk-score-means)).
 
-`pipeML` estimates SHAP values with the `fastshap` package, by Monte Carlo sampling (100 simulations per feature): for each sample and feature, it measures how much including the feature changes the prediction, on average across random orderings of the features. An "absent" feature takes the value of a randomly drawn training sample.
+`pipeML` estimates SHAP values with the `kernelshap` package (Kernel SHAP): for each sample, it measures how much including each feature changes the prediction, averaged over subsets of the other features. An "absent" feature takes the values of the background samples (the training samples, at most 200 of them drawn at random). For each sample, the average prediction plus its SHAP values gives exactly its prediction.
 
 ## **Which model is explained?**
 
-`compute_shap_values()` explains the **final model**: the model selected by cross-validation and trained on all training samples with the tuned hyperparameters, i.e. the model used by `compute_prediction()`. SHAP values are computed for every training sample, and the training samples are also the background data. Everything is taken from the trained model, so it is the only input.
+`compute_shap_values()` explains the **final model**: the model selected by cross-validation and trained on all training samples with the tuned hyperparameters, i.e. the model used by `compute_prediction()`.
 
-Because the final model is a single model, each feature has one definition for all samples. This matters for custom fold functions: the features they build (e.g. clusters or modules) can differ between cross-validation folds, but the final model uses the features computed once on all training samples.
-
-**Interpretation.** The final model explains the samples it was trained on, so SHAP values describe how the model uses each feature on its training data. The cross-validation performance and the tuned hyperparameters are not affected, as they come from the folds. However, a model that overfits (e.g. a flexible model on a small dataset) can rely on features that fit the training samples without improving predictions on new samples, and SHAP values will show them as important. Compare the performance of the final model on the training samples with the cross-validation performance: if both are similar, SHAP values reflect features that generalize.
+**Interpretation.** The final model explains the samples it was trained on, so SHAP values describe how the model uses each feature on its training data. The cross-validation performance and the tuned hyperparameters are not affected, as they come from the folds. 
 
 ## **Computing SHAP values**
 
 We train a classification model on `data_example_classification` (see the **Classification** tutorial):
 
-```{r, eval=FALSE}
+```{r}
 data <- pipeML::data_example_classification
 X <- data %>% dplyr::select(-target)
 y <- data$target
@@ -54,32 +52,30 @@ y <- data$target
 set.seed(123)
 train_idx <- caret::createDataPartition(y, p = 0.7, list = FALSE)
 
-res <- compute_features.training.ML(features_train = X[train_idx, ],
-                                    target_var = y[train_idx],
-                                    task_type = "classification",
-                                    trait.positive = "1",
-                                    k_folds = 5,
-                                    n_rep = 2,
-                                    ncores = 2)
+res <- train_models(features_train = X[train_idx, ],
+                    target_var = y[train_idx],
+                    task_type = "classification",
+                    positive_class = "1",
+                    k_folds = 3,
+                    n_rep = 1)
 ```
 
-```{r, eval=FALSE}
-shap <- compute_shap_values(model_trained = res$Model,
-                            task_type = "classification",
-                            seed = 123)
+```{r}
+set.seed(123)
+shap <- compute_shap_values(model_trained = res)
 ```
 
 The result has one row per training sample and one column per feature of the final model:
 
-```{r, eval=FALSE}
+```{r}
 head(shap)
 ```
 
-SHAP values are Monte Carlo estimates: the same `seed` gives the same values.
+With more than 8 features, SHAP values are Monte Carlo estimates, and with more than 200 training samples the background samples are drawn at random: call `set.seed()` before `compute_shap_values()` to get the same values again.
 
 The average prediction of the model on the training samples is stored in the attribute `baseline`. For each sample, the baseline plus the sum of its SHAP values equals its predicted probability:
 
-```{r, eval=FALSE}
+```{r}
 baseline <- attr(shap, "baseline")
 baseline
 
@@ -92,81 +88,43 @@ head(cbind(prediction = predict(res$Model, X_model, type = "prob")[, "yes"],
 
 The global importance of a feature is its mean absolute SHAP value across samples:
 
-```{r, eval=FALSE}
+```{r}
 sort(colMeans(abs(shap)), decreasing = TRUE)
 ```
 
-The `shapviz` package provides standard SHAP plots. It needs the SHAP values, the feature values of the same samples (the training data stored in the model) and the baseline:
+`plot_shap_summary()` shows the most important features (`top_n`), with one point per sample: its SHAP value, coloured by its value of the feature. It shows both the importance of each feature and the direction of its effect (whether high values increase or decrease the prediction):
 
-```{r, eval=FALSE}
-X_shap <- res$Model$trainingData[rownames(shap), colnames(shap)]
-
-sv <- shapviz::shapviz(as.matrix(shap), X = X_shap, baseline = attr(shap, "baseline"))
+```{r}
+plot_shap_summary(shap, top_n = 10)
 ```
 
-Global feature importance:
+## **Permutation importance**
 
-```{r, eval=FALSE}
-shapviz::sv_importance(sv, kind = "bar") +
-  ggplot2::ggtitle("Global feature importance")
+`compute_permutation_importance()` shuffles the values of one feature at a time and measures how much the AUROC (C-index for survival) of the final model drops. It works with any model and only needs predictions, so it is much faster than SHAP values.  Without `test_data`, the training samples of the final model are used. If the model builds its features with `custom_features`, give the raw test data: the features are built as in `compute_prediction()`. Each feature is shuffled `n_rep` times (default 10): the importance is the mean drop over the shuffles, with its SD; more shuffles give a more stable estimate, at a proportional cost. Call `set.seed()` before it to get the same values again.
+
+```{r}
+imp <- compute_permutation_importance(res,
+                                      test_data = X[-train_idx, ],
+                                      target_var = y[-train_idx],
+                                      n_rep = 10)
+head(imp)
+attr(imp, "baseline") # AUROC without shuffling
 ```
 
-```{r fig1, echo = FALSE, fig.cap="Figure 1. Global feature importance (mean |SHAP|).", fig.align='center', out.width='70%'}
-knitr::include_graphics("figures/SHAP_importance_bar.png")
-```
+## **Partial dependence**
 
-Beeswarm plot: each point is a sample, placed by its SHAP value and coloured by its feature value. It shows the importance and the direction of the effect (whether high values of a feature increase or decrease the prediction):
+`plot_partial_dependence()` shows how the prediction of the final model changes with a feature, on average over the training samples: the feature is set to the same value for all samples and their predictions are averaged, for values spanning its range (`grid_size` quantiles of its training values, 20 by default).
 
-```{r, eval=FALSE}
-shapviz::sv_importance(sv, kind = "beeswarm") +
-  ggplot2::ggtitle("SHAP values across samples")
-```
-
-```{r fig2, echo = FALSE, fig.cap="Figure 2. SHAP values of all samples.", fig.align='center', out.width='70%'}
-knitr::include_graphics("figures/SHAP_beeswarm.png")
-```
-
-Dependence plot: SHAP value of the most important feature against its value:
-
-```{r, eval=FALSE}
-top_feature <- names(sort(colMeans(abs(shap)), decreasing = TRUE))[1]
-shapviz::sv_dependence(sv, v = top_feature)
-```
-
-```{r fig3, echo = FALSE, fig.cap="Figure 3. SHAP dependence plot of the most important feature.", fig.align='center', out.width='60%'}
-knitr::include_graphics("figures/SHAP_dependence.png")
-```
-
-## **SHAP values of a single sample**
-
-A waterfall plot shows how the features of one sample move its prediction from the average prediction (`E[f(x)]`, the baseline) to its predicted probability (`f(x)`):
-
-```{r, eval=FALSE}
-shapviz::sv_waterfall(sv, row_id = 1) +
-  ggplot2::ggtitle(paste("Sample", rownames(shap)[1]))
-```
-
-```{r fig4, echo = FALSE, fig.cap="Figure 4. SHAP values of one sample (waterfall plot).", fig.align='center', out.width='70%'}
-knitr::include_graphics("figures/SHAP_waterfall.png")
-```
-
-The same information as a force plot:
-
-```{r, eval=FALSE}
-shapviz::sv_force(sv, row_id = 1)
-```
-
-```{r fig5, echo = FALSE, fig.cap="Figure 5. SHAP values of one sample (force plot).", fig.align='center', out.width='80%'}
-knitr::include_graphics("figures/SHAP_force.png")
+```{r}
+plot_partial_dependence(res, features = c("Cl.thickness", "Bare.nuclei"))
 ```
 
 ## **Survival models**
 
-For survival models, use `task_type = "survival"`. SHAP values and the baseline are in risk-score units, and the feature values for `shapviz` are in `res_survival$Model$trainingData`, without its `time` and `event` columns (see the **Survival analysis** tutorial for `res_survival`):
+For survival models, the call is the same. SHAP values and the baseline are in risk-score units, and the feature values for `shapviz` are in `res_survival$Model$trainingData`, without its `time` and `event` columns (see the **Survival analysis** tutorial for `res_survival`; not run here):
 
 ```{r, eval=FALSE}
-shap_survival <- compute_shap_values(model_trained = res_survival$Model,
-                                     task_type = "survival")
+shap_survival <- compute_shap_values(model_trained = res_survival)
 
 X_survival <- res_survival$Model$trainingData[rownames(shap_survival), colnames(shap_survival)]
 sv_survival <- shapviz::shapviz(as.matrix(shap_survival), X = X_survival,

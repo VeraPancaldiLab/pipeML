@@ -17,11 +17,12 @@ sim_survival <- function(n = 60, seed = 1) {
   list(X = X, time = stats::rexp(n, exp(0.8 * (X$g1 + X$g2))), event = stats::rbinom(n, 1, 0.8))
 }
 
-# Run the code of a test in a temporary working directory. pipeML writes to Results/, which it creates in the
-# working directory when the package is loaded, so it is created here too
+# Run the code of a test in a temporary working directory, where the plots saved with return = TRUE go (Results/).
+# Since 2026-12-07 pipeML does not create Results/ when loaded and writes the fold files to a temporary folder, so
+# the tests check that nothing else is written to the working directory
 local_temp_wd <- function(env = parent.frame()) {
   dir <- tempfile("pipeML_test_")
-  dir.create(file.path(dir, "Results"), recursive = TRUE)
+  dir.create(dir, recursive = TRUE)
   old <- setwd(dir)
   do.call(on.exit, list(bquote(setwd(.(old))), add = TRUE), envir = env)
   invisible(dir)

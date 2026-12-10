@@ -23,13 +23,15 @@ library(dplyr)
 
 When samples come from several cohorts, a model should be evaluated on a cohort it has never seen. In a **Leave-One-Dataset-Out (LODO)** analysis, each cohort is left out in turn: the models are trained on the other cohorts and tested on the left-out one.
 
-Inside the training cohorts, set `LODO = TRUE` and give the cohort of each sample in `batch_var` (in the order of the rows of the features): the cross-validation folds are then stratified by cohort and outcome, so every fold contains samples of every training cohort in the same proportions. The cohort is only used to build the folds; it is not used as a predictor. For classification, each training cohort needs at least `k_folds` samples.
+Inside the training cohorts, give the cohort of each sample in `batch_var`: the cross-validation folds are then stratified by cohort and outcome, so every fold contains samples of every training cohort in the same proportions. The cohort is only used to build the folds; it is not used as a predictor. For classification, each training cohort needs at least `k_folds` samples.
+
+Alternatively, with `inner_cv = "leave_one_cohort_out"` (an argument of `train_models()`, also passed by `compute_lodo()`), each fold of the inner cross-validation is one training cohort: the models are validated on a cohort they have not seen, as the held-out cohort will be, so the model selected is the one that best predicts a new cohort rather than new samples of the training cohorts. See [Cross-validation folds](a1_classification.html#cross-validation-folds) for the difference between the two options.
 
 ## **Classification**
 
 Simulate 90 samples from three cohorts, with 15 features:
 
-```{r, eval=FALSE}
+```{r}
 set.seed(123)
 
 traitData <- data.frame(
@@ -46,7 +48,7 @@ colnames(features_all) <- paste0("Feature", 1:15)
 
 Leave each cohort out in turn:
 
-```{r, eval=FALSE}
+```{r}
 prediction <- list()
 
 for (cohort in unique(traitData$Cohort)) {
@@ -60,136 +62,97 @@ for (cohort in unique(traitData$Cohort)) {
   features_train <- features_all[rownames(traitData_train), ]
 
   # Training, with folds stratified by cohort
-  res_lodo <- compute_features.training.ML(features_train = features_train,
-                                           target_var = traitData_train$Response,
-                                           task_type = "classification",
-                                           trait.positive = "R",
-                                           metric = "AUROC",
-                                           k_folds = 3,
-                                           n_rep = 2,
-                                           LODO = TRUE,
-                                           batch_var = traitData_train$Cohort,
-                                           ncores = 2,
-                                           return = FALSE)
+  res_lodo <- train_models(features_train = features_train,
+                           target_var = traitData_train$Response,
+                           task_type = "classification",
+                           positive_class = "R",
+                           metric = "AUROC",
+                           k_folds = 3,
+                           n_rep = 1,
+                           batch_var = traitData_train$Cohort,
+                           ncores = 2)
 
   # Test on the left-out cohort
-  prediction[[cohort]] <- compute_prediction(model = res_lodo$Model,
+  prediction[[cohort]] <- compute_prediction(model = res_lodo,
                                              test_data = features_test,
-                                             target_var = traitData_test$Response,
-                                             task_type = "classification",
-                                             trait.positive = "R",
-                                             return = FALSE)
+                                             target_var = traitData_test$Response)
 }
 ```
 
 AUROC of each left-out cohort:
 
-```{r, eval=FALSE}
-sapply(prediction, function(x) x$AUC$AUROC$estimate)
+```{r}
+sapply(prediction, function(x) x$Performance$Estimate[x$Performance$Metric == "AUROC"])
 ```
 
-`get_curves()` draws the ROC and precision-recall curves of all cohorts together. Stack the metrics of each cohort, with the cohort in a column, and give the AUROC and AUPRC of each cohort as named vectors:
+## **`compute_lodo()`: the whole loop in one call**
 
-```{r, eval=FALSE}
-roc_data <- lapply(names(prediction), function(cohort) {
-  df <- prediction[[cohort]]$Metrics
-  df$cohort <- cohort
-  df
-}) %>% dplyr::bind_rows()
+`compute_lodo()` runs the same loop: for each cohort, it trains the models on the other cohorts (with folds stratified by cohort), predicts the held-out cohort with every trained model and computes the chance level of its AUROC by permuting the labels. `Performance` has one row per held-out cohort and model: `Selected` marks the model selected by the inner cross-validation, and `Chance_pvalue` (chance level of the AUROC) accounts for the number of models compared. The features of this example are random, so the AUROCs are close to 0.5:
 
-auc_roc <- list(
-  estimate = sapply(prediction, function(x) x$AUC$AUROC$estimate),
-  lower = sapply(prediction, function(x) x$AUC$AUROC$lower),
-  upper = sapply(prediction, function(x) x$AUC$AUROC$upper)
-)
-
-auc_prc <- list(
-  estimate = sapply(prediction, function(x) x$AUC$AUPRC$estimate),
-  lower = sapply(prediction, function(x) x$AUC$AUPRC$lower),
-  upper = sapply(prediction, function(x) x$AUC$AUPRC$upper)
-)
+```{r}
+set.seed(123)
+lodo <- compute_lodo(features_all,
+                     target_var = traitData$Response,
+                     positive_class = "R",
+                     cohort = traitData$Cohort,
+                     methods = c("LASSO", "CART", "KNN"),
+                     k_folds = 3,
+                     n_rep = 1,
+                     threshold = "youden")
+lodo$Performance[, c("Cohort", "Model", "Selected", "CV_AUROC", "Test_AUROC", "Chance_pvalue")]
 ```
 
-```{r, eval = FALSE}
-get_curves(data = roc_data,
-           color = "cohort",
-           auc_roc = auc_roc,
-           auc_prc = auc_prc,
-           LODO = TRUE,
-           file.name = "LODO_cohort_example",
-           width = 9,
-           height = 9)
+`Performance` has the same columns as `compute_prediction_models()$Summary` (see the [classification article](a1_classification.html)), plus `Cohort`. The full `compute_prediction()` output of each model in each held-out cohort is in `lodo$Model_predictions[["<cohort>"]][["<model>"]]` (its own `Performance$Chance_pvalue` is not adjusted for the number of models), the trained models in `lodo$Models`.
+
+Arguments of `compute_lodo()`:
+
+- **cohort**: the cohort of each sample, in the order of the rows of `features` (as `target_var`, `time_var` and `event_var`; named vectors must have the same samples in the same order);
+- **scaling**: `"pooled"` (default) centres and scales each feature with the mean and SD of the training samples (inside each fold, then of all the training cohorts for the held-out cohort); `"within_cohort"` scales each cohort with its own mean and SD, so a held-out cohort is scaled with its own values (features only, the outcome is not used); `"none"` keeps the features as given;
+- **feature_selection**, **covariates**, **impute**: as in `train_models()`, learned on the training samples of each fold and of each split;
+- **custom_features**: features built inside the folds, as in `train_models()` (see [Custom folds](a5_custom_folds.html)). Its `test` function is required: it builds the features of the held-out cohort from what was learned on the training cohorts. `cohort_arg` names an argument of the fold function that receives the cohort of the training samples;
+- **...**: other arguments of `train_models()` (`methods`, `metric`, `k_folds`, `n_rep`, `inner_cv`, `threshold`, `calibrate`, `stacking`, `ncores`, ...).
+
+`plot_classification_performance()` draws the ROC and precision-recall curves of the selected model of each held-out cohort:
+
+```{r fig1, fig.cap="Figure 1. ROC curves of each held-out cohort (model selected by the inner cross-validation).", fig.align='center', out.width='80%'}
+plot_classification_performance(lodo)$ROC
 ```
 
-The plots are saved in `Results/`:
+With `threshold = "youden"` (passed to `train_models()`), the decision threshold of each model is chosen on the out-of-fold predictions of the training cohorts and applied unchanged to the held-out cohort, so its sensitivity and specificity show whether the decision rule, not only the ranking, transfers to a new cohort. With `inner_cv = "leave_one_cohort_out"`, the out-of-fold predictions come from models that did not see their cohort, as the held-out cohort. `Pooled_metrics` gives, for each model, its metrics over all the held-out cohorts together (the sums of its true and false positives and negatives in the cohorts):
 
-```{r fig1, echo = FALSE, fig.cap="Figure 1. ROC curves of each left-out cohort.", fig.align='center', out.width='80%'}
-knitr::include_graphics("figures/RO_LODO.png")
+```{r}
+lodo$Performance[, c("Cohort", "Model", "Threshold", "Test_Sensitivity", "Test_Specificity")]
+lodo$Pooled_metrics
 ```
 
-```{r fig2, echo = FALSE, fig.cap="Figure 2. Precision-recall curves of each left-out cohort.", fig.align='center', out.width='80%'}
-knitr::include_graphics("figures/PR_LODO.png")
+It also draws the curves of all the models in one held-out cohort (`cohort`), or of one model in every held-out cohort (`models`):
+
+```{r fig3, fig.cap="Figure 2. ROC curves of each model in the held-out cohort Cohort1.", fig.align='center', out.width='80%'}
+plot_classification_performance(lodo, cohort = "Cohort1")$ROC
+```
+
+`select_model()` uses one model for all the held-out cohorts. 
+```{r fig4, fig.cap="Figure 3. ROC curves of the LASSO model in each held-out cohort.", fig.align='center', out.width='80%'}
+lodo_lasso <- select_model(lodo, "LASSO")
+plot_classification_performance(lodo_lasso)$ROC
 ```
 
 ## **Survival**
 
-The same loop works for survival tasks. The cross-validation folds are then stratified by cohort and event. Simulate survival times for the same samples:
+`compute_lodo()` also works for survival tasks, with `time_var` and `event_var` instead of `target_var` and `positive_class`. The cross-validation folds are then stratified by cohort and event, and `Performance` gives the C-index of each held-out cohort with its confidence interval and chance level, the inner C-index, and the hazard ratio and log-rank p-value of the high-risk group (split at the median risk of the training cohorts, or at the `threshold` given to `train_models()`). `Pooled_metrics` gives, for each model, the hazard ratio of all the held-out cohorts together, from a Cox model stratified by cohort. Simulate survival times for the same samples:
 
 ```{r, eval=FALSE}
 set.seed(123)
 traitData$time <- stats::rexp(90, rate = exp(features_all$Feature1 - 0.5) / 365)
 traitData$event <- stats::rbinom(90, 1, 0.7)
-```
 
-```{r, eval=FALSE}
-c_index <- c()
-
-for (cohort in unique(traitData$Cohort)) {
-
-  traitData_test <- traitData %>% dplyr::filter(Cohort == cohort)
-  traitData_train <- traitData %>% dplyr::filter(Cohort != cohort)
-
-  res_lodo_survival <- compute_features.training.ML(features_train = features_all[rownames(traitData_train), ],
-                                                    task_type = "survival",
-                                                    time_var = traitData_train$time,
-                                                    event_var = traitData_train$event,
-                                                    k_folds = 3,
-                                                    n_rep = 1,
-                                                    LODO = TRUE,
-                                                    batch_var = traitData_train$Cohort,
-                                                    ncores = 2)
-
-  pred <- compute_prediction(model = res_lodo_survival$Model,
-                             test_data = features_all[rownames(traitData_test), ],
-                             task_type = "survival",
-                             time_var = traitData_test$time,
-                             event_var = traitData_test$event)
-
-  c_index[cohort] <- pred$c_index
-}
-
-c_index
-```
-
-## **One-step training and prediction**
-
-`compute_features.ML()` also accepts `LODO = TRUE`. There, `batch_id` is the name of the cohort column of `coldata`:
-
-```{r, eval=FALSE}
-test_cohort <- "Cohort3"
-train_samples <- rownames(traitData)[traitData$Cohort != test_cohort]
-test_samples <- rownames(traitData)[traitData$Cohort == test_cohort]
-
-res_onestep_lodo <- compute_features.ML(features_train = features_all[train_samples, ],
-                                        features_test = features_all[test_samples, ],
-                                        coldata = traitData,
-                                        task_type = "classification",
-                                        trait = "Response",
-                                        trait.positive = "R",
-                                        k_folds = 3,
-                                        n_rep = 2,
-                                        LODO = TRUE,
-                                        batch_id = "Cohort",
-                                        ncores = 2)
-res_onestep_lodo$AUC$AUROC
+lodo_survival <- compute_lodo(features_all,
+                              time_var = traitData$time,
+                              event_var = traitData$event,
+                              cohort = traitData$Cohort,
+                              methods = c("cox_ph_survival", "proportional_hazards_glmnet"),
+                              k_folds = 3,
+                              n_rep = 1)
+lodo_survival$Performance
+lodo_survival$Pooled_metrics
 ```

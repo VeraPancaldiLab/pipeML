@@ -12,3 +12,7 @@
 ^README\.html$
 ^pypath_log$
 ^Results$
+^vignettes/Results$
+^vignettes/pipeML_preview\.html$
+^man/figures/MLpipeline.*\.png$
+^man/figures/pipeML\.svg$

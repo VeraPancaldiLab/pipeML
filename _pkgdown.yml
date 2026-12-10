@@ -37,24 +37,37 @@ articles:
   - a5_custom_folds
 
 reference:
-- title: Main
+- title: Train and test
   desc: >
-    Machine learning
+    Train, tune and select the models, and evaluate the selected model on test data
   contents:
-  - compute_features.training.ML
-  - compute_features.ML
+  - train_models
+  - pipeml_fit
   - compute_prediction
+  - plot_classification_performance
+  - plot_survival_performance
+- title: Model comparison
+  desc: >
+    Uncertainty of the cross-validation performance, performance of all the models on new data, and choice of another model
+  contents:
+  - compute_leaderboard
+  - compute_prediction_models
+  - select_model
 - title: Variable importance
   desc: >
     Model interpretability
   contents:
   - compute_shap_values
-- title: Visualization
+  - plot_shap_summary
+  - compute_permutation_importance
+  - plot_partial_dependence
+- title: Multi-cohort validation and fold-aware processing
   desc: >
-    Model visualization
+    Leave-one-dataset-out validation, and processing learned inside the folds
   contents:
-  - get_curves
-  - plot_survival_performance
+  - compute_lodo
+  - with_fold_processing
+  - prepare_test_features
 - title: Package Data
   desc: >
     Example data

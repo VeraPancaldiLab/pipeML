@@ -24,7 +24,7 @@ library(doParallel)  # also attaches foreach, used by the fold functions with tu
 
 A central design principle of `pipeML` is to prevent information leakage during model training and evaluation. In many machine learning workflows, feature engineering steps are applied to the full dataset before cross-validation, which can inadvertently introduce information from the test folds into the training process. This leads to overoptimistic performance estimates.
 
-To address this, `pipeML` provides built-in support for custom fold construction through the `fold_construction_fun` argument in `compute_features.training.ML()`. This mechanism allows feature engineering and preprocessing steps to be recomputed independently within each cross-validation fold, ensuring that test samples never influence the training process.
+To address this, `pipeML` provides built-in support for custom fold construction through the `custom_features` argument of `train_models()`. This mechanism allows feature engineering and preprocessing steps to be recomputed independently within each cross-validation fold, ensuring that test samples never influence the training process.
 
 This capability is a core component of the `pipeML` pipeline, enabling **leakage-aware model** development for datasets where features depend on the full sample structure.
 
@@ -48,7 +48,108 @@ By recomputing these steps within each fold, `pipeML` ensures that:
 
 This approach closely mimics how the model would behave when applied to completely unseen data, producing more realistic performance estimates.
 
-Inside each fold, `pipeML` also removes near-constant and highly correlated features (|r| > 0.9) from the features built on the training part, and keeps the same features in the held-out part. The same is done on the features built on all training samples for the final model. Without a fold construction function, the features are the same in every fold, so this filter is applied once on all training samples before the cross-validation. Set `preprocess = FALSE` to skip it.
+## **A quick example: PCA computed inside each fold**
+
+Principal components are a typical feature built from all the samples at once: computed before the cross-validation, they would be defined with the validation samples too. Here they are computed on the training samples of each fold, and the validation samples are projected on them. The steps are explained in detail in the next sections, with a WGCNA example.
+
+`pca_features()` learns the principal components (`structure = NULL`) or projects samples on components already learned:
+
+```{r}
+pca_features <- function(x, structure = NULL, n_pc = 3) {
+  if (is.null(structure)) structure <- stats::prcomp(x, center = TRUE, scale. = TRUE)
+  features <- as.data.frame(stats::predict(structure, x)[, seq_len(n_pc), drop = FALSE])
+  list(features = features, structure = structure)
+}
+```
+
+The fold construction function computes them on the training samples of each fold and projects the validation samples (fold mode, `bestune = NULL`), or computes them on all the training samples for the final model (`bestune` given):
+
+```{r}
+prepare_pca_folds <- function(data, folds = NULL, bestune = NULL, n_pc = 3) {
+  target <- data$target
+  data$target <- NULL
+  if (!is.null(bestune)) {
+    pca <- pca_features(data, n_pc = n_pc)
+    return(list(cbind(pca$features, target = target), pca, bestune))
+  }
+  for (fold in names(folds)) {
+    train_idx <- folds[[fold]]
+    test_idx <- setdiff(seq_len(nrow(data)), train_idx)
+    pca <- pca_features(data[train_idx, ], n_pc = n_pc)
+    saveRDS(list(train_data = cbind(pca$features, target = target[train_idx]),
+                 test_data = pca_features(data[test_idx, ], pca$structure, n_pc)$features,
+                 obs_test = target[test_idx],
+                 rowIndex = test_idx,
+                 fold_name = fold),
+            file.path("Results", paste0("fold_", fold, ".rds")))
+  }
+}
+```
+
+The `test` function projects new samples on the components learned on all the training samples (`custom_output` is the second element returned in final mode), so `compute_prediction()` and `predict()` take the raw features:
+
+```{r}
+pca_test <- function(custom_output, test_data) {
+  pca_features(test_data, custom_output$structure, n_pc = ncol(custom_output$features))$features
+}
+```
+
+```{r}
+data <- pipeML::data_example_classification
+X <- data[, setdiff(colnames(data), "target")]
+y <- data$target
+set.seed(123)
+train_idx <- caret::createDataPartition(y, p = 0.7, list = FALSE)
+
+res_pca <- train_models(features_train = X[train_idx, ],
+                        target_var = y[train_idx],
+                        task_type = "classification",
+                        positive_class = "1",
+                        methods = c("LASSO", "KNN", "RF"),
+                        k_folds = 3,
+                        n_rep = 1,
+                        custom_features = list(build = prepare_pca_folds,
+                                               fixed = list(n_pc = 3),
+                                               test = pca_test))
+res_pca
+```
+
+```{r fig-pca-cv, fig.cap="Figure 1. Cross-validation AUROC of the models trained on the principal components computed inside each fold.", fig.align='center', out.width='80%'}
+ggplot2::autoplot(res_pca)
+```
+
+```{r fig-pca-test, fig.cap="Figure 2. ROC curve on the test set: the test samples are projected on the components learned on all the training samples.", fig.align='center', out.width='80%'}
+pred_pca <- compute_prediction(res_pca, X[-train_idx, ], target_var = y[-train_idx])
+plot_classification_performance(pred_pca)$ROC
+```
+
+## **Imputation, feature selection and scaling inside the folds**
+
+Feature selection, scaling and imputation also learn from the data, and must be learned inside each fold too. `train_models()` does it with its arguments `scaling`, `feature_selection` and `impute`. `with_fold_processing()` gives the same steps as a fold construction function: it runs your fold function (or keeps the features as they are), then learns imputation, feature selection and scaling on the training samples of each fold and applies them to its validation samples. The final model gets them learned on all the training samples, in `res$Custom_output`:
+
+```{r}
+res_proc <- train_models(features_train = X[train_idx, ],
+                         target_var = y[train_idx],
+                         task_type = "classification",
+                         positive_class = "1",
+                         methods = c("LASSO", "KNN"),
+                         k_folds = 3,
+                         n_rep = 1,
+                         custom_features = with_fold_processing(scaling = "pooled",
+                                                                feature_selection = "lasso"))
+res_proc$Custom_output$Selected_features
+# mean (center) and SD (scale) of each feature in the training samples, used to scale the test samples
+cbind(center = res_proc$Custom_output$Scaling$center, scale = res_proc$Custom_output$Scaling$scale)
+```
+
+`compute_prediction()` applies them to the test samples. `prepare_test_features()` does it alone, for example to look at the features the model receives:
+
+```{r}
+X_test_proc <- prepare_test_features(X[-train_idx, ], res_proc$Custom_output)
+head(X_test_proc)
+```
+
+`with_fold_processing(fold_fun = prepare_pca_folds, ...)` adds these steps after your own fold function; its `test` function still builds the features of the test samples, and the selection and scaling are then applied to them.
 
 ## **Step 1 - Define a base feature function**
 
@@ -150,7 +251,7 @@ Users can easily adapt this template by replacing their previous `compute_featur
 
 In `pipeML` data corresponds to samples as rows and features as columns. If your `compute_features_modular()` needs features as rows, make sure to `t()` inside this function.
 
-The parameters `data`, `folds`, and `bestune` are handled by `pipeML` automatically once `fold_construction_fun` is set. Do not change these parameter names or remove them.
+The parameters `data`, `folds`, and `bestune` are handled by `pipeML` automatically once the function is given in `custom_features`. Do not change these parameter names or remove them.
 
 - **data**: the training features plus the outcome: a `target` column for classification, `time` and `event` columns for survival (see [Custom folds for survival tasks](#custom-folds-for-survival-tasks)).
 - **folds**: named list with the training rows of each fold.
@@ -326,27 +427,30 @@ coldata_test  <- coldata[-train_idx, , drop = FALSE]
 
 ## **Step 3 - Run custom k-fold cross-validation**
 
-Once your custom fold function is ready, pass it to `compute_features.training.ML()` via `fold_construction_fun`.
+Once your custom fold function is ready, pass it to `train_models()` in `custom_features`: either the function alone, or a list with
 
-The argument `fold_construction_args_fixed` corresponds to the additional parameters of your fold function (in this example `power` in `prepare_WGCNA_folds()`), set to the value to use. If your function does not have any additional parameters, you can omit this argument.
+- `build`: the fold construction function;
+- `fixed`: the values of its additional arguments (in this example `power` in `prepare_WGCNA_folds()`);
+- `tunable`: candidate values of arguments to tune (see [Tunable parameters within custom fold functions](#tunable-parameters-within-custom-fold-functions));
+- `test`: a function building the features of new samples (see Step 4);
+- `cohort_arg`: the name of an argument of the function that receives the cohort of each sample (`batch_var`).
 
 ```{r, eval=FALSE}
-res_custom <- compute_features.training.ML(features_train = t(counts_train),
-                                           target_var     = coldata_train$Response,
-                                           task_type      = "classification",
-                                           trait.positive = "R",
-                                           metric         = "AUROC",
-                                           k_folds        = 2,
-                                           n_rep          = 1,
-                                           return         = FALSE,
-                                           fold_construction_fun        = prepare_WGCNA_folds,
-                                           fold_construction_args_fixed = list(power = 6))
+res_custom <- train_models(features_train = t(counts_train),
+                           target_var     = coldata_train$Response,
+                           task_type      = "classification",
+                           positive_class = "R",
+                           metric         = "AUROC",
+                           k_folds        = 2,
+                           n_rep          = 1,
+                           custom_features = list(build = prepare_WGCNA_folds,
+                                                  fixed = list(power = 6)))
 ```
 
 Notes on what `pipeML` does with a custom fold function:
 
-- fold files left in `Results/` by a previous interrupted run are removed before your function is called, and the new ones are removed once they have been read;
-- for classification, the models are trained on the folds one after the other: the `ncores` argument of `compute_features.training.ML()` is not used. If building the features is slow, run it in parallel inside your fold function (see [Tunable parameters within custom fold functions](#tunable-parameters-within-custom-fold-functions));
+- your function is run in a new temporary working directory that contains an empty `Results/` folder: it saves its fold files there with the relative path `Results/fold_<fold name>.rds`, as above, and they are removed once they have been read. Nothing is written to your working directory. Files your function reads must therefore be given with absolute paths;
+- for classification, the models are trained on the folds one after the other: the `ncores` argument of `train_models()` is not used. If building the features is slow, run it in parallel inside your fold function (see [Tunable parameters within custom fold functions](#tunable-parameters-within-custom-fold-functions)). Your fold function can also use the plan set with `future::plan()` (for example with `foreach(...) %dofuture%` from `doFuture`, or `future.apply::future_lapply()`); in that case, return the fold results from the parallel loop and save the `Results/fold_*.rds` files after it, outside the loop: the workers do not run in the temporary folder where pipeML calls your function;
 - the hyperparameter grid of each model is the same in all folds. For random forest, the candidate values of `mtry` are sized from the fold with the fewest features built by your function.
 
 Notice that `res_custom$Custom_output` contains the output of your base function on the full training set, in case it is needed (e.g. for prediction - see next step):
@@ -366,21 +470,38 @@ test_features = test$features
 
 Prediction
 ```{r, eval = FALSE}
-pred_custom <- compute_prediction(model = res_custom$Model,
+pred_custom <- compute_prediction(model = res_custom,
                                   test_data = test_features,
-                                  target_var = coldata_test$Response,
-                                  task_type = "classification",
-                                  trait.positive = "R",
-                                  file.name = "Custom_fold")
-pred_custom$AUC
+                                  target_var = coldata_test$Response)
+pred_custom$Performance
+```
+
+The features of the test samples can also be built by `compute_prediction()` itself: give `custom_features` a `test` function, `function(custom_output, test_data)`, that builds them from the raw features and `res_custom$Custom_output`. It is stored in the selected model, and `compute_prediction()` and `predict()` then take the raw test data (here the counts):
+```{r, eval=FALSE}
+build_test <- function(custom_output, test_data) {
+  compute_features_modular(t(test_data), modules = custom_output$structure)$features
+}
+
+res_custom <- train_models(features_train = t(counts_train),
+                           target_var     = coldata_train$Response,
+                           task_type      = "classification",
+                           positive_class = "R",
+                           k_folds        = 2,
+                           n_rep          = 1,
+                           custom_features = list(build = prepare_WGCNA_folds,
+                                                  fixed = list(power = 6),
+                                                  test = build_test))
+
+pred_custom <- compute_prediction(model = res_custom,
+                                  test_data = t(counts_test),
+                                  target_var = coldata_test$Response)
 ```
 
 ## **Step 5 - SHAP values**
 
 SHAP values explain the final model, trained on the features computed on all training samples (`res_custom$Custom_output$features`), so each module has the same definition for all samples:
 ```{r, eval = FALSE}
-shap_custom <- compute_shap_values(model_trained = res_custom$Model,
-                                   task_type = "classification")
+shap_custom <- compute_shap_values(model_trained = res_custom)
 head(shap_custom)
 ```
 
@@ -719,9 +840,9 @@ prepare_WGCNA_folds_modular <- function(
 }
 ```
 
-To enable this functionality, the user must specify the argument `fold_construction_args_tunable`, which contains the set of parameter values to be evaluated.
+To enable this functionality, give the candidate parameter values in the `tunable` element of `custom_features`.
 
-The argument `fold_construction_args_fixed` corresponds to the additional parameters of the fold function that are not tunable (in our case `power` and `ncores`). These parameters have the same value across all runs (**fixed**). Be sure of setting `ncores` to a value that your computer can handle to avoid crashing.
+The `fixed` element gives the additional parameters of the fold function that are not tunable (in our case `power` and `ncores`). These parameters have the same value across all runs (**fixed**). Be sure of setting `ncores` to a value that your computer can handle to avoid crashing.
 
 The tunable parameters define the search space explored during feature computation. The total number of configurations corresponds to all combinations of the provided parameter values. In this example:
 
@@ -731,25 +852,23 @@ The tunable parameters define the search space explored during feature computati
 
 This results in **2 × 1 × 2 = 4** feature parameter combinations.
 
-For each of these configurations, the machine learning models are trained and tuned. For example, for logistic regression with elastic net (`glmnet`), `pipeML` evaluates **2 alpha values (0 and 1) and 20 lambda values**, which results in **40 model configurations** for each feature combination, so **4 × 40 = 160** model fits, further multiplied by the number of folds and repetitions. The same happens for each of the other algorithms, so the running time grows quickly with the number of feature parameter combinations.
+For each of these configurations, the machine learning models are trained and tuned. For example, for logistic regression with elastic net (`GLMNET`), `pipeML` evaluates **3 alpha values (0.25, 0.5 and 0.75) and 20 lambda values**, which results in **60 model configurations** for each feature combination, so **4 × 60 = 240** model fits, further multiplied by the number of folds and repetitions. The same happens for each of the other algorithms, so the running time grows quickly with the number of feature parameter combinations.
 
 ```{r, eval=FALSE}
-res_params <- compute_features.training.ML(features_train = t(counts_train),
-                                           target_var     = coldata_train$Response,
-                                           task_type = "classification",
-                                           trait.positive = "R",
-                                           metric = "AUROC",
-                                           k_folds = 2,
-                                           n_rep = 1,
-                                           return = FALSE,
-                                           fold_construction_fun = prepare_WGCNA_folds_modular,
-                                           fold_construction_args_fixed = list(power = 6,
-                                                                               ncores = 2),
-                                           fold_construction_args_tunable = list(
-                                             minModuleSize = c(20, 50),
-                                             mergeCutHeight = 0.25,
-                                             deepSplit = c(1, 2)
-                                           ))
+res_params <- train_models(features_train = t(counts_train),
+                           target_var     = coldata_train$Response,
+                           task_type = "classification",
+                           positive_class = "R",
+                           metric = "AUROC",
+                           k_folds = 2,
+                           n_rep = 1,
+                           custom_features = list(
+                             build = prepare_WGCNA_folds_modular,
+                             fixed = list(power = 6, ncores = 2),
+                             tunable = list(minModuleSize = c(20, 50),
+                                            mergeCutHeight = 0.25,
+                                            deepSplit = c(1, 2))
+                           ))
 ```
 
 `pipeML` will automatically train the model with the combination of parameters which maximizes the metric chosen. The selected parameters are in `res_params$Custom_output$Parameters`:
@@ -761,18 +880,15 @@ Prediction on the test set works as without tunable parameters, projecting the t
 ```{r, eval=FALSE}
 test_params <- compute_features_modular(counts_test, modules = res_params$Custom_output$structure)
 
-pred_params <- compute_prediction(model = res_params$Model,
+pred_params <- compute_prediction(model = res_params,
                                   test_data = test_params$features,
-                                  target_var = coldata_test$Response,
-                                  task_type = "classification",
-                                  trait.positive = "R")
-pred_params$AUC
+                                  target_var = coldata_test$Response)
+pred_params$Performance
 ```
 
 SHAP values explain the final model, built with the selected parameters:
 ```{r, eval=FALSE}
-shap_params <- compute_shap_values(model_trained = res_params$Model,
-                                   task_type = "classification")
+shap_params <- compute_shap_values(model_trained = res_params)
 head(shap_params)
 ```
 
@@ -783,7 +899,7 @@ Custom fold functions work the same way for survival tasks. The only difference 
 - remove `time` and `event` from `data` before building the features;
 - add them back to the training **and test** features of each fold, and to the training features returned in final mode.
 
-`pipeML` stops with an error if a feature returned by the function is a copy of `time` or `event` (e.g. because they were not removed before building the features).
+`pipeML` does not check this: a feature that is a copy of `time` or `event` (because they were not removed before building the features) would leak the outcome into the model.
 
 Here we build features with a principal component analysis (PCA) learned on the training samples, on the survival example data. First, the base feature function:
 ```{r, eval=FALSE}
@@ -859,33 +975,30 @@ prepare_PCA_folds <- function(data, folds = NULL, bestune = NULL, n_comp = 2) {
 ```
 
 ```{r, eval=FALSE}
-res_pca <- compute_features.training.ML(features_train = X_train,
-                                        task_type = "survival",
-                                        time_var = time_train,
-                                        event_var = event_train,
-                                        k_folds = 2,
-                                        n_rep = 1,
-                                        ncores = 2,
-                                        fold_construction_fun = prepare_PCA_folds,
-                                        fold_construction_args_fixed = list(n_comp = 5))
+res_pca <- train_models(features_train = X_train,
+                        task_type = "survival",
+                        time_var = time_train,
+                        event_var = event_train,
+                        k_folds = 2,
+                        n_rep = 1,
+                        ncores = 2,
+                        custom_features = list(build = prepare_PCA_folds, fixed = list(n_comp = 5)))
 ```
 
 Prediction: project the test samples on the components learned on the training set, then predict:
 ```{r, eval=FALSE}
 test_pca <- compute_pca_features(X_test, n_comp = 5, structure = res_pca$Custom_output$structure)
 
-pred_pca <- compute_prediction(model = res_pca$Model,
+pred_pca <- compute_prediction(model = res_pca,
                                test_data = test_pca$features,
-                               task_type = "survival",
                                time_var = time_test,
                                event_var = event_test)
-pred_pca$c_index
+pred_pca$Performance
 ```
 
 SHAP values:
 ```{r, eval=FALSE}
-shap_pca <- compute_shap_values(model_trained = res_pca$Model,
-                                task_type = "survival")
+shap_pca <- compute_shap_values(model_trained = res_pca)
 head(shap_pca)
 ```
 
@@ -934,15 +1047,15 @@ prepare_PCA_folds_tuning <- function(data, folds = NULL, bestune = NULL, n_comp)
 ```
 
 ```{r, eval=FALSE}
-res_pca_tuning <- compute_features.training.ML(features_train = X_train,
-                                               task_type = "survival",
-                                               time_var = time_train,
-                                               event_var = event_train,
-                                               k_folds = 2,
-                                               n_rep = 1,
-                                               ncores = 2,
-                                               fold_construction_fun = prepare_PCA_folds_tuning,
-                                               fold_construction_args_tunable = list(n_comp = c(3, 5)))
+res_pca_tuning <- train_models(features_train = X_train,
+                               task_type = "survival",
+                               time_var = time_train,
+                               event_var = event_train,
+                               k_folds = 2,
+                               n_rep = 1,
+                               ncores = 2,
+                               custom_features = list(build = prepare_PCA_folds_tuning,
+                                                      tunable = list(n_comp = c(3, 5))))
 
 res_pca_tuning$Custom_output$Parameters   # selected number of components
 ```
@@ -953,15 +1066,13 @@ best_n_comp <- res_pca_tuning$Custom_output$Parameters$n_comp
 test_pca_tuning <- compute_pca_features(X_test, n_comp = best_n_comp,
                                         structure = res_pca_tuning$Custom_output$structure)
 
-pred_pca_tuning <- compute_prediction(model = res_pca_tuning$Model,
+pred_pca_tuning <- compute_prediction(model = res_pca_tuning,
                                       test_data = test_pca_tuning$features,
-                                      task_type = "survival",
                                       time_var = time_test,
                                       event_var = event_test)
-pred_pca_tuning$c_index
+pred_pca_tuning$Performance
 
-shap_pca_tuning <- compute_shap_values(model_trained = res_pca_tuning$Model,
-                                       task_type = "survival")
+shap_pca_tuning <- compute_shap_values(model_trained = res_pca_tuning)
 head(shap_pca_tuning)
 ```
 
@@ -969,7 +1080,7 @@ head(shap_pca_tuning)
 
 For this to work, your custom function must accept a `bestune` argument, which is used internally to inject the optimized parameter values found during the tuning step.
 
-When `bestune` is `NULL`, the function assumes that tuning has not yet been performed. A grid of candidate parameter values (defined in `fold_construction_args_tunable`) is generated. For each fold, the function iterates through all combinations of parameter values and recomputes the features. This exploration step can be parallelized across folds using `foreach` and `doParallel`, allowing multiple folds to be processed simultaneously. Parallelization reduces runtime considerably when the parameter grid or number of folds is large.
+When `bestune` is `NULL`, the function assumes that tuning has not yet been performed. A grid of candidate parameter values (defined in the `tunable` element of `custom_features`) is generated. For each fold, the function iterates through all combinations of parameter values and recomputes the features. This exploration step can be parallelized across folds using `foreach` and `doParallel`, allowing multiple folds to be processed simultaneously. Parallelization reduces runtime considerably when the parameter grid or number of folds is large.
 
 When `bestune` is not `NULL`, it means the tuning process has already been completed. The optimized parameter values are extracted from the `bestune` object. Features are then recomputed once on the full training dataset using these tuned parameters. This ensures the final model is trained with the best parameter setting identified during cross-validation.
 

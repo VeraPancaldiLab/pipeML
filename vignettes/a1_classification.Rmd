@@ -23,7 +23,7 @@ library(dplyr)
 
 `data_example_classification` is the Breast Cancer Wisconsin dataset: 9 cell features per sample and a `target` column (`1` = malignant, `0` = benign).
 
-```{r, eval=FALSE}
+```{r}
 data <- pipeML::data_example_classification
 X <- data %>% dplyr::select(-target)
 y <- data$target
@@ -31,7 +31,7 @@ y <- data$target
 
 Split the samples into a training and a test set:
 
-```{r, eval=FALSE}
+```{r}
 set.seed(123)
 train_idx <- caret::createDataPartition(y, p = 0.7, list = FALSE)
 
@@ -43,157 +43,282 @@ y_test  <- y[-train_idx]
 
 ## **Train models**
 
-`compute_features.training.ML()` trains and tunes 11 classification algorithms (bagged trees, random forest, C5.0, elastic net, lasso, ridge, k-nearest neighbours, CART, linear and radial SVM, and XGBoost) with repeated stratified k-fold cross-validation, and selects the best one.
+`train_models()` trains and tunes 16 classification algorithms with repeated stratified k-fold cross-validation, and selects the best one: bagged trees (`BAG`), random forest (`RF`, and `RANGER` with the faster ranger implementation), C5.0 (`C50`), elastic net (`GLMNET`), lasso (`LASSO`), ridge (`RIDGE`), k-nearest neighbours (`KNN`), CART (`CART`), radial and linear SVM (`SVM_radial`, `SVM_linear`), XGBoost (`XGboost`), and four models suited to high-dimensional omics data: nearest shrunken centroids (`PAM`), sparse PLS discriminant analysis (`SPLSDA`), shrinkage discriminant analysis (`SDA`) and naive Bayes (`NAIVE_BAYES`). A model whose package is not installed is skipped with a warning that gives the command to install it. See [Options of `train_models()`](#choose-the-models) to train only some of them, add other models, change their grids or build a stacked ensemble.
 
 Key parameters:
 
-- **trait.positive**: value of `target_var` considered as the positive class
-- **metric**: metric used to tune the hyperparameters of each model and to select the best model, `"AUROC"` (default) or `"AUPRC"`
+- **target_var**: the outcome of each sample, in the order of the rows of `features_train` 
+- **positive_class**: value of `target_var` considered as the positive class
+- **metric**: metric used to tune the hyperparameters of each model and to select the best model: `"AUROC"` (default), `"AUPRC"`, `"Brier"` or `"LogLoss"` (how close the predicted probabilities are to the outcome; the lower, the better). 
 - **k_folds**, **n_rep**: number of folds and repetitions of the cross-validation
-- **ncores**: number of cores used to run the folds in parallel (`NULL` runs sequentially)
-- **seed**: random seed for the folds and the model fitting (default `123`), so results are reproducible
-- **preprocess**: whether to remove near-constant and highly correlated features (|r| > 0.9) from the training features before the cross-validation (default `TRUE`). The outcome is not used for this. Here it removes `Cell.size`, which is highly correlated with `Cell.shape`, so the models are trained on 8 of the 9 features. Use `preprocess = FALSE` to train on the features as given
-- **return**: whether to save the cross-validation performance plots in `Results/` (named with `file_name`)
+- **ncores**: number of cores used to run the folds in parallel 
+- **output_dir**: folder where the plots are saved
 
-```{r, eval=FALSE}
-res <- compute_features.training.ML(features_train = X_train,
-                                    target_var = y_train,
-                                    task_type = "classification",
-                                    trait.positive = "1",
-                                    metric = "AUROC",
-                                    k_folds = 5,
-                                    n_rep = 2,
-                                    ncores = 2,
-                                    seed = 123,
-                                    file_name = "Example_classification",
-                                    return = TRUE)
+```{r}
+set.seed(123)
+res <- train_models(features_train = X_train,
+                    target_var = y_train,
+                    task_type = "classification",
+                    positive_class = "1",
+                    metric = "AUROC",
+                    k_folds = 3,
+                    n_rep = 1)
 ```
 
-The selected model is a `caret` `train` object, trained on all training samples with the hyperparameters selected by `metric` (in `bestTune`):
+`res` prints a short summary (task, selected model, its cross-validation performance, number of samples and features). `summary(res)` gives the cross-validation performance of every model, `ggplot2::autoplot(res)` plots it (`metric = "AUROC"` or `"AUPRC"`), and `predict(res, new_features)` returns the probability of the positive class for new samples:
 
-```{r, eval=FALSE}
+```{r}
+res
+summary(res)
+predict(res, X_test[1:5, ])
+```
+
+`res` can be given directly to `compute_prediction()`, `compute_shap_values()`, `compute_permutation_importance()` and `plot_partial_dependence()`. The selected model is `res$Model`, a `caret` `train` object, trained on all training samples with the hyperparameters selected by `metric` (in `bestTune`):
+
+```{r}
 res$Model
 res$Model$bestTune
 ```
 
-All trained and tuned models (a model that predicts the same probability for all training samples is left out):
-
-```{r, eval=FALSE}
+```{r}
 names(res$ML_Models)
 ```
 
-`res$AUROC_median` and `res$AUPRC_median` compare the cross-validation performance of all the algorithms: the median (`Median_AUROC`, `Median_AUPRC`) and the MAD (`MAD_AUROC`, `MAD_AUPRC`) across resamples, sorted from the best to the worst model. The performance of the selected model per resample is in `res$Model$resample`:
+`res$CV_metrics` (also `summary(res)`) compares the cross-validation performance of all the algorithms: for each model, the mean and SD across resamples of the four cross-validation metrics. They are computed in every resample, whatever `metric` is. The selected model keeps the cross-validation details of `caret`: `res$Model$resample` has its performance in each resample (one row per resample, `Resample` names the fold and repetition), `res$Model$results` the mean and SD across resamples of each hyperparameter combination (`Mean_AUROC`, `SD_AUROC`, ...), and `res$Model$pred` its out-of-fold predictions (probability `yes` of the positive class, row of the sample in `rowIndex`, resample and hyperparameters):
 
-```{r, eval=FALSE}
-res$AUROC_median
-res$AUPRC_median
+```{r}
+res$CV_metrics
 head(res$Model$resample)
+head(res$Model$results)
+head(res$Model$pred)
 ```
 
-With `return = TRUE`, both tables are also saved as plots in `Results/` (`AUROC_CV_methods_<file_name>.pdf` and `AUPRC_CV_methods_<file_name>.pdf`). In each plot:
-
-- the models are sorted from the best to the worst, with the median value above each bar;
-- the selected model (the best one for `metric`) is in blue;
-- the error bars show the median plus and minus one MAD across resamples;
-- the dashed line is the performance of a random classifier: 0.5 for AUROC, and the proportion of positive samples for AUPRC.
+`ggplot2::autoplot(res)` and `ggplot2::autoplot(res, metric = "AUPRC")` plot both tables (Figures 1 and 2); with `output_dir`, they are also saved there (`AUROC_CV_methods.pdf` and `AUPRC_CV_methods.pdf`). In each plot:
 
 ```{r fig1, echo = FALSE, fig.cap="Figure 1. Cross-validation AUROC of the trained models.", fig.align='center', out.width='80%'}
-knitr::include_graphics("figures/AUROC_classification.png")
+ggplot2::autoplot(res)
 ```
 
 ```{r fig1b, echo = FALSE, fig.cap="Figure 2. Cross-validation AUPRC of the trained models. The blue bar is still the model selected by AUROC.", fig.align='center', out.width='80%'}
-knitr::include_graphics("figures/AUPRC_classification.png")
+ggplot2::autoplot(res, metric = "AUPRC")
 ```
+
 
 ## **Predict on test data**
 
-`compute_prediction()` applies the selected model to the test set. The test data must contain the features used for training, and `target_var` must be in the order of the rows of `test_data`, without missing values and with samples of both classes (AUROC and AUPRC cannot be calculated otherwise):
+`compute_prediction()` applies the selected model to the test set. The test data must contain the features used for training (the positive class is the one given to `train_models()`), and `target_var` must be in the order of the rows of `test_data`, without missing values and with samples of both classes (AUROC and AUPRC cannot be calculated otherwise):
 
-```{r, eval=FALSE}
-pred <- compute_prediction(model = res$Model,
+```{r}
+pred <- compute_prediction(model = res,
                            test_data = X_test,
-                           target_var = y_test,
-                           task_type = "classification",
-                           trait.positive = "1",
-                           file.name = "Example_classification",
-                           return = TRUE)
+                           target_var = y_test)
 ```
 
-AUROC and AUPRC on the test set. Each is a list with the `estimate` on the full test set and the `lower` and `upper` bounds of its 95% confidence interval, from 1000 bootstrap resamples of the test samples:
+`Performance` gives the AUROC and AUPRC, Brier score and log-loss (the lower, the better: they measure how close the probabilities are to the observed classes). `Estimate` is the value on all the test samples, `Lower` and `Upper` its 95% confidence interval from 1000 bootstrap resamples, and `Baseline` the value of a model without information.
 
-```{r, eval=FALSE}
-pred$AUC
+```{r}
+pred$Performance
 ```
 
-Predicted probabilities of each class (`yes` is the positive class):
+`Predictions` has one row per test sample: the probability of each class (`yes` is the positive class), the predicted class (`group`: `yes` when the probability is at least the model's threshold) and the observed class:
 
-```{r, eval=FALSE}
+```{r}
 head(pred$Predictions)
 ```
 
-Accuracy, sensitivity, specificity, precision, recall, F1 score and MCC at each probability threshold (one row per test sample, sorted by decreasing predicted probability):
+`Threshold_metrics` gives the performance at the model's decision threshold (0.5, or the threshold chosen with `train_models(threshold = )`, see [Decision threshold](#decision-threshold)): sensitivity, specificity, positive and negative predictive values, balanced accuracy, F1 score and MCC, with their 95% bootstrap confidence intervals. `Confusion` has the numbers of true and false positives and negatives behind them:
 
-```{r, eval=FALSE}
-head(pred$Metrics)
+```{r}
+pred$Threshold_metrics
+pred$Confusion
 ```
 
-With `return = TRUE`, the ROC and precision-recall curves are saved in `Results/` (named with `file.name`). The shaded areas are pointwise 95% bootstrap confidence bands, also returned in `pred$Curve_bands`.
+`plot_classification_performance(pred)` draws the ROC and precision-recall curves (Figures 3 and 4). The shaded areas are pointwise 95% bootstrap confidence bands.
 
 ```{r fig2, echo = FALSE, fig.cap="Figure 3. ROC curve on the test set.", fig.align='center', out.width='80%'}
-knitr::include_graphics("figures/ROC.png")
+curves <- plot_classification_performance(pred)
+curves$ROC
 ```
 
 ```{r fig3, echo = FALSE, fig.cap="Figure 4. Precision-recall curve on the test set.", fig.align='center', out.width='80%'}
-knitr::include_graphics("figures/PR.png")
+curves$PRC
 ```
 
-The curves can also be drawn directly with `get_curves()`:
+## **Compare and choose the models**
+
+### **Cross-validation leaderboard**
+
+The best model in cross-validation is not necessarily better than the next ones: with a few dozen samples, the differences between models are often within the noise. `compute_leaderboard()` gives, for each model:
+
+- the mean and SD of a metric across resamples, and the p-value of its difference with the selected model (`Difference_pvalue`).
+- the chance level (`Chance_pvalue`): the AUROC of the out-of-fold predictions of each model, compared with the AUROC of the same predictions after shuffling the labels (1000 times). 
+
+```{r}
+compute_leaderboard(res, metric = "AUROC")
+```
+
+### **All the models on the test set**
+
+Several models often have a similar cross-validation performance, and the selected model is not always the one that predicts new samples best. `compute_prediction_models()` applies every trained model (or those named in `models`) to the test set, and gives the cross-validation and test performance of each, with the chance level of its test AUROC (`Chance_pvalue`, adjusted for the number of models compared). 
+
+```{r}
+pred_models <- compute_prediction_models(res, X_test, y_test)
+pred_models$Summary[, c("Model", "Selected", "CV_AUROC", "Test_AUROC", "Test_AUROC_lower",
+                        "Test_AUROC_upper", "Chance_pvalue")]
+```
+
+`plot_classification_performance()` draws the ROC and precision-recall curves of several models (here the five best in cross-validation), or of a single model with its confidence band:
+
+```{r fig-models, fig.cap="Figure 5. ROC curves of the five best models in cross-validation, on the test set.", fig.align='center', out.width='80%'}
+curves_models <- plot_classification_performance(pred_models, models = pred_models$Summary$Model[1:5])
+curves_models$ROC
+```
+
+`select_model()` makes another trained model the selected one: `compute_prediction()`, `predict()`, `compute_shap_values()` and the other functions then use it.
+
+```{r}
+res_second <- select_model(res, pred_models$Summary$Model[2]) # the second best model in cross-validation
+res_second
+```
+
+## **Options of `train_models()`**
+
+The examples above use the default settings. Each option below is an argument of `train_models()`, and can be combined with the others. All of them are described in the help page of the function, `?train_models`.
+
+### **Cross-validation folds**
+
+The hyperparameters and the model are chosen on the folds of the training samples. Two arguments decide how these folds are made:
+
+- **inner_cv = "kfold"** (default): repeated k-fold cross-validation. The samples are split at random into `k_folds` folds, stratified by outcome; each fold is predicted by the models trained on the other folds, and this is repeated `n_rep` times with new random splits (here `k_folds = 5`, `n_rep = 2`: 10 folds). When `batch_var` gives the cohort of each sample, the folds are also stratified by cohort, so every fold holds samples of every cohort. 
+- **inner_cv = "leave_one_cohort_out"**: one fold per cohort of `batch_var` (required). The models are trained on all the other cohorts and validated on the whole left-out cohort, so the validation samples always come from a cohort the models have not seen: the model selected is the one that best predicts **a new cohort**. Choose it when the model will be applied to an external cohort, or inside `compute_lodo()` (see the [multi-cohort article](a4_lodo.html)). 
+
+| | `inner_cv = "kfold"` | `inner_cv = "leave_one_cohort_out"` |
+|---|---|---|
+| Folds | `k_folds` random folds, repeated `n_rep` times | One per cohort |
+| Validation samples | From the same cohorts as the training samples | From a cohort not seen in training |
+| Selects the model that best predicts | New samples of the same cohorts | A new cohort |
+| `batch_var` | Optional (folds stratified by cohort) | Required (at least 2 cohorts) |
 
 ```{r, eval=FALSE}
-get_curves(data = pred$Metrics,
-           color = "model",
-           auc_roc = pred$AUC$AUROC,
-           auc_prc = pred$AUC$AUPRC,
-           roc_band = pred$Curve_bands$ROC,
-           prc_band = pred$Curve_bands$PRC,
-           file.name = "Example_classification_curves")
+# cohort: the cohort of each training sample, in the order of the rows of X_train
+res_loco <- train_models(features_train = X_train,
+                         target_var = y_train,
+                         task_type = "classification",
+                         positive_class = "1",
+                         batch_var = cohort,
+                         inner_cv = "leave_one_cohort_out")
+```
+
+### **Models and hyperparameter grids** {#choose-the-models}
+
+By default all the models are trained. The following arguments of `train_models()` change this:
+
+- **methods**: the models to train, by name, in any case (e.g. `c("GLMNET", "RF", "PAM")` or `c("glmnet", "rf", "pam")`): `BAG`, `RF`, `C50`, `GLMNET`, `KNN`, `CART`, `LASSO`, `RIDGE`, `SVM_radial`, `SVM_linear`, `XGboost`, `RANGER`, `PAM`, `SPLSDA`, `SDA`, `NAIVE_BAYES` (survival models in the survival article). The list of available models, what each one is and how to write its name are in `?train_models` 
+- **custom_models**: other [caret models](https://topepo.github.io/caret/available-models.html) to train as well, as a named list.
+- **tune_grids**: grids replacing the default grid of some models, as a list of data frames named by model. The columns are the hyperparameters of the model, named as listed in `?train_models` (section Details: for example `k` for KNN, `alpha` and `lambda` for GLMNET).
+- **random_search**: by default (`NULL`), every combination of the default grid of each model is evaluated. Its values are set in pipeML (e.g. 20 values of `lambda` from 0.001 to 1 for LASSO, `k` = 3, 5, 7, 9, 11 for KNN) or computed from the training data (e.g. `mtry` of RF); the grids have between 1 (BAG) and 60 (GLMNET) combinations, listed in `?train_models`, Details. With a number, e.g. `random_search = 5`, each model is tuned on 5 **new** combinations drawn at random over the range of each hyperparameter by caret's random search.
+
+```{r, eval=FALSE}
+res_choice <- train_models(features_train = X_train,
+                           target_var = y_train,
+                           task_type = "classification",
+                           positive_class = "1",
+                           k_folds = 5,
+                           n_rep = 2,
+                           methods = c("GLMNET", "RF", "KNN", "PAM"),
+                           custom_models = list(PLS = list(method = "pls", grid = data.frame(ncomp = 1:4))),
+                           tune_grids = list(KNN = data.frame(k = c(5, 11, 21))))
+names(res_choice$ML_Models)
+```
+
+### **Stacked ensemble**
+
+With `stacking = TRUE`, a stacked ensemble of the trained models is added as `STACK`: it combines the predicted probabilities of the models with a logistic regression with non-negative weights, trained on their out-of-fold predictions (never on predictions of samples a model was trained on).
+
+```{r, eval=FALSE}
+res_stack <- train_models(features_train = X_train,
+                          target_var = y_train,
+                          task_type = "classification",
+                          positive_class = "1",
+                          methods = c("GLMNET", "RF", "KNN"),
+                          stacking = TRUE)
+res_stack$ML_Models$STACK$Stack_weights
+```
+
+### **Decision threshold** {#decision-threshold}
+
+Sensitivity and specificity depend on the probability from which a sample is predicted as positive. 0.5 is often a poor choice, for example with an unbalanced outcome or with probabilities squeezed towards the middle, and choosing the threshold on the test set makes its sensitivity and specificity optimistic. With `threshold`, `train_models()` chooses it on the out-of-fold predictions of the selected model: `"youden"` maximizes sensitivity + specificity, `c(sensitivity = 0.9)` keeps a sensitivity of at least 0.9 with the highest specificity, and `c(specificity = 0.9)` the reverse. The threshold is stored in `$Model$Threshold` and `compute_prediction()` applies it unchanged to the test samples:
+
+```{r}
+res_thr <- train_models(features_train = X_train,
+                        target_var = y_train,
+                        task_type = "classification",
+                        positive_class = "1",
+                        methods = "LASSO",
+                        k_folds = 3,
+                        n_rep = 1,
+                        threshold = "youden")
+res_thr$Model$Threshold
+pred_thr <- compute_prediction(res_thr, X_test, target_var = y_test)
+pred_thr$Threshold_metrics # sensitivity, specificity, PPV, NPV, balanced accuracy, F1 and MCC with 95% bootstrap intervals
+pred_thr$Confusion
+```
+
+### **Calibrated probabilities**
+
+The AUROC only measures how well a model ranks the samples. The predicted probabilities themselves can be off: some models are overconfident. With `calibrate = TRUE`, `train_models()` corrects them by Platt scaling: a logistic curve, `1 / (1 + exp(-(a + b * log(p / (1 - p)))))`, is fitted on the out-of-fold predictions `p` of the selected model and the observed outcome, so that a predicted 0.7 means that about 70% of such samples are positive. `compute_prediction()` and `predict()` then return calibrated probabilities. 
+```{r}
+res_cal <- train_models(features_train = X_train,
+                        target_var = y_train,
+                        task_type = "classification",
+                        positive_class = "1",
+                        methods = "KNN",
+                        k_folds = 3,
+                        n_rep = 1,
+                        calibrate = TRUE)
+res_cal$Model$Calibration # a and b: b < 1, the model was overconfident; b > 1, its probabilities were squeezed
+```
+
+### **Clinical covariates and missing values**
+
+Clinical variables such as age, sex or tumour stage can be added to the omics features with `covariates`: the names of columns of `features_train`. Covariates are always kept as predictors: feature selection never removes them, and a fold construction function does not receive them. A categorical covariate (character or factor) becomes one 0/1 column per level except the first, the reference level: the first level of a factor, otherwise the first in alphabetical order. LASSO, RIDGE and GLMNET do not penalize the covariates: their coefficients are not shrunk towards 0, and all the 0/1 columns of a categorical covariate are kept together, so the model is adjusted for them while the omics features are selected.
+
+By default, missing values stop the training. With `impute = "median"`, they are filled with the median of the training samples of each fold, so the validation samples never contribute to the values used to fill them; the test samples are filled with the medians of all training samples.
+
+```{r, eval=FALSE}
+X_train$stage <- factor(clinical_train$stage, levels = c("I", "II", "III"))
+X_train$age <- clinical_train$age
+res_clin <- train_models(features_train = X_train,
+                         target_var = y_train,
+                         task_type = "classification",
+                         positive_class = "1",
+                         covariates = c("stage", "age"),
+                         impute = "median")
+predict(res_clin, X_test) # X_test needs the same stage and age columns
+```
+
+### **Scaling and feature selection inside the folds**
+
+By default (`scaling = "none"`, `feature_selection = "none"`) the models receive the features as given. Any of these options learns its steps inside each fold, so the models are then trained on the folds one after the other, and SHAP values are computed on the scaled features. With `scaling = "pooled"`, each feature is centred and scaled with the mean and SD of the training samples of each fold, and the same values are applied to its validation samples (and, for the final model, to the test samples). `"within_cohort"` (needs `batch_var`) scales each cohort of `batch_var` with its own mean and SD. With `feature_selection`, the features are selected on the training samples of each fold: `"auc"` keeps the 20 features with the largest univariate effect, `"lasso"` those with a non-zero LASSO coefficient, `"boruta"` those confirmed by Boruta. Selecting features on all the samples before the cross-validation would let the validation samples choose them, and give an optimistic performance.
+
+```{r, eval=FALSE}
+res_sel <- train_models(features_train = X_train,
+                        target_var = y_train,
+                        task_type = "classification",
+                        positive_class = "1",
+                        scaling = "pooled",
+                        feature_selection = "auc")
+res_sel$Custom_output$Selected_features # selected on all training samples, for the final model
 ```
 
 ## **SHAP values**
 
 `compute_shap_values()` explains which features drive the predictions of the selected model. It only needs the trained model:
 
-```{r, eval=FALSE}
-shap <- compute_shap_values(model_trained = res$Model,
-                            task_type = "classification",
-                            seed = 123)
+```{r}
+set.seed(123) # the background samples and the sampling of SHAP values are random
+shap <- compute_shap_values(model_trained = res)
 head(shap)
 ```
 
 See the **Interpreting models with SHAP values** tutorial for how to read and plot them.
-
-## **Training and prediction in one step**
-
-When the test set is already prepared, `compute_features.ML()` trains the models on the training set and applies the selected one to the test set. The outcome is read from `coldata`, whose row names must be the sample names of the feature tables; `trait` is the outcome column:
-
-```{r, eval=FALSE}
-res_onestep <- compute_features.ML(features_train = X_train,
-                                   features_test = X_test,
-                                   coldata = data,
-                                   task_type = "classification",
-                                   trait = "target",
-                                   trait.positive = "1",
-                                   metric = "AUROC",
-                                   k_folds = 5,
-                                   n_rep = 2,
-                                   ncores = 2,
-                                   file_name = "Example_onestep",
-                                   return = FALSE)
-```
-
-`res_onestep$Model` is the output of `compute_features.training.ML()`, and the test set results are in `AUC`, `Metrics`, `Prediction` and `Curve_bands`:
-
-```{r, eval=FALSE}
-res_onestep$Model$Model
-res_onestep$AUC
-```
