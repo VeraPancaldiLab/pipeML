@@ -17,28 +17,18 @@ construction
 
 `pipeML` requires R 4.3.1 or later.
 
-You can install the development version of `pipeML` from
-[GitHub](https://github.com/), with the packages of all its models, with:
+You can install `pipeML` 0.0.3 from [GitHub](https://github.com/), with
+the packages of all its models, with:
 
 ``` r
 # install.packages("pak")
-pak::pkg_install("VeraPancaldiLab/pipeML", dependencies = TRUE)
+pak::pkg_install("VeraPancaldiLab/pipeML@v0.0.3", dependencies = TRUE)
 ```
 
 The packages of the models (e.g. `glmnet`, `ranger`, `xgboost`,
 `censored` for survival) are suggested, not required:
 `dependencies = TRUE` installs them. Without them, `train_models()`
 skips the models whose package is missing, with a warning.
-
-pipeML 0.0.3 changed the
-default models and hyperparameter grids, renamed the main functions and
-no longer sets the random seed itself (see [NEWS](NEWS.md)), so results
-can differ from those of the earlier GitHub versions. To reproduce an
-analysis run with version 0.0.2, install that version:
-
-``` r
-pak::pkg_install("VeraPancaldiLab/pipeML@v0.0.2")
-```
 
 ## Description
 
