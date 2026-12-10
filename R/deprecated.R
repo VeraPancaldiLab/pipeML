@@ -1,10 +1,10 @@
 # Deprecated functions and arguments, kept so that existing scripts still run (with a warning). The functions were
-# renamed on 2026-12-07; their arguments were simplified in pipeML 0.99.0 (2026-12-09), and train_and_predict() was
+# renamed on 2026-12-07; their arguments were simplified in pipeML 0.0.3 (2026-12-09), and train_and_predict() was
 # replaced by train_models() followed by compute_prediction().
 
 #' Deprecated functions
 #'
-#' These functions still work, with a deprecation warning, and accept the arguments of pipeML before 0.99.0:
+#' These functions still work, with a deprecation warning, and accept the arguments of pipeML before 0.0.3:
 #' \itemize{
 #'   \item \code{compute_features.training.ML()}: use \code{\link{train_models}()}.
 #'   \item \code{train_and_predict()} and \code{compute_features.ML()}: use \code{\link{train_models}()}, then
@@ -114,7 +114,7 @@ compute_permutation_auroc <- function(...) {
   with_old_seed(seed, do.call(compute_permutation_chance, args))
 }
 
-# Old arguments of train_models() (before 0.99.0), in their order (positional calls)
+# Old arguments of train_models() (before 0.0.3), in their order (positional calls)
 old_train_models_args <- c("features_train", "task_type", "target_var", "positive_class", "time_var", "event_var",
                            "metric", "k_folds", "n_rep", "LODO", "batch_var", "file_name", "ncores", "return",
                            "fold_construction_fun", "fold_construction_args_fixed", "fold_construction_args_tunable",
@@ -125,7 +125,7 @@ old_train_models_args <- c("features_train", "task_type", "target_var", "positiv
 #' Helpers of the deprecated functions
 #'
 #' \code{name_args()} names the positional arguments of a call with the argument names of the old function;
-#' \code{translate_old_args()} translates the old arguments into those of pipeML 0.99.0 (see
+#' \code{translate_old_args()} translates the old arguments into those of pipeML 0.0.3 (see
 #' \code{?pipeML-deprecated}); \code{with_old_seed()} evaluates a call inside \code{withr::with_seed()} when a seed was
 #' given; \code{old_train_models()} and \code{old_train_and_predict()} run the old functions.
 #'

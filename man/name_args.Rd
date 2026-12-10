@@ -33,7 +33,7 @@ old_train_and_predict(args)
 }
 \description{
 \code{name_args()} names the positional arguments of a call with the argument names of the old function;
-\code{translate_old_args()} translates the old arguments into those of pipeML 0.99.0 (see
+\code{translate_old_args()} translates the old arguments into those of pipeML 0.0.3 (see
 \code{?pipeML-deprecated}); \code{with_old_seed()} evaluates a call inside \code{withr::with_seed()} when a seed was
 given; \code{old_train_models()} and \code{old_train_and_predict()} run the old functions.
 }

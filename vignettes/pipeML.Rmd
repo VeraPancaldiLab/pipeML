@@ -27,10 +27,10 @@ pak::pkg_install("VeraPancaldiLab/pipeML", dependencies = TRUE)
 
 The packages of the models (e.g. `glmnet`, `ranger`, `xgboost`, `censored` for survival) are suggested, not required: `dependencies = TRUE` installs them. Without them, `train_models()` skips the models whose package is missing, with a warning (a model named in `methods` whose package is missing stops with an error). You don't need to load any of them: `pipeML` loads them when needed.
 
-pipeML 0.99.0, the version submitted to Bioconductor, changed the default models and hyperparameter grids, renamed the main functions and no longer sets the random seed itself (see the Changelog), so results can differ from those of the earlier GitHub versions. To reproduce an analysis run with the GitHub version 1.0.0, install that version:
+pipeML 0.0.3 changed the default models and hyperparameter grids, renamed the main functions and no longer sets the random seed itself (see the Changelog), so results can differ from those of the earlier GitHub versions. To reproduce an analysis run with version 0.0.2, install that version:
 
 ```{r, eval=FALSE}
-pak::pkg_install("VeraPancaldiLab/pipeML@v1.0.0")
+pak::pkg_install("VeraPancaldiLab/pipeML@v0.0.2")
 ```
 
 ## Core functions

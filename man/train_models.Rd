@@ -377,7 +377,7 @@ slightly optimistic, since the models' hyperparameters were selected on the same
 combines the models trained on all training samples; its weights are in \code{$Stack_weights}.
 
 The models receive every feature given: no feature is removed before training (near-constant and highly correlated
-features were removed before pipeML 0.99.0). When \code{custom_features} is provided, the features of each fold
+features were removed before pipeML 0.0.3). When \code{custom_features} is provided, the features of each fold
 are built by its function on the training part and applied to the held-out part, and the final models are trained
 on the features it builds on all training samples. See \code{vignette("a5_custom_folds", package = "pipeML")}.
 

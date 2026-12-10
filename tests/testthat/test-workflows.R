@@ -147,7 +147,7 @@ test_that("survival: standard training (parallel), prediction and SHAP of the fi
   skip_if_not_installed("censored")
   local_temp_wd()
   d <- sim_survival(n = 60)
-  d$X$g3_copy <- d$X$g3 * 2 # correlation 1 with g3: both are kept (no feature filter since pipeML 0.99.0)
+  d$X$g3_copy <- d$X$g3 * 2 # correlation 1 with g3: both are kept (no feature filter since pipeML 0.0.3)
 
   set.seed(1); res <- suppressWarnings(train_models(features_train = d$X, task_type = "survival",
                                        time_var = d$time, event_var = d$event,

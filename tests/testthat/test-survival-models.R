@@ -1,5 +1,5 @@
 # Survival: model choice, grids, mean fold summary, stacking, threshold, leaderboard, all models on the test set,
-# select_model() and compute_lodo() (added in pipeML 0.99.0)
+# select_model() and compute_lodo() (added in pipeML 0.0.3)
 
 surv_models <- c("cox_ph_survival", "proportional_hazards_glmnet")
 

@@ -1,6 +1,6 @@
 Package: pipeML
 Title: A flexible and modular machine learning framework designed to support leakage-free model training through custom cross-validation fold construction
-Version: 0.99.0
+Version: 0.0.3
 Authors@R: c( 
     person("Marcelo", "Hurtado", , "marcelo.hurtado@inserm.fr", role = c("aut", "cre"),
            comment = c(ORCID = "0009-0004-6712-0864")),

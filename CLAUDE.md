@@ -4,7 +4,7 @@
 
 **pipeML** is an R package providing a modular, leakage-free machine learning framework with fold-aware feature recomputation. Its core innovation is custom cross-validation fold construction that allows features depending on dataset context (enrichment scores, correlations, network features) to be independently recomputed within each CV fold, preventing information leakage.
 
-- **Version:** 0.99.0 (user's decision, 2026-12-09: Bioconductor requires 0.99.z for a new package; this replaces the planned 2.0.0 GitHub release with the model registry, stacking, new models, shared grids and renamed functions; see NEWS.md, heading `pipeML 0.99.0`). Installs from GitHub of 0.99.0 compare as older than the `v1.0.0` tag. The last code before these changes is commit 7f41fe2, to be tagged `v1.0.0` so old analyses can be reproduced (the existing tag `v0.0.1` is the 2025-05-07 version).
+- **Version:** 0.0.3 (user's decision, 2026-12-11: not submitting to Bioconductor yet, so not 0.99.0; NEWS.md heading `pipeML 0.0.3`). Tags: `v0.0.1` = 2025-05-07 version, `v0.0.2` = commit 7f41fe2 (last code before the model registry, stacking, renamed functions, ...; kept so old analyses can be reproduced), `v0.0.3` = this version, released on GitHub. The tags `v1.0.0` and `v0.99.0`, created on 2026-12-11, were deleted the same day. Use 0.99.z only when actually submitting to Bioconductor.
 - **License:** GPL >= 3
 - **R requirement:** >= 4.3.1 (README); DESCRIPTION says `R (>= 4.3)`
 - **GitHub:** https://github.com/VeraPancaldiLab/pipeML

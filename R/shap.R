@@ -195,7 +195,7 @@ plot_shap_summary <- function(shap_values, top_n = 20) {
 
   features <- attr(shap_values, "features")
   if (is.null(features)) {
-    stop("`shap_values` must be the output of compute_shap_values() (pipeML >= 0.99.0), which stores the feature values.\n")
+    stop("`shap_values` must be the output of compute_shap_values() (pipeML >= 0.0.3), which stores the feature values.\n")
   }
   importance <- sort(colMeans(abs(shap_values)), decreasing = TRUE)
   top <- names(importance)[seq_len(min(top_n, length(importance)))]

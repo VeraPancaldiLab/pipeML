@@ -27,7 +27,7 @@ The output of the new function; for \code{train_and_predict()} and \code{compute
 they returned before (\code{Model}, the output of \code{train_models()}, and the test performance).
 }
 \description{
-These functions still work, with a deprecation warning, and accept the arguments of pipeML before 0.99.0:
+These functions still work, with a deprecation warning, and accept the arguments of pipeML before 0.0.3:
 \itemize{
 \item \code{compute_features.training.ML()}: use \code{\link{train_models}()}.
 \item \code{train_and_predict()} and \code{compute_features.ML()}: use \code{\link{train_models}()}, then

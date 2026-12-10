@@ -1,9 +1,8 @@
-# pipeML 0.99.0
+# pipeML 0.0.3
 
-First version submitted to Bioconductor (Bioconductor numbers new packages 0.99.z), following the GitHub version
-1.0.0. Results of this version can differ from those of version 1.0.0, even with the same seed: the default models
+Results of this version can differ from those of version 0.0.2, even with the same seed: the default models
 and the hyperparameter grids changed, and the random numbers are drawn differently. To reproduce an analysis run
-with version 1.0.0, install it with `pak::pkg_install("VeraPancaldiLab/pipeML@v1.0.0")`.
+with version 0.0.2, install it with `pak::pkg_install("VeraPancaldiLab/pipeML@v0.0.2")`.
 
 ## Breaking changes
 
@@ -191,7 +190,7 @@ with version 1.0.0, install it with `pak::pkg_install("VeraPancaldiLab/pipeML@v1
 * With custom features, the features of the final models (all training samples) are built once, or once per
   combination of tunable feature parameters, instead of once per model (16 times by default). With a fold function
   that uses random numbers, all models now get the same features, and the final models can differ slightly from
-  pipeML 1.x.
+  pipeML 0.0.2.
 * With tunable feature parameters and 3 models or fewer, the fold results were read with the wrong structure.
 
 ## Internal

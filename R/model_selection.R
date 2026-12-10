@@ -1,5 +1,5 @@
 # Choice of the model used for prediction among the models trained by train_models(), and the predictions and curves
-# of several models on test data or held-out cohorts (added 2026-12-09; survival since pipeML 0.99.0)
+# of several models on test data or held-out cohorts (added 2026-12-09; survival since pipeML 0.0.3)
 
 #' Use another of the trained models
 #'
