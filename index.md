@@ -8,13 +8,14 @@ construction
 
 `pipeML` requires R 4.3.1 or later.
 
-You can install `pipeML` 0.0.3 from [GitHub](https://github.com/), with
-the packages of all its models, with:
+You can install the latest version of `pipeML` from
+[GitHub](https://github.com/), with the packages of all its models,
+with:
 
 ``` r
 
 # install.packages("pak")
-pak::pkg_install("VeraPancaldiLab/pipeML@v0.0.3", dependencies = TRUE)
+pak::pkg_install("VeraPancaldiLab/pipeML", dependencies = TRUE)
 ```
 
 The packages of the models (e.g. `glmnet`, `ranger`, `xgboost`,

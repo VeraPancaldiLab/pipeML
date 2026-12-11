@@ -248,8 +248,9 @@ train_models(
   - `test` (optional): a function `function(custom_output, test_data)`
     building the features of new samples from their raw features, with
     the custom output of `build` learned on all training samples (e.g.
-    `multideconv::replicate_deconvolution_subgroups`). It is stored with
-    the selected model (`$Model$Test_features`), so that
+    [`multideconv::replicate_deconvolution_subgroups`](https://verapancaldilab.github.io/multideconv/reference/replicate_deconvolution_subgroups.html)).
+    It is stored with the selected model (`$Model$Test_features`), so
+    that
     [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
     receives the raw features of the test samples;
 

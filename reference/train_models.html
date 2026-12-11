@@ -234,7 +234,7 @@ used as they are.</p></dd>
 learned on the training samples of each fold only. Either a fold construction function, or a list with:</p><ul><li><p><code>build</code>: the fold construction function (see below);</p></li>
 <li><p><code>test</code> (optional): a function <code>function(custom_output, test_data)</code> building the features of new
 samples from their raw features, with the custom output of <code>build</code> learned on all training samples
-(e.g. <code>multideconv::replicate_deconvolution_subgroups</code>). It is stored with the selected model
+(e.g. <code><a href="https://verapancaldilab.github.io/multideconv/reference/replicate_deconvolution_subgroups.html" class="external-link">multideconv::replicate_deconvolution_subgroups</a></code>). It is stored with the selected model
 (<code>$Model$Test_features</code>), so that <code><a href="compute_prediction.html">compute_prediction()</a></code> receives the raw features of the test
 samples;</p></li>
 <li><p><code>fixed</code>: list of arguments of <code>build</code> fixed across cross-validation and final training;</p></li>

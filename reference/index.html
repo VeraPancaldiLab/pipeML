@@ -181,6 +181,120 @@
         </dt>
         <dd>Apply the imputation, feature selection and scaling learned on the training samples to new samples</dd>
       </dl></div><div class="section level2">
+      <h2 id="features-built-inside-the-folds">Features built inside the folds<a class="anchor" aria-label="anchor" href="#features-built-inside-the-folds"></a></h2>
+
+      <div class="section-desc"><p>fold_features() turns a fit() and a project() function into custom_features; the prepare_*_folds() functions are ready-made custom_features for analyses that use the other samples or the outcome</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="fold_features.html">fold_features()</a></code>
+
+        </dt>
+        <dd>Features built inside each fold from a fit and a project function</dd>
+
+        <dt>
+
+          <code><a href="prepare_pca_folds.html">prepare_pca_folds()</a></code>
+
+        </dt>
+        <dd>Principal components computed inside each fold</dd>
+
+        <dt>
+
+          <code><a href="prepare_nmf_folds.html">prepare_nmf_folds()</a></code>
+
+        </dt>
+        <dd>Non-negative matrix factorization computed inside each fold</dd>
+
+        <dt>
+
+          <code><a href="prepare_wgcna_folds.html">prepare_wgcna_folds()</a></code>
+
+        </dt>
+        <dd>WGCNA co-expression modules computed inside each fold</dd>
+
+        <dt>
+
+          <code><a href="prepare_wtcna_folds.html">prepare_wtcna_folds()</a></code>
+
+        </dt>
+        <dd>TF co-activity modules (WTCNA) computed inside each fold</dd>
+
+        <dt>
+
+          <code><a href="prepare_mofa_folds.html">prepare_mofa_folds()</a></code>
+
+        </dt>
+        <dd>MOFA factors computed inside each fold</dd>
+
+        <dt>
+
+          <code><a href="prepare_gsva_folds.html">prepare_gsva_folds()</a></code>
+
+        </dt>
+        <dd>Gene set scores (GSVA, ssGSEA, z-score, PLAGE) computed inside each fold</dd>
+
+        <dt>
+
+          <code><a href="prepare_deg_folds.html">prepare_deg_folds()</a></code>
+
+        </dt>
+        <dd>Differentially expressed genes computed inside each fold</dd>
+
+        <dt>
+
+          <code><a href="prepare_msviper_folds.html">prepare_msviper_folds()</a></code>
+
+        </dt>
+        <dd>Master regulators (msVIPER) computed inside each fold</dd>
+
+        <dt>
+
+          <code><a href="prepare_moon_folds.html">prepare_moon_folds()</a></code>
+
+        </dt>
+        <dd>Upstream regulators (COSMOS/MOON) computed inside each fold</dd>
+
+        <dt>
+
+          <code><a href="prepare_aracne_folds.html">prepare_aracne_folds()</a></code>
+
+        </dt>
+        <dd>TF activity from an ARACNe network inferred inside each fold</dd>
+
+        <dt>
+
+          <code><a href="prepare_easier_folds.html">prepare_easier_folds()</a></code>
+
+        </dt>
+        <dd>easier immune response scores computed inside each fold</dd>
+
+        <dt>
+
+          <code><a href="prepare_racing_folds.html">prepare_racing_folds()</a></code>
+
+        </dt>
+        <dd>Cell-cell communication (RaCInG kernel) computed inside each fold</dd>
+
+        <dt>
+
+          <code><a href="prepare_multideconv_folds.html">prepare_multideconv_folds()</a></code>
+
+        </dt>
+        <dd>Deconvolution subgroups computed inside each fold (multideconv)</dd>
+
+        <dt>
+
+          <code><a href="prepare_celltfusion_folds.html">prepare_celltfusion_folds()</a></code>
+
+        </dt>
+        <dd>CellTFusion cell groups computed inside each fold</dd>
+      </dl></div><div class="section level2">
       <h2 id="package-data">Package Data<a class="anchor" aria-label="anchor" href="#package-data"></a></h2>
 
       <div class="section-desc"><p>Example data</p></div>

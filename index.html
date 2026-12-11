@@ -74,10 +74,10 @@
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
 <p><code>pipeML</code> requires R 4.3.1 or later.</p>
-<p>You can install <code>pipeML</code> 0.0.3 from <a href="https://github.com/" class="external-link">GitHub</a>, with the packages of all its models, with:</p>
+<p>You can install the latest version of <code>pipeML</code> from <a href="https://github.com/" class="external-link">GitHub</a>, with the packages of all its models, with:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
-<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pkg_install.html" class="external-link">pkg_install</a></span><span class="op">(</span><span class="st">"VeraPancaldiLab/pipeML@v0.0.3"</span>, dependencies <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pkg_install.html" class="external-link">pkg_install</a></span><span class="op">(</span><span class="st">"VeraPancaldiLab/pipeML"</span>, dependencies <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p>The packages of the models (e.g. <code>glmnet</code>, <code>ranger</code>, <code>xgboost</code>, <code>censored</code> for survival) are suggested, not required: <code>dependencies = TRUE</code> installs them. Without them, <code><a href="reference/train_models.html">train_models()</a></code> skips the models whose package is missing, with a warning.</p>
 </div>
 <div class="section level2">

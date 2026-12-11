@@ -76,7 +76,7 @@ compute_lodo(
   required with `build`), `fixed` (list of fixed arguments of `build`)
   and `cohort_arg` (name of an argument of `build` that receives the
   cohort of the training samples of each split, e.g. `"batch"` for
-  `multideconv::prepare_multideconv_folds`).
+  [`multideconv::prepare_multideconv_folds`](https://verapancaldilab.github.io/multideconv/reference/prepare_multideconv_folds.html)).
 
 - scaling:
 

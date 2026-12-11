@@ -11,12 +11,13 @@ samples never influence the features the model is trained on.
 
 ## Installation
 
-Install `pipeML` 0.0.3 from GitHub, with the packages of all its models:
+Install the latest version of `pipeML` from GitHub, with the packages of
+all its models:
 
 ``` r
 
 # install.packages("pak")
-pak::pkg_install("VeraPancaldiLab/pipeML@v0.0.3", dependencies = TRUE)
+pak::pkg_install("VeraPancaldiLab/pipeML", dependencies = TRUE)
 ```
 
 The packages of the models (e.g. `glmnet`, `ranger`, `xgboost`,

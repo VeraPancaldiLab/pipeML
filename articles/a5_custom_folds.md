@@ -65,6 +65,131 @@ By recomputing these steps within each fold, `pipeML` ensures that:
 This approach closely mimics how the model would behave when applied to
 completely unseen data, producing more realistic performance estimates.
 
+## **Ready-made fold functions**
+
+`pipeML` provides fold functions for common analyses that use the other
+samples of the cohort or the outcome. Each returns the `custom_features`
+argument of
+[`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+(and
+[`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)):
+the analysis is learned on the training samples of each fold, the
+validation samples are scored with what was learned, and
+[`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+and [`predict()`](https://rdrr.io/r/stats/predict.html) score new
+samples the same way.
+
+| Function | Learned on the training samples of each fold | Input features |
+|----|----|----|
+| [`prepare_pca_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_pca_folds.md) | principal components | any |
+| [`prepare_nmf_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_nmf_folds.md) | NMF basis | non-negative |
+| [`prepare_wgcna_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_wgcna_folds.md) | WGCNA co-expression modules and their eigengenes | log expression |
+| [`prepare_wtcna_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_wtcna_folds.md) | TF co-activity modules (CellTFusion) | TF activities |
+| [`prepare_mofa_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_mofa_folds.md) | MOFA factors of one or several views | any |
+| [`prepare_gsva_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_gsva_folds.md) | GSVA, ssGSEA, z-score or PLAGE reference (the training samples) | log expression |
+| [`prepare_deg_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_deg_folds.md) | differentially expressed genes (limma, edgeR, DESeq2), optionally summarized by ORA or GSEA gene sets | log expression or counts |
+| [`prepare_msviper_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_msviper_folds.md) | master regulators (msVIPER) | log expression |
+| [`prepare_moon_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_moon_folds.md) | TF anchors and upstream regulators (COSMOS/MOON) | log expression |
+| [`prepare_aracne_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_aracne_folds.md) | regulatory network (ARACNe-AP) and its modes of regulation | log expression |
+| [`prepare_easier_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_easier_folds.md) | easier’s chemokines, Davoli_IS and RIR scores | TPM |
+| [`prepare_racing_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_racing_folds.md) | cell type expression profiles and ligand-receptor pairs (RaCInG) | TPM |
+| [`prepare_multideconv_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_multideconv_folds.md) | deconvolution subgroups (multideconv) | deconvolution |
+| [`prepare_celltfusion_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_celltfusion_folds.md) | cell groups (CellTFusion) | deconvolution |
+
+``` r
+
+data <- pipeML::data_example_classification
+X <- data[, setdiff(colnames(data), "target")]
+y <- data$target
+set.seed(123)
+train_idx <- caret::createDataPartition(y, p = 0.7, list = FALSE)
+
+res_ready <- train_models(features_train = X[train_idx, ],
+                          target_var = y[train_idx],
+                          task_type = "classification",
+                          positive_class = "1",
+                          methods = c("LASSO", "KNN"),
+                          k_folds = 3,
+                          n_rep = 1,
+                          custom_features = pipeML::prepare_pca_folds(tunable = list(n_components = c(2, 4))))
+#> 
+#> Running ML models with fold 1 
+#> 
+#> Running ML models with fold 2 
+#> 
+#> Running ML models with fold 3 
+#> 
+#> Running LASSO ....................
+#> 
+#> Running KNN ....................
+#> Best ML model found:  LASSO 
+#> Returning model trained
+res_ready$Custom_output$Parameters
+#>   n_components
+#> 1            4
+pred_ready <- compute_prediction(res_ready, X[-train_idx, ], target_var = y[-train_idx])
+#> Building the features of the test samples with what was learned on the training samples...
+#> Predicting target variable using provided ML model.................................................
+#> 
+#> Prediction finished!.................................................
+```
+
+## **Writing your own with `fold_features()`**
+
+[`fold_features()`](https://verapancaldilab.github.io/pipeML/reference/fold_features.md)
+makes a fold function from two functions:
+
+- `fit(x, ...)`: learns the analysis on the training samples `x`
+  (samples x features) and returns a list with `features` (training
+  samples x new features) and anything needed to score other samples. It
+  can also take `y` (the outcome of these samples) and `cohort` (their
+  cohort, from `batch_var`).
+- `project(fitted, x)`: builds the same features for other samples with
+  the output of `fit()`.
+
+[`fold_features()`](https://verapancaldilab.github.io/pipeML/reference/fold_features.md)
+runs them in each fold and for the final model, writes the fold files,
+checks that `project()` returns the features of `fit()`, and stops with
+the fold’s name if `fit()` or `project()` fails. Other arguments of
+`fit()` are given in `fixed` or `tunable`:
+
+``` r
+
+my_pca_folds <- fold_features(
+  fit = function(x, n_pc) {
+    pca <- stats::prcomp(x, center = TRUE, scale. = TRUE)
+    list(features = pca$x[, seq_len(n_pc), drop = FALSE], pca = pca)
+  },
+  project = function(fitted, x) stats::predict(fitted$pca, x)[, colnames(fitted$features), drop = FALSE],
+  tunable = list(n_pc = c(2, 4)))
+
+res_own <- train_models(features_train = X[train_idx, ],
+                        target_var = y[train_idx],
+                        task_type = "classification",
+                        positive_class = "1",
+                        methods = c("LASSO", "KNN"),
+                        k_folds = 3,
+                        n_rep = 1,
+                        custom_features = my_pca_folds)
+#> 
+#> Running ML models with fold 1 
+#> 
+#> Running ML models with fold 2 
+#> 
+#> Running ML models with fold 3 
+#> 
+#> Running LASSO ....................
+#> 
+#> Running KNN ....................
+#> Best ML model found:  LASSO 
+#> Returning model trained
+res_own$Custom_output$Parameters
+#>   n_pc
+#> 1    4
+```
+
+The next sections show what a fold function does, written by hand.
+
 ## **A quick example: PCA computed inside each fold**
 
 Principal components are a typical feature built from all the samples at

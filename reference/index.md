@@ -58,6 +58,44 @@ folds
   : Apply the imputation, feature selection and scaling learned on the
   training samples to new samples
 
+## Features built inside the folds
+
+fold_features() turns a fit() and a project() function into
+custom_features; the prepare\_\*\_folds() functions are ready-made
+custom_features for analyses that use the other samples or the outcome
+
+- [`fold_features()`](https://verapancaldilab.github.io/pipeML/reference/fold_features.md)
+  : Features built inside each fold from a fit and a project function
+- [`prepare_pca_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_pca_folds.md)
+  : Principal components computed inside each fold
+- [`prepare_nmf_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_nmf_folds.md)
+  : Non-negative matrix factorization computed inside each fold
+- [`prepare_wgcna_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_wgcna_folds.md)
+  : WGCNA co-expression modules computed inside each fold
+- [`prepare_wtcna_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_wtcna_folds.md)
+  : TF co-activity modules (WTCNA) computed inside each fold
+- [`prepare_mofa_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_mofa_folds.md)
+  : MOFA factors computed inside each fold
+- [`prepare_gsva_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_gsva_folds.md)
+  : Gene set scores (GSVA, ssGSEA, z-score, PLAGE) computed inside each
+  fold
+- [`prepare_deg_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_deg_folds.md)
+  : Differentially expressed genes computed inside each fold
+- [`prepare_msviper_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_msviper_folds.md)
+  : Master regulators (msVIPER) computed inside each fold
+- [`prepare_moon_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_moon_folds.md)
+  : Upstream regulators (COSMOS/MOON) computed inside each fold
+- [`prepare_aracne_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_aracne_folds.md)
+  : TF activity from an ARACNe network inferred inside each fold
+- [`prepare_easier_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_easier_folds.md)
+  : easier immune response scores computed inside each fold
+- [`prepare_racing_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_racing_folds.md)
+  : Cell-cell communication (RaCInG kernel) computed inside each fold
+- [`prepare_multideconv_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_multideconv_folds.md)
+  : Deconvolution subgroups computed inside each fold (multideconv)
+- [`prepare_celltfusion_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_celltfusion_folds.md)
+  : CellTFusion cell groups computed inside each fold
+
 ## Package Data
 
 Example data

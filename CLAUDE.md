@@ -464,6 +464,119 @@ stopped on a missing `time`/`event` or a feature identical to them) was
 removed on 2026-10-03 at the user’s request; the fold function must
 follow the contract.
 
+### fold_features() and the pre-built prepare_X_folds() (2026-12-11, part of v0.0.3: the tag was moved to include them, user’s decision)
+
+- User’s framing: pipeML = omics ML pipeline against leakage, with
+  pre-built fold functions; a user writes their own with a small
+  skeleton. Decisions:
+  `fold_features(fit, project, fixed, tunable, sample_data)`
+  (`R/fold_features.R`): `fit(x, [y], [cohort], ...)` returns
+  `list(features, ...)` learned on the training samples of a fold,
+  `project(fitted, x, [cohort])` builds the features of other samples.
+  It writes the fold files itself; a failing fold stops with an error
+  (user’s decision). Returns `list(build, test, tunable)` for
+  `custom_features`; `build` has class `pipeml_fold_features` so
+  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+  passes `cohort = batch_var`.
+- [`prepare_multideconv_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_multideconv_folds.md),
+  [`prepare_celltfusion_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_celltfusion_folds.md)
+  (`R/prepare_folds.R`) moved into pipeML (multideconv/CellTFusion in
+  Suggests + Remotes; the old functions are NOT deleted from those
+  packages yet, user’s decision). Verified identical features to the
+  packages’ own functions.
+- `R/prepare_folds_reduction.R`:
+  [`prepare_pca_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_pca_folds.md)
+  (prcomp),
+  [`prepare_nmf_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_nmf_folds.md)
+  (NMF basis on training; scores of every sample, training included, by
+  `nnls` on the basis),
+  [`prepare_wgcna_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_wgcna_folds.md)
+  (top-variance genes, `blockwiseModules`, grey dropped; eigengenes =
+  PC1 of genes standardized with training mean/SD, sign = correlation
+  with module mean; identical to
+  [`WGCNA::moduleEigengenes()`](https://rdrr.io/pkg/WGCNA/man/moduleEigengenes.html)
+  on the training samples),
+  [`prepare_wtcna_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_wtcna_folds.md)
+  ([`CellTFusion::compute.WTCNA()`](https://verapancaldilab.github.io/CellTFusion/reference/compute.WTCNA.html)
+  on TF activities, same eigengenes). WGCNA’s `blockwiseModules()` looks
+  up `cor` in its caller’s environment: `fit` binds `cor <- WGCNA::cor`
+  (else “unused arguments (weights.x …)”).
+- `R/prepare_folds_deg.R` (classification only, use `y`):
+  `prepare_deg_folds(method = limma/edgeR/DESeq2, n_genes, enrichment = none/ORA/GSEA, gene_sets, n_sets)`:
+  features = top `n_genes` by p (counts: per-sample log-CPM
+  `log2((c + 0.5)/(lib + 1) * 1e6)`, lib = sum over all training genes;
+  not TMM/VST, which use the other samples), or the `n_sets` sets with
+  smallest p (ORA hypergeometric on the top genes, GSEA fgsea on the DE
+  statistic) scored as mean of sign(logFC) x z (training mean/SD) over
+  the set’s DE / leading-edge genes.
+  `prepare_msviper_folds(network, n_tfs, n_perm, min_size)`:
+  [`viper::msviper()`](https://rdrr.io/pkg/viper/man/msviper.html) on
+  the training t statistics with `ttestNull()`, top `n_tfs` by p;
+  activity per sample by `viper(method = "none")` on genes standardized
+  with training stats; `network` = source/target/mor (e.g. CollecTRI).
+  Fixed number of genes/sets/TFs (not a p-value cutoff) so a fold never
+  ends with no feature.
+- `prepare_gsva_folds(gene_sets, method = gsva/ssgsea/zscore/plage)`
+  (`R/prepare_folds_gsva.R`): own implementation with the training
+  samples as reference (GSVA’s kernel CDF on the training values; ssGSEA
+  normalized by the training range; z-score/PLAGE with training mean/SD
+  and training SVD). Equal to
+  [`GSVA::gsva()`](https://rdrr.io/pkg/GSVA/man/gsva.html) 1.50 on the
+  training samples (ssgsea/zscore/plage exact; gsva within 0.002: GSVA’s
+  C code tabulates the normal CDF). GSVA package not needed.
+- `prepare_easier_folds(scores, num_rounds)`
+  (`R/prepare_folds_easier.R`): per-sample scores by
+  [`easier::compute_scores_immune_response()`](https://rdrr.io/pkg/easier/man/compute_scores_immune_response.html);
+  chemokines (PC1), Davoli_IS (training ranks; new samples: ECDF among
+  training) and RIR (training gene means, bins, random sets kept as
+  weights) learned on training. Equal to easier on the training samples
+  (same seed). easier’s TF activity (TCGA reference) and LR/CC pairs are
+  per sample; its pathway activity uses a cohort VST (leaky) but is not
+  offered: `project()` only gets the TPM.
+- `prepare_moon_folds(network, tf_network, n_tfs, n_nodes, n_steps)`
+  (`R/prepare_folds_moon.R`, as CellTBool’s MOON_network.qmd; user asked
+  2026-12-11): ulm TF activity on genes standardized with training
+  stats, anchors = top Welch t (R vs NR), backward pruning +
+  compression, contrast MOON -\> top upstream nodes; features =
+  per-sample MOON scores. cosmosR’s `decompress_moon_result()` keeps
+  only leaves when nothing was compressed (`-which()` of no match):
+  [`run_moon()`](https://verapancaldilab.github.io/pipeML/reference/run_moon.md)
+  skips it then.
+- `prepare_aracne_folds(aracne_jar, tfs, ...)`
+  (`R/prepare_folds_aracne.R`): ARACNe-AP via `system2("java")` in a
+  temp dir (threshold, bootstraps with seeds from the session,
+  consolidate); mor = sign of training Spearman (as Bioinfo-tools);
+  decoupleR `run_<statistic>` per sample. Test runs only with env var
+  `ARACNE_JAR`.
+- `prepare_racing_folds(deconv, cc_network, expr_threshold, zero_threshold)`
+  (`R/prepare_folds_racing.R`): NNLS cell-type profiles on training,
+  passed as `cell_expr_profile` to
+  [`RaCInG::prepare_input_files()`](https://VeraPancaldiLab.github.io/RaCInG_package/reference/prepare_input_files.html)
+  (pairs/L/R fixed); everything else in RaCInG is per patient (checked);
+  `zero_threshold` applied on training columns. `deconv` = matrix
+  covering new samples, or a function of TPM. RaCInG fails on 1 sample:
+  the row is duplicated. Remotes `VeraPancaldiLab/RaCInG_package`.
+- `prepare_mofa_folds(views, n_factors, scale_views)`
+  (`R/prepare_folds_mofa.R`): MOFA2 (basilisk) on training; every sample
+  = posterior mean `(W'TW + I)^-1 W'T x` (T = 1/var of training
+  residuals), correlation 1.000 with MOFA’s Z on training. mofapy2
+  prints to stdout (not silenceable from R).
+- Names:
+  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+  builds `train_data` with `data.frame(check.names = FALSE)` only when
+  `custom$build` inherits `pipeml_fold_features` (else HLA-A became
+  HLA.A and gene matching silently failed, e.g. easier’s Tcell_inflamed
+  was NA);
+  [`fold_features()`](https://verapancaldilab.github.io/pipeML/reference/fold_features.md)
+  gives the models
+  [`make.names()`](https://rdrr.io/r/base/make.names.html) names. Other
+  fold functions keep syntactic input names: caret’s rpart fails on
+  non-syntactic names.
+- Not normalization/filtering (user: preprocessing belongs to the
+  pipeline, like scaling). `project()` gets only the feature table:
+  features needing other data for new samples (counts for a frozen VST)
+  cannot be offered as they stand.
+
 ### Cross-Validation Strategies
 
 - Default: Repeated stratified k-fold
@@ -620,7 +733,7 @@ follow the contract.
   2026-12-09).
   - Custom features: `fold_construction_fun` requires
     `test_construction_fun(custom_output, test_data)`
-    (e.g. `multideconv::replicate_deconvolution_subgroups`).
+    (e.g. [`multideconv::replicate_deconvolution_subgroups`](https://verapancaldilab.github.io/multideconv/reference/replicate_deconvolution_subgroups.html)).
     `fold_cohort_arg` names a fold-function argument that receives the
     training cohorts of each split (e.g. `"batch"` for
     `prepare_multideconv_folds`).
@@ -699,7 +812,10 @@ follow the contract.
   (`compute_ml_survival <- compute_ml_survival`, as in both survival
   loops), otherwise the workers stop with “could not find function”. The
   internal functions it calls in turn resolve in the installed
-  namespace, so with `devtools::load_all()` run `devtools::install()`
+  namespace, so with
+  [`devtools::load_all()`](https://devtools.r-lib.org/reference/load_all.html)
+  run
+  [`devtools::install()`](https://devtools.r-lib.org/reference/install.html)
   first if the installed pipeML is older (R CMD check and CI are not
   affected: workers use the session’s
   [`.libPaths()`](https://rdrr.io/r/base/libPaths.html)).
@@ -1327,8 +1443,10 @@ Access via `data(dataset_name)` after
 
 - 2-space indentation (configured in pipeML.Rproj)
 - Roxygen2 for all exported function documentation
-- Run `devtools::document()` after any signature or documentation
-  changes (regenerates `man/` and `NAMESPACE`)
+- Run
+  [`devtools::document()`](https://devtools.r-lib.org/reference/document.html)
+  after any signature or documentation changes (regenerates `man/` and
+  `NAMESPACE`)
 - Never edit `man/` or `NAMESPACE` directly
 
 ### Building & Checking
@@ -1383,7 +1501,8 @@ pkgdown::build_site()      # Rebuild docs website
   [`compute_leaderboard()`](https://verapancaldilab.github.io/pipeML/reference/compute_leaderboard.md)
   (standard path and tunable fold arguments).
 - End-to-end tests are `skip_on_cran()`; the survival training test
-  (several minutes) is also `skip_on_ci()`, so run `devtools::test()`
+  (several minutes) is also `skip_on_ci()`, so run
+  [`devtools::test()`](https://devtools.r-lib.org/reference/test.html)
   locally before releasing.
 - Tests run in a temporary working directory (`local_temp_wd()` in
   `helper-data.R`, which no longer creates `Results/`), since pipeML
@@ -1460,8 +1579,8 @@ The vignettes follow multideconv’s layout: `pipeML.Rmd` is a short
 landing page and each topic is an article `aN_<topic>.Rmd`, listed in
 both the navbar `articles` menu and the `articles:` index of
 `_pkgdown.yml`. A new article must be added in both places. Run
-`devtools::build_vignettes()` to test locally. The pkgdown CI will
-publish on merge to main.
+[`devtools::build_vignettes()`](https://devtools.r-lib.org/reference/build_vignettes.html)
+to test locally. The pkgdown CI will publish on merge to main.
 
 ------------------------------------------------------------------------
 
@@ -1499,7 +1618,9 @@ publish on merge to main.
   `95%`, not `95\%` (it becomes `\\%` in the Rd, which comments out the
   rest of the line; 7 such lines in `R/lodo.R`/`R/model_selection.R`
   fixed on 2026-12-09), and avoid `[a, b]`-style ranges in plain text
-  (parsed as links). Run `devtools::check_man()` after doc edits.
+  (parsed as links). Run
+  [`devtools::check_man()`](https://devtools.r-lib.org/reference/check_man.html)
+  after doc edits.
 
 - Bioconductor tarball limit 5 MB (2026-12-09: 4.43 MB): `data/*.rda`
   are xz-compressed (`tools::resaveRdaFiles(compress = "xz")`,
@@ -1541,6 +1662,16 @@ publish on merge to main.
   use `linear_pred`; partykit tree, rpart bagging and aorsf have only
   `time`/`survival`, so they use `time`.
 
+- censored \>= 0.4.0 returns `NA` for `type = "time"` when a sample’s
+  survival curve stays above 0.5 (median not reached; seen with
+  `bag_tree_rpart`, 16 of 167 lung samples).
+  [`predict_and_evaluate_survival()`](https://verapancaldilab.github.io/pipeML/reference/predict_and_evaluate_survival.md)
+  replaces it with the largest training time
+  (`workflows::extract_mold(fit)$outcomes`), i.e. the lowest risk
+  (2026-12-11; found when the pkgdown CI, with censored 0.4.0, failed in
+  [`compute_leaderboard()`](https://verapancaldilab.github.io/pipeML/reference/compute_leaderboard.md)
+  while local censored 0.3.5 gave no NA).
+
 - Direction of survival predictions: parsnip/censored return every
   prediction type as “higher = longer survival”, including `linear_pred`
   of Cox models (`censored:::predict_linear_pred._coxph()` negates the
@@ -1577,6 +1708,28 @@ publish on merge to main.
   `"xgbTree"`. Use
   [`caret_train()`](https://verapancaldilab.github.io/pipeML/reference/caret_train.md)
   for any new call site.
+
+- caret 7.1-0 (CI, 2026-12-11) changed `xgbTree`: new hyperparameters
+  `lambda`/`alpha` (with `defaults`, so `finalModel$tuneValue` had
+  columns `bestTune` lacked: test-workflows failed on every CI job),
+  `loop`/`sort` that use them, random grid drawing them, and a `check`
+  requiring xgboost \>= 3.
+  [`xgbtree_model()`](https://verapancaldilab.github.io/pipeML/reference/xgbtree_model.md)
+  keeps the 7 old parameters, drops `defaults`/`check`, filters caret’s
+  grid, and has its own base-R `loop` (identical to caret 6.0.94’s,
+  checked) and `sort`;
+  [`model_grid()`](https://verapancaldilab.github.io/pipeML/reference/model_grid.md)
+  uses
+  [`xgbtree_model()`](https://verapancaldilab.github.io/pipeML/reference/xgbtree_model.md)
+  for xgbTree. Tested with caret 6.0.94/xgboost 1.7 and caret
+  7.1/xgboost 3.2.
+
+- CI (R 4.5.3, all OS, 2026-12-11): `test-survival-helpers.R` “survival
+  predictions are risk scores” got a `pipeML_fit_error` from
+  [`compute_ml_survival()`](https://verapancaldilab.github.io/pipeML/reference/compute_ml_survival.md)
+  (cox_ph or partykit); not reproduced locally with censored 0.4.0,
+  parsnip 1.7.0, partykit 1.3-2, caret 7.1. The test now `fail()`s with
+  the fit’s error message, to read on the next CI run.
 
 - XGBoost parallel contention: when running in parallel, XGBoost nthread
   is set to 1 internally to prevent nested parallelism crashes.

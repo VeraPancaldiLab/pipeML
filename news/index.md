@@ -369,6 +369,47 @@ analysis run with version 0.0.2, install it with
   the same as with `fastshap`, at about 2.4 times the computing time;
   the values are not identical. pipeML no longer depends on any package
   outside CRAN.
+- `fold_features(fit, project, fixed, tunable, sample_data)` makes the
+  `custom_features` of
+  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+  from two functions: `fit()` learns an analysis on the training samples
+  of a fold (it can also take their outcome `y` and their `cohort`), and
+  `project()` builds the same features for other samples. It runs them
+  in each fold and for the final model, writes the fold files, checks
+  the features returned, and stops with the fold’s name if a step fails.
+  Features are given to `fit()` and `project()` with their own names
+  (e.g. HLA-A), and to the models with syntactic names.
+- Ready-made fold functions, made with
+  [`fold_features()`](https://verapancaldilab.github.io/pipeML/reference/fold_features.md),
+  for analyses that use the other samples or the outcome:
+  [`prepare_pca_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_pca_folds.md),
+  [`prepare_nmf_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_nmf_folds.md),
+  [`prepare_wgcna_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_wgcna_folds.md),
+  [`prepare_wtcna_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_wtcna_folds.md)
+  (CellTFusion’s TF modules),
+  [`prepare_mofa_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_mofa_folds.md),
+  [`prepare_gsva_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_gsva_folds.md)
+  (GSVA, ssGSEA, z-score and PLAGE scored against the training samples;
+  the scores of [`GSVA::gsva()`](https://rdrr.io/pkg/GSVA/man/gsva.html)
+  on the training samples),
+  [`prepare_deg_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_deg_folds.md)
+  (limma, edgeR or DESeq2, optionally summarized by ORA or GSEA gene
+  sets),
+  [`prepare_msviper_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_msviper_folds.md),
+  [`prepare_moon_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_moon_folds.md)
+  (COSMOS/MOON),
+  [`prepare_aracne_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_aracne_folds.md)
+  (ARACNe-AP),
+  [`prepare_easier_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_easier_folds.md)
+  (easier’s immune response scores; chemokines, Davoli_IS and RIR
+  learned on the training samples),
+  [`prepare_racing_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_racing_folds.md)
+  (RaCInG), and
+  [`prepare_multideconv_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_multideconv_folds.md)
+  and
+  [`prepare_celltfusion_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_celltfusion_folds.md)
+  (moved from multideconv and CellTFusion). Their packages are
+  suggested, not required.
 
 ### Documentation
 
@@ -396,6 +437,9 @@ analysis run with version 0.0.2, install it with
   features, and the final models can differ slightly from pipeML 0.0.2.
 - With tunable feature parameters and 3 models or fewer, the fold
   results were read with the wrong structure.
+- caret 7.1-0 added the hyperparameters `lambda` and `alpha` to its
+  `xgbTree` model: the XGBoost model of pipeML keeps the same 7
+  hyperparameters with every version of caret.
 
 ### Internal
 
