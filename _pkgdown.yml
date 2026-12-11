@@ -68,6 +68,26 @@ reference:
   - compute_lodo
   - with_fold_processing
   - prepare_test_features
+- title: Features built inside the folds
+  desc: >
+    fold_features() turns a fit() and a project() function into custom_features; the prepare_*_folds() functions
+    are ready-made custom_features for analyses that use the other samples or the outcome
+  contents:
+  - fold_features
+  - prepare_pca_folds
+  - prepare_nmf_folds
+  - prepare_wgcna_folds
+  - prepare_wtcna_folds
+  - prepare_mofa_folds
+  - prepare_gsva_folds
+  - prepare_deg_folds
+  - prepare_msviper_folds
+  - prepare_moon_folds
+  - prepare_aracne_folds
+  - prepare_easier_folds
+  - prepare_racing_folds
+  - prepare_multideconv_folds
+  - prepare_celltfusion_folds
 - title: Package Data
   desc: >
     Example data

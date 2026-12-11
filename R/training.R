@@ -446,9 +446,12 @@ train_models = function(features_train, task_type = c("classification", "surviva
   features_train <- setup$features
   fold_fun <- setup$fold_fun
   # Within-cohort scaling of with_fold_processing() needs the cohort of each sample
-  if (inherits(fold_fun, "pipeml_fold_processing") && !is.null(batch_var) && is.null(fixed_args$cohort)) {
+  # (and fold_features() gives it to fit() and project())
+  if ((inherits(fold_fun, "pipeml_fold_processing") || inherits(fold_fun, "pipeml_fold_features")) &&
+      !is.null(batch_var) && is.null(fixed_args$cohort)) {
     fixed_args$cohort <- batch_var
   }
+  keep_names <- inherits(custom$build, "pipeml_fold_features")
   save_plots <- !is.null(output_dir)
   if (!save_plots) output_dir <- "Results" # not used: nothing is saved
 
@@ -459,8 +462,10 @@ train_models = function(features_train, task_type = c("classification", "surviva
   if (task_type == "classification") {
 
     #Set training set for classification
+    # fold_features(): the features keep their names (e.g. gene symbols such as HLA-A) for fit() and project(),
+    # which give the models syntactic names; other fold functions get syntactic names, as before
     train_data = features_train %>%
-      data.frame() %>%
+      data.frame(check.names = !keep_names) %>%
       dplyr::mutate(Trait = target_var,
                     target = as.factor(ifelse(Trait == positive_class, 'yes', 'no'))) %>%
       dplyr::select(-Trait)
@@ -494,7 +499,7 @@ train_models = function(features_train, task_type = c("classification", "surviva
   else if (task_type == "survival"){
 
     #Prepare training data
-    df_features <- data.frame(features_train)
+    df_features <- data.frame(features_train, check.names = !keep_names)
     if (!is.null(batch_var)) df_features$dataset <- batch_var
     df_outcome <- data.frame(time = time_var, event = as.numeric(event_var))
 

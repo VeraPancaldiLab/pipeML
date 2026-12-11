@@ -364,12 +364,16 @@ with_fold_processing <- function(fold_fun = NULL, scaling = c("pooled", "within_
     if (scaling == "within_cohort" && is.null(cohort)) {
       stop("Within-cohort scaling needs the cohort of each sample: add `cohort` to fold_construction_args_fixed.\n")
     }
+    # A fold function made by fold_features() receives the cohort too
+    fold_args <- list(...)
+    if ("cohort" %in% names(formals(fold_fun))) fold_args$cohort <- cohort
     if (is.null(cohort)) cohort <- rep("all", nrow(data))
     cohort <- as.character(cohort)
 
     # Covariates are set aside: the fold function only receives the other features
     cov <- data[, intersect(covariates, colnames(data)), drop = FALSE]
-    out <- fold_fun(data = data[, setdiff(colnames(data), covariates), drop = FALSE], folds = folds, bestune = bestune, ...)
+    out <- do.call(fold_fun, c(list(data = data[, setdiff(colnames(data), covariates), drop = FALSE], folds = folds,
+                                    bestune = bestune), fold_args))
 
     # Covariates of the rows of a table built by fold_fun: by row name if they are the names of rows `idx` of
     # data, otherwise by position (rows `idx`, in this order)

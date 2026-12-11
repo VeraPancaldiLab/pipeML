@@ -75,6 +75,33 @@ ensure_caret <- function() {
 #' @keywords internal
 xgbtree_model <- function() {
   model <- caret::getModelInfo("xgbTree", regex = FALSE)[["xgbTree"]]
+  # caret >= 7.1 adds lambda and alpha (with defaults) and requires xgboost >= 3: keep the 7 parameters fitted below,
+  # so that $finalModel$tuneValue matches $bestTune with every caret version; this fit works with every xgboost
+  tuned <- c("nrounds", "max_depth", "eta", "gamma", "colsample_bytree", "min_child_weight", "subsample")
+  model$parameters <- model$parameters[model$parameters$parameter %in% tuned, , drop = FALSE]
+  model$defaults <- NULL
+  model$check <- NULL
+  caret_grid <- model$grid
+  model$grid <- function(x, y, len = NULL, search = "grid") {
+    grid <- caret_grid(x = x, y = y, len = len, search = search)
+    grid[, intersect(tuned, names(grid)), drop = FALSE]
+  }
+  # caret 6.0.94's loop (one fit per combination, predictions for fewer rounds as submodels) and sort, without plyr
+  model$loop <- function(grid) {
+    keys <- c("eta", "max_depth", "gamma", "colsample_bytree", "min_child_weight", "subsample")
+    id <- do.call(paste, c(grid[keys], sep = "\r"))
+    loop <- grid[!duplicated(id), keys, drop = FALSE]
+    loop$nrounds <- vapply(id[!duplicated(id)], function(k) max(grid$nrounds[id == k]), numeric(1))
+    loop <- loop[do.call(order, unname(as.list(loop[keys]))), , drop = FALSE]
+    rownames(loop) <- NULL
+    loop_id <- do.call(paste, c(loop[keys], sep = "\r"))
+    submodels <- lapply(seq_len(nrow(loop)), function(i) {
+      trees <- grid$nrounds[id == loop_id[i]]
+      data.frame(nrounds = trees[trees != loop$nrounds[i]])
+    })
+    list(loop = loop, submodels = submodels)
+  }
+  model$sort <- function(x) x[order(x$nrounds, x$max_depth, x$eta, x$gamma, x$colsample_bytree, x$min_child_weight), ]
 
   model$fit <- function(x, y, wts, param, lev, last, classProbs, ...) {
     x <- as.matrix(x)

@@ -158,7 +158,8 @@ model_grid <- function(spec, data, search = "grid", tune_length = 10) {
 
   # caret's grid function of the method: default grid of a custom model without grid, or random search. Random
   # values come from the session's random numbers (seeded by compute_k_fold_CV()), drawn once for all folds
-  info <- if (is.list(spec$method)) spec$method else caret::getModelInfo(spec$method, regex = FALSE)[[1]]
+  info <- if (is.list(spec$method)) spec$method else if (identical(spec$method, "xgbTree")) xgbtree_model() else
+    caret::getModelInfo(spec$method, regex = FALSE)[[1]]
   len <- if (search == "random") tune_length else 3
   grid <- NULL
   invisible(utils::capture.output(

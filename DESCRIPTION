@@ -52,10 +52,30 @@ Suggests:
     spls,
     sda,
     naivebayes,
+    NMF,
+    nnls,
+    limma,
+    edgeR,
+    DESeq2,
+    fgsea,
+    viper,
+    GSVA,
+    easier,
+    easierData,
+    cosmosR,
+    decoupleR,
+    RaCInG,
+    MOFA2,
     partykit,
     ipred,
     rpart,
-    doParallel
+    doParallel,
+    multideconv,
+    CellTFusion
+Remotes:
+    VeraPancaldiLab/multideconv,
+    VeraPancaldiLab/CellTFusion,
+    VeraPancaldiLab/RaCInG_package
 LazyData: true
 LazyDataCompression: bzip2
 VignetteBuilder: knitr

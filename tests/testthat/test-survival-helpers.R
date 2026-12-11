@@ -88,6 +88,7 @@ test_that("survival predictions are risk scores: higher for samples with a risk 
   for (model in c("cox_ph_survival", "decision_tree_partykit")) {
     fit <- compute_ml_survival(df_train = df, outcome_col = "time", event_col = "event", model = model,
                                models_hyperparameters = list(NULL))
+    if (inherits(fit, "pipeML_fit_error")) fail(paste0(model, " could not be fitted: ", fit$error))
     pred <- predict_and_evaluate_survival(fit, df, "time", "event")
     expect_gt(cor(pred$preds$.pred, df$g1, method = "spearman"), 0.5)
     expect_gt(pred$c_index, 0.6)

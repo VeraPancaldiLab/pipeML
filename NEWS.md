@@ -177,6 +177,21 @@ with version 0.0.2, install it with `pak::pkg_install("VeraPancaldiLab/pipeML@v0
   `compute_shap_values()` uses at most 200 background samples (drawn at random with more training samples). On 73 samples x 118 features the
   feature ranking is the same as with `fastshap`, at about 2.4 times the computing time; the values are not
   identical. pipeML no longer depends on any package outside CRAN.
+* `fold_features(fit, project, fixed, tunable, sample_data)` makes the `custom_features` of `train_models()` from
+  two functions: `fit()` learns an analysis on the training samples of a fold (it can also take their outcome `y`
+  and their `cohort`), and `project()` builds the same features for other samples. It runs them in each fold and for
+  the final model, writes the fold files, checks the features returned, and stops with the fold's name if a step
+  fails. Features are given to `fit()` and `project()` with their own names (e.g. HLA-A), and to the models with
+  syntactic names.
+* Ready-made fold functions, made with `fold_features()`, for analyses that use the other samples or the outcome:
+  `prepare_pca_folds()`, `prepare_nmf_folds()`, `prepare_wgcna_folds()`, `prepare_wtcna_folds()` (CellTFusion's TF
+  modules), `prepare_mofa_folds()`, `prepare_gsva_folds()` (GSVA, ssGSEA, z-score and PLAGE scored against the
+  training samples; the scores of `GSVA::gsva()` on the training samples), `prepare_deg_folds()` (limma, edgeR or
+  DESeq2, optionally summarized by ORA or GSEA gene sets), `prepare_msviper_folds()`, `prepare_moon_folds()`
+  (COSMOS/MOON), `prepare_aracne_folds()` (ARACNe-AP), `prepare_easier_folds()` (easier's immune response scores;
+  chemokines, Davoli_IS and RIR learned on the training samples), `prepare_racing_folds()` (RaCInG), and
+  `prepare_multideconv_folds()` and `prepare_celltfusion_folds()` (moved from multideconv and CellTFusion). Their
+  packages are suggested, not required.
 
 ## Documentation
 
@@ -195,6 +210,8 @@ with version 0.0.2, install it with `pak::pkg_install("VeraPancaldiLab/pipeML@v0
   that uses random numbers, all models now get the same features, and the final models can differ slightly from
   pipeML 0.0.2.
 * With tunable feature parameters and 3 models or fewer, the fold results were read with the wrong structure.
+* caret 7.1-0 added the hyperparameters `lambda` and `alpha` to its `xgbTree` model: the XGBoost model of pipeML
+  keeps the same 7 hyperparameters with every version of caret.
 
 ## Internal
 
