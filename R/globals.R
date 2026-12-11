@@ -22,6 +22,7 @@ utils::globalVariables(c(
   "color_label", "sens_lower", "sens_upper",
   "color_label_prc", "prec_lower", "prec_upper",
   "color_label_roc", "auc_lower", "auc_upper", "auprc_lower",
-  "auprc_upper", "surv", ".eval_time", ".estimate_auc", ".estimate_brier", "b"
+  "auprc_upper", "surv", ".eval_time", ".estimate_auc", ".estimate_brier", "b",
+  "predictions", "c_index_sd"
 ))
 

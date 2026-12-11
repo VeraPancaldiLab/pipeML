@@ -46,6 +46,10 @@
 prepare_moon_folds <- function(network, tf_network = network, n_tfs = 20, n_nodes = 20, n_steps = 7,
                                tunable = list()) {
   require_package("cosmosR", "cosmosR")
+  if (!"moon" %in% getNamespaceExports("cosmosR")) {
+    stop("prepare_moon_folds() needs cosmosR >= 1.19.1 (Bioconductor >= 3.23, R >= 4.6), which exports moon(). Install ",
+         "it with pak::pkg_install(\"saezlab/cosmosR\").\n", call. = FALSE)
+  }
   require_package("decoupleR", "decoupleR")
   network <- as.data.frame(network)
   if (is.null(network$interaction)) network$interaction <- network$mor
@@ -143,12 +147,13 @@ tf_activity <- function(fitted, x) {
 #' @keywords internal
 run_moon <- function(fitted, anchors) {
   utils::capture.output(res <- suppressMessages(suppressWarnings({
-    r <- cosmosR::moon(upstream_input = NULL, downstream_input = anchors, meta_network = fitted$network,
+    # through getExportedValue(): cosmosR before 1.19.1 does not export moon() (checked by prepare_moon_folds())
+    r <- getExportedValue("cosmosR", "moon")(upstream_input = NULL, downstream_input = anchors, meta_network = fitted$network,
                        n_layers = fitted$n_steps, statistic = "ulm")
     # nothing merged by compress_same_children(): names unchanged (decompress_moon_result() would then keep the
     # leaves only, as -which() of no match drops every row)
     if (length(fitted$compressed$duplicated_signatures) == 0) transform(r, source_original = source)
-    else cosmosR::decompress_moon_result(r, fitted$compressed, fitted$network)
+    else getExportedValue("cosmosR", "decompress_moon_result")(r, fitted$compressed, fitted$network)
   })))
   stats::setNames(res$score, res$source_original)
 }

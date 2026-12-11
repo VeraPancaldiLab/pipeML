@@ -236,7 +236,10 @@ test_that("prepare_gsva_folds(): the scores of GSVA::gsva() on the training samp
   x <- as.matrix(d$X[d$tr, 1:400])
   if (requireNamespace("GSVA", quietly = TRUE)) {
     for (m in c("gsva", "ssgsea", "zscore", "plage")) {
-      ref <- suppressWarnings(utils::capture.output(r <- GSVA::gsva(t(x), d$sets, method = m, verbose = FALSE)))
+      # GSVA >= 1.50 interface (parameter objects; GSVA 2 removed gsva(matrix, sets, method = ))
+      param <- switch(m, gsva = GSVA::gsvaParam(t(x), d$sets, kcdf = "Gaussian"), ssgsea = GSVA::ssgseaParam(t(x), d$sets),
+                      zscore = GSVA::zscoreParam(t(x), d$sets), plage = GSVA::plageParam(t(x), d$sets))
+      ref <- suppressWarnings(utils::capture.output(r <- GSVA::gsva(param, verbose = FALSE)))
       expect_equal(unname(t(fit(m, x)$features)[rownames(r), ]), unname(r), tolerance = if (m == "gsva") 0.01 else 1e-8)
     }
   }
@@ -283,6 +286,7 @@ test_that("prepare_easier_folds(): easier's scores on the training samples, new 
 test_that("prepare_moon_folds(): TF anchors and upstream nodes chosen on the training samples", {
   skip_on_cran()
   skip_if_not_installed("cosmosR")
+  skip_if_not("moon" %in% getNamespaceExports("cosmosR"), "cosmosR does not export moon()")
   skip_if_not_installed("decoupleR")
   local_temp_wd()
   set.seed(9)
