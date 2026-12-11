@@ -1,0 +1,414 @@
+# Changelog
+
+## pipeML 0.0.3
+
+Results of this version can differ from those of version 0.0.2, even
+with the same seed: the default models and the hyperparameter grids
+changed, and the random numbers are drawn differently. To reproduce an
+analysis run with version 0.0.2, install it with
+`pak::pkg_install("VeraPancaldiLab/pipeML@v0.0.2")`.
+
+### Breaking changes
+
+- The cross-validation metrics are always summarized by their mean and
+  SD across folds, each fold weighted equally: hyperparameter tuning,
+  model selection, `CV_metrics`,
+  [`print()`](https://rdrr.io/r/base/print.html),
+  [`summary()`](https://rdrr.io/r/base/summary.html), `autoplot()`, the
+  leaderboard,
+  [`compute_prediction_models()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction_models.md)
+  and
+  [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
+  all use the same values (`cv_summary` removed; before, the default was
+  the median and MAD, with larger folds weighing more). `AUROC_median`
+  and `AUPRC_median` are removed: `CV_metrics` has the mean and SD of
+  every metric (`Mean_AUROC`, `SD_AUROC`, …). Survival: `C_index_median`
+  is removed:
+  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+  returns `CV_metrics` for survival too (`model`, `Mean_CINDEX`,
+  `SD_CINDEX`), as [`summary()`](https://rdrr.io/r/base/summary.html)
+  does.
+- Simpler functions with fewer arguments. The old functions still work,
+  with a deprecation warning, and translate their old arguments (see
+  `?pipeML-deprecated`):
+  - [`compute_features.training.ML()`](https://verapancaldilab.github.io/pipeML/reference/pipeML-deprecated.md)
+    is now
+    [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md),
+    and
+    [`compute_LODO.ML()`](https://verapancaldilab.github.io/pipeML/reference/pipeML-deprecated.md)
+    is now
+    [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md).
+  - Training and prediction are always two separate steps:
+    [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md),
+    then
+    [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md).
+    [`train_and_predict()`](https://verapancaldilab.github.io/pipeML/reference/pipeML-deprecated.md)
+    (formerly
+    [`compute_features.ML()`](https://verapancaldilab.github.io/pipeML/reference/pipeML-deprecated.md))
+    is deprecated.
+  - The task type and the positive class are stored at training:
+    [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md),
+    [`compute_shap_values()`](https://verapancaldilab.github.io/pipeML/reference/compute_shap_values.md),
+    [`compute_permutation_importance()`](https://verapancaldilab.github.io/pipeML/reference/compute_permutation_importance.md)
+    and
+    [`plot_partial_dependence()`](https://verapancaldilab.github.io/pipeML/reference/plot_partial_dependence.md)
+    no longer have `task_type`, and
+    [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md),
+    [`compute_prediction_models()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction_models.md)
+    and
+    [`compute_permutation_importance()`](https://verapancaldilab.github.io/pipeML/reference/compute_permutation_importance.md)
+    no longer have `positive_class`.
+    [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+    takes the output of
+    [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+    (`res`), not one of its models (`res$Model`).
+  - [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
+    predicts each held-out cohort with every trained model (`all_models`
+    removed; `Selected` marks the model selected by the inner
+    cross-validation) and holds out every cohort (`held_out` removed).
+    `feature_selection = "auc"` keeps 20 features (`n_features` removed,
+    also from
+    [`with_fold_processing()`](https://verapancaldilab.github.io/pipeML/reference/with_fold_processing.md)).
+    The chance levels of
+    [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md),
+    [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md),
+    [`compute_prediction_models()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction_models.md)
+    and
+    [`compute_leaderboard()`](https://verapancaldilab.github.io/pipeML/reference/compute_leaderboard.md)
+    always use 1000 permutations (`n_perm` removed).
+  - [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+    returns the same elements for classification and survival:
+    `Performance` (one row per metric: `Estimate`, 95% CI
+    `Lower`/`Upper`, and `Baseline`, the value of a model without
+    information; classification AUROC, AUPRC, Brier, LogLoss; survival
+    CINDEX, IBS), `Predictions` (one row per sample: classification
+    `no`, `yes`, predicted class `group`, `observed`; survival `risk`,
+    risk `group`, `time`, `event`), `Threshold_metrics` (classification:
+    sensitivity, specificity, PPV, NPV, balanced accuracy, F1 and MCC at
+    the decision threshold, with 95% CI; survival: threshold, group
+    sizes, hazard ratio and log-rank p-value) and `Chance_pvalue`, plus
+    `Confusion` (classification) and `Time_metrics` (survival). They
+    replace `AUC`, `Scores`, `preds`, `c_index`, `c_index_lower`,
+    `c_index_upper`, `ibs`, `ibs_lower`, `ibs_upper`, `ibs_reference`,
+    `Risk_groups`, `Risk_group` and `time_metrics`.
+  - [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md):
+    `Custom_outputs` (custom output of each model, with tunable fold
+    arguments) is now `Custom_output_per_model`.
+  - Survival: `train_models(threshold = NULL)` now means `"median"`: the
+    risk groups are always defined at training (median risk score of the
+    training samples), never on the test samples.
+  - [`compute_shap_values()`](https://verapancaldilab.github.io/pipeML/reference/compute_shap_values.md)
+    no longer has `bg_n` (always at most 200 background samples).
+  - The per-sample vectors (`target_var`, `time_var`, `event_var`,
+    `batch_var`, `cohort`) must have one value per row of the features;
+    named vectors must name the same samples as the row names, in the
+    same order (error otherwise).
+  - [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md):
+    the permutation p-value against chance is a column of `Performance`
+    (`Chance_pvalue`, next to `Baseline`) for every metric, instead of a
+    separate element for the AUROC (C-index) only: label permutations
+    for AUROC, AUPRC and C-index, bootstrap against the baseline for
+    Brier, LogLoss and IBS.
+  - `compute_lodo()$Pooled_metrics` gives each model over all held-out
+    cohorts (column `Model`), instead of the selected model of each
+    cohort pooled together.
+  - `compute_lodo()$Performance` has the columns of
+    `compute_prediction_models()$Summary` (plus `Cohort`): `Test_AUROC`
+    (was `AUROC`), `CV_AUROC` (was `Inner_AUROC`), `Test_Sensitivity`,
+    `Test_HR`, …, and now also the test AUPRC (survival: IBS). P-value
+    columns end in `_pvalue` (`Chance_pvalue`, `Difference_pvalue`,
+    `Logrank_pvalue`);
+    [`compute_leaderboard()`](https://verapancaldilab.github.io/pipeML/reference/compute_leaderboard.md)
+    no longer has `Difference`; `Algorithm` is removed.
+  - Survival models of
+    [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+    have the element names of a caret model of classification:
+    `finalModel` (was `Model_object`), `resample` (was
+    `Resample_matrix`; now one row per resample, columns `CINDEX` and
+    `Resample`), `results` (was `Results_folds`) and `pred` (was
+    `Prediction_folds`). `results` has `Mean_<metric>` and `SD_<metric>`
+    per hyperparameter combination in both tasks, and `pred` only the
+    out-of-fold predictions (`yes` for classification, `risk` for
+    survival).
+  - [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+    no longer lists `Metrics` (the points of the ROC and
+    precision-recall curves) and `Curve_bands` (their bootstrap bands):
+    they are only used by
+    [`plot_classification_performance()`](https://verapancaldilab.github.io/pipeML/reference/plot_classification_performance.md)
+    and are kept as attributes (`attr(pred, "metrics")`,
+    `attr(pred, "curve_bands")`).
+  - The cohort folds are used when `batch_var` is given (`LODO`
+    removed).
+  - `output_dir` replaces `return`, `file_name` and the plot sizes:
+    plots are saved in `output_dir` when it is given, and nothing is
+    written otherwise.
+  - `custom_features` replaces `fold_construction_fun`,
+    `fold_construction_args_fixed`, `fold_construction_args_tunable`,
+    `test_construction_fun` and `fold_cohort_arg`: either a fold
+    construction function, or a list with `build`, `fixed`, `tunable`,
+    `test` and `cohort_arg`. With a `test` function,
+    [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+    always builds the test features from the raw test data.
+  - `random_search` (a number of combinations per model) replaces
+    `search` and `tune_length`.
+  - `threshold` takes `0.5`, `"youden"`, `c(sensitivity = 0.9)` or
+    `c(specificity = 0.9)` (`threshold_target` removed).
+  - [`compute_permutation_auroc()`](https://verapancaldilab.github.io/pipeML/reference/pipeML-deprecated.md)
+    is deprecated: the chance level of the AUROC (C-index for survival)
+    is returned by
+    [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+    (`$Chance_pvalue`),
+    [`compute_prediction_models()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction_models.md),
+    [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
+    and
+    [`compute_leaderboard()`](https://verapancaldilab.github.io/pipeML/reference/compute_leaderboard.md).
+  - Removed: `seed` (call
+    [`set.seed()`](https://rdrr.io/r/base/Random.html) first),
+    `preprocess`, `trait.positive` (now `positive_class`), `file.name`,
+    `constant_sd`, `n_groups` in
+    [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+    (still in
+    [`plot_survival_performance()`](https://verapancaldilab.github.io/pipeML/reference/plot_survival_performance.md)),
+    `build_features`, `max_runtime_mins`, and the `SummarizedExperiment`
+    input (features are given as a table).
+    [`get_curves()`](https://verapancaldilab.github.io/pipeML/reference/get_curves.md)
+    is no longer exported:
+    [`plot_classification_performance()`](https://verapancaldilab.github.io/pipeML/reference/plot_classification_performance.md)
+    draws the curves of a
+    [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+    output.
+  - One plot function per task, taking the output of
+    [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md),
+    [`compute_prediction_models()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction_models.md)
+    or
+    [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md):
+    [`plot_classification_performance()`](https://verapancaldilab.github.io/pipeML/reference/plot_classification_performance.md)
+    (ROC and precision-recall curves) and
+    [`plot_survival_performance()`](https://verapancaldilab.github.io/pipeML/reference/plot_survival_performance.md),
+    which now takes that output instead of `df_test` and `prediction`
+    (the observed times and events are taken from it) and returns the
+    Kaplan-Meier curves of the risk groups (`$KM`) and the
+    time-dependent AUC (`$AUC`).
+- The preprocessing filters were removed: near-constant features and one
+  of each pair of features with \|r\| \> 0.9 are no longer removed
+  (before, by default, once before the cross-validation or inside each
+  fold with a custom fold function). The models receive every feature
+  given; results change for analyses that had redundant or near-constant
+  features.
+- pipeML no longer sets the random seed (Bioconductor rule): call
+  [`set.seed()`](https://rdrr.io/r/base/Random.html) before
+  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+  and the other functions to reproduce their results. The folds, the
+  random models, the seeds of the parallel workers and the bootstrap and
+  permutation resamples are all drawn from the random numbers of the
+  session, so the results do not depend on `ncores`. The confidence
+  intervals of
+  [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+  therefore change between calls unless
+  [`set.seed()`](https://rdrr.io/r/base/Random.html) is called first.
+- Classification trains 16 models by default instead of 11 (see below),
+  so another model may be selected.
+- Both cross-validation paths (with and without custom features) use the
+  same hyperparameter grids. Before, the standard path used caret’s
+  default grids.
+- The GLMNET grid uses `alpha` 0.25, 0.5 and 0.75. Before, it was 0 and
+  1, the same models as RIDGE and LASSO.
+- pipeML no longer creates `Results/` when it is loaded, and writes
+  nothing to the working directory unless `output_dir` is given. The
+  fold construction function is run in a temporary working directory, so
+  its fold files (still written to the relative `Results/`) never mix
+  with those of another run; files it reads must be given with absolute
+  paths.
+- [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
+  always returns the trained models (`keep_models` removed), and its
+  inner folds are stratified by cohort.
+
+### New features
+
+- Classification and survival have the same options: choice of models
+  and grids, random search, leave-one-cohort-out inner cross-validation,
+  stacked ensemble, decision threshold, clinical covariates, imputation,
+  feature selection and scaling inside the folds, leaderboard,
+  prediction with every model,
+  [`select_model()`](https://verapancaldilab.github.io/pipeML/reference/select_model.md),
+  permutation chance level and
+  [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md).
+  Calibration is for classification only.
+- Five classification models: `RANGER` (random forest, ranger), `PAM`
+  (nearest shrunken centroids), `SPLSDA` (sparse PLS discriminant
+  analysis), `SDA` (shrinkage discriminant analysis) and `NAIVE_BAYES`.
+  Their packages are suggested: a model whose package is not installed
+  is skipped with a warning.
+- `methods` chooses the models to train and `tune_grids` replaces the
+  grid of a model (classification and survival); model names can be
+  given in any case (`"lasso"`). `custom_models` adds any caret model
+  (classification). The default grids are listed in
+  [`?train_models`](https://verapancaldilab.github.io/pipeML/reference/train_models.md).
+- [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+  gains `scaling` and `feature_selection`, learned inside each fold as
+  in
+  [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md).
+- `random_search` tunes each model on random hyperparameter
+  combinations, drawn once so that they are the same in every fold. A
+  model given a grid in `tune_grids` or `custom_models` keeps that grid.
+- `stacking = TRUE` adds a stacked ensemble of the trained models
+  (`STACK`), ranked with the other models: classification, a logistic
+  regression with non-negative weights on their out-of-fold
+  probabilities; survival, an elastic-net Cox model with non-negative
+  weights on their out-of-fold risk scores. Not available when the
+  custom features have tunable arguments.
+- Survival: `inner_cv = "leave_one_cohort_out"`, and
+  `threshold = "median"`, `"logrank"` or a risk score to split new
+  samples into a low-risk and a high-risk group (the percentile of the
+  out-of-fold risk scores applied to the final model).
+  [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+  returns the hazard ratio of the high-risk group and the log-rank
+  p-value (`Threshold_metrics`), the time-dependent AUC and Brier score
+  at follow-up times (`eval_times`, by default the quartiles of the
+  training event times; `Time_metrics`) and the integrated Brier score
+  (`IBS` in `Performance`), with 95% bootstrap confidence intervals and
+  the integrated Brier score of the Kaplan-Meier curve of the training
+  samples as baseline.
+- Multi-cohort validation:
+  [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
+  (outer leave-one-dataset-out loop, classification and survival),
+  [`with_fold_processing()`](https://verapancaldilab.github.io/pipeML/reference/with_fold_processing.md)
+  (feature selection and scaling learned inside each fold) and
+  [`prepare_test_features()`](https://verapancaldilab.github.io/pipeML/reference/prepare_test_features.md).
+- [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+  returns the chance level of the test AUROC (C-index): the value
+  reached when the outcomes of the test samples are shuffled (1000
+  times): the permutation p-value `$Chance_pvalue`.
+- More metrics: `metric` can also be `"Brier"` or `"LogLoss"`. All the
+  metrics are computed in every resample (`$resample`, `$results`) and
+  summarized for every model in `CV_metrics`.
+  [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+  returns them on the test set (`Performance`), with the balanced
+  accuracy, F1 score and MCC at the model’s decision threshold
+  (`Threshold_metrics`); these are not computed in cross-validation,
+  where they could only be taken at 0.5 (the threshold is chosen
+  afterwards on the same out-of-fold predictions).
+- [`compute_leaderboard()`](https://verapancaldilab.github.io/pipeML/reference/compute_leaderboard.md)
+  compares the trained models: p-value of the difference of each one
+  with the selected model from the corrected resampled t-test (Nadeau
+  and Bengio 2003, `Difference_pvalue`), and the permutation p-value of
+  the out-of-fold AUROC (C-index) against chance, adjusted for picking
+  the best model (`Chance_pvalue`).
+- [`compute_prediction_models()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction_models.md)
+  applies every trained model to the test samples and compares their
+  cross-validation and test performance, with a permutation p-value
+  against chance adjusted for the number of models compared
+  (`Chance_pvalue`, also in `compute_lodo()$Performance`).
+  [`plot_classification_performance()`](https://verapancaldilab.github.io/pipeML/reference/plot_classification_performance.md)
+  (ROC and precision-recall curves) and
+  [`plot_survival_performance()`](https://verapancaldilab.github.io/pipeML/reference/plot_survival_performance.md)
+  (Kaplan-Meier curves and time-dependent AUC) draw one or several
+  models, and
+  [`select_model()`](https://verapancaldilab.github.io/pipeML/reference/select_model.md)
+  makes another trained model the selected one.
+  [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
+  predicts each held-out cohort with every model. A model chosen from
+  its test performance has an optimistic test performance: see
+  [`?select_model`](https://verapancaldilab.github.io/pipeML/reference/select_model.md).
+- Explanations beyond SHAP values:
+  [`plot_shap_summary()`](https://verapancaldilab.github.io/pipeML/reference/plot_shap_summary.md),
+  [`compute_permutation_importance()`](https://verapancaldilab.github.io/pipeML/reference/compute_permutation_importance.md)
+  and
+  [`plot_partial_dependence()`](https://verapancaldilab.github.io/pipeML/reference/plot_partial_dependence.md).
+  [`compute_shap_values()`](https://verapancaldilab.github.io/pipeML/reference/compute_shap_values.md)
+  stores the feature values of the samples in `attr(, "features")`.
+- [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+  warns when the predicted probabilities of the test samples are nearly
+  constant.
+- [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+  returns an object of class `pipeml_fit` (still the same list) with
+  [`print()`](https://rdrr.io/r/base/print.html),
+  [`summary()`](https://rdrr.io/r/base/summary.html),
+  [`predict()`](https://rdrr.io/r/stats/predict.html) and `autoplot()`
+  methods, accepted directly by the other functions
+  (e.g. `compute_shap_values(res)`).
+- `calibrate = TRUE` (classification) calibrates the predicted
+  probabilities of the selected model by Platt scaling, learned on its
+  out-of-fold predictions and applied by
+  [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+  and [`predict()`](https://rdrr.io/r/stats/predict.html). The ranking
+  of the samples (AUROC, AUPRC) does not change; Brier score and
+  log-loss do.
+- `threshold` (classification) chooses the decision threshold of the
+  selected model on its out-of-fold predictions.
+  [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+  returns the sensitivity, specificity, predictive values and balanced
+  accuracy of the test samples at that threshold with bootstrap
+  confidence intervals (`Threshold_metrics`) and the confusion counts
+  (`Confusion`).
+  [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
+  reports the threshold, sensitivity and specificity of each held-out
+  cohort and the metrics over all held-out cohorts (`Pooled_metrics`).
+- `covariates` names clinical variables (age, sex, stage, …) that are
+  always kept as predictors: the fold construction function does not
+  receive them, and feature selection never removes them. Categorical
+  covariates are coded as one 0/1 column per level except the first (the
+  reference level). The glmnet models (LASSO, RIDGE, GLMNET, elastic-net
+  Cox) do not penalize them.
+- `impute = "median"` fills missing values with the medians of the
+  training samples of each fold, instead of stopping. The medians of all
+  training samples are used for the test samples.
+- Parallel computing uses the `future` framework (`doFuture`) instead of
+  `doParallel`. `ncores` works as before; with `ncores = NULL`, pipeML
+  uses the plan set with
+  [`future::plan()`](https://future.futureverse.org/reference/plan.html),
+  so the same code runs on several local cores
+  (`future::plan(future::multisession, workers = 4)`) or on a computing
+  cluster (for example Slurm with `future.batchtools`). Results do not
+  depend on the plan.
+- SHAP values are computed with `kernelshap` (CRAN) instead of
+  `fastshap`, which was archived from CRAN.
+  [`compute_shap_values()`](https://verapancaldilab.github.io/pipeML/reference/compute_shap_values.md)
+  uses at most 200 background samples (drawn at random with more
+  training samples). On 73 samples x 118 features the feature ranking is
+  the same as with `fastshap`, at about 2.4 times the computing time;
+  the values are not identical. pipeML no longer depends on any package
+  outside CRAN.
+
+### Documentation
+
+- The vignettes are split into articles (classification, survival,
+  interpreting models, multi-cohort validation, custom folds), with a
+  short “Get started” page. Every exported function is shown in at least
+  one article, the examples are evaluated, and the deprecated functions
+  are no longer described.
+
+### Bug fixes
+
+- Survival models predicting a time (bagged trees, conditional inference
+  tree, oblique random forest): with censored \>= 0.4.0, a sample whose
+  median survival is not reached got no prediction (NA), which stopped
+  [`compute_leaderboard()`](https://verapancaldilab.github.io/pipeML/reference/compute_leaderboard.md).
+  It now gets the longest observed time of the training samples (the
+  lowest risk).
+- [`compute_leaderboard()`](https://verapancaldilab.github.io/pipeML/reference/compute_leaderboard.md)
+  did not find the selected model when the custom features had a test
+  function.
+- With custom features, the features of the final models (all training
+  samples) are built once, or once per combination of tunable feature
+  parameters, instead of once per model (16 times by default). With a
+  fold function that uses random numbers, all models now get the same
+  features, and the final models can differ slightly from pipeML 0.0.2.
+- With tunable feature parameters and 3 models or fewer, the fold
+  results were read with the wrong structure.
+
+### Internal
+
+- Fewer dependencies: `reshape2` and `tune` are no longer imported, and
+  `tidyverse`, `tidymodels`, `cowplot`, `recipes` and `coin` are no
+  longer suggested (none was used). The packages of the models are
+  suggested: install pipeML with
+  `pak::pkg_install("VeraPancaldiLab/pipeML", dependencies = TRUE)` to
+  get all of them.
+
+- `R/machine_learning.R` was split into files by topic, without changing
+  the code.
+
+- Tests for
+  [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
+  and for the survival options.

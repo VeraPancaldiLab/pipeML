@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pipeML</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,11 +45,13 @@
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
 <ul class="navbar-nav">
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/VeraPancaldiLab/pipeML/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul>
 </div>
 
@@ -65,14 +67,14 @@
       <img src="../logo.png" class="logo" alt=""><h1>Multi-cohort validation (LODO)</h1>
             
       
-
+      <small class="dont-index">Source: <a href="https://github.com/VeraPancaldiLab/pipeML/blob/main/vignettes/a4_lodo.Rmd" class="external-link"><code>vignettes/a4_lodo.Rmd</code></a></small>
       <div class="d-none name"><code>a4_lodo.Rmd</code></div>
     </div>
 
     
     
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://verapancaldilab.github.io/pipeML">pipeML</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://verapancaldilab.github.io/pipeML/">pipeML</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Attaching package: 'dplyr'</span></span>
@@ -90,13 +92,20 @@
 on a cohort it has never seen. In a <strong>Leave-One-Dataset-Out
 (LODO)</strong> analysis, each cohort is left out in turn: the models
 are trained on the other cohorts and tested on the left-out one.</p>
-<p>Inside the training cohorts, set <code>LODO = TRUE</code> and give
-the cohort of each sample in <code>batch_var</code> (in the order of the
-rows of the features): the cross-validation folds are then stratified by
-cohort and outcome, so every fold contains samples of every training
+<p>Inside the training cohorts, give the cohort of each sample in
+<code>batch_var</code>: the cross-validation folds are then stratified
+by cohort and outcome, so every fold contains samples of every training
 cohort in the same proportions. The cohort is only used to build the
 folds; it is not used as a predictor. For classification, each training
 cohort needs at least <code>k_folds</code> samples.</p>
+<p>Alternatively, with <code>inner_cv = "leave_one_cohort_out"</code>
+(an argument of <code><a href="../reference/train_models.html">train_models()</a></code>, also passed by
+<code><a href="../reference/compute_lodo.html">compute_lodo()</a></code>), each fold of the inner cross-validation is
+one training cohort: the models are validated on a cohort they have not
+seen, as the held-out cohort will be, so the model selected is the one
+that best predicts a new cohort rather than new samples of the training
+cohorts. See <a href="a1_classification.html#cross-validation-folds">Cross-validation
+folds</a> for the difference between the two options.</p>
 </div>
 <div class="section level2">
 <h2 id="classification">
@@ -131,69 +140,387 @@ cohort needs at least <code>k_folds</code> samples.</p>
 <span>  <span class="va">features_train</span> <span class="op">&lt;-</span> <span class="va">features_all</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">traitData_train</span><span class="op">)</span>, <span class="op">]</span></span>
 <span></span>
 <span>  <span class="co"># Training, with folds stratified by cohort</span></span>
-<span>  <span class="va">res_lodo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_features.training.ML.html">compute_features.training.ML</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">features_train</span>,</span>
-<span>                                           target_var <span class="op">=</span> <span class="va">traitData_train</span><span class="op">$</span><span class="va">Response</span>,</span>
-<span>                                           task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
-<span>                                           trait.positive <span class="op">=</span> <span class="st">"R"</span>,</span>
-<span>                                           metric <span class="op">=</span> <span class="st">"AUROC"</span>,</span>
-<span>                                           k_folds <span class="op">=</span> <span class="fl">3</span>,</span>
-<span>                                           n_rep <span class="op">=</span> <span class="fl">2</span>,</span>
-<span>                                           LODO <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>                                           batch_var <span class="op">=</span> <span class="va">traitData_train</span><span class="op">$</span><span class="va">Cohort</span>,</span>
-<span>                                           ncores <span class="op">=</span> <span class="fl">2</span>,</span>
-<span>                                           return <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span>  <span class="va">res_lodo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">features_train</span>,</span>
+<span>                           target_var <span class="op">=</span> <span class="va">traitData_train</span><span class="op">$</span><span class="va">Response</span>,</span>
+<span>                           task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
+<span>                           positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
+<span>                           metric <span class="op">=</span> <span class="st">"AUROC"</span>,</span>
+<span>                           k_folds <span class="op">=</span> <span class="fl">3</span>,</span>
+<span>                           n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>                           batch_var <span class="op">=</span> <span class="va">traitData_train</span><span class="op">$</span><span class="va">Cohort</span>,</span>
+<span>                           ncores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span></span>
 <span>  <span class="co"># Test on the left-out cohort</span></span>
-<span>  <span class="va">prediction</span><span class="op">[[</span><span class="va">cohort</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">res_lodo</span><span class="op">$</span><span class="va">Model</span>,</span>
+<span>  <span class="va">prediction</span><span class="op">[[</span><span class="va">cohort</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">res_lodo</span>,</span>
 <span>                                             test_data <span class="op">=</span> <span class="va">features_test</span>,</span>
-<span>                                             target_var <span class="op">=</span> <span class="va">traitData_test</span><span class="op">$</span><span class="va">Response</span>,</span>
-<span>                                             task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
-<span>                                             trait.positive <span class="op">=</span> <span class="st">"R"</span>,</span>
-<span>                                             return <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
+<span>                                             target_var <span class="op">=</span> <span class="va">traitData_test</span><span class="op">$</span><span class="va">Response</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="co">#&gt; Registered S3 methods overwritten by 'spls':</span></span>
+<span><span class="co">#&gt;   method         from </span></span>
+<span><span class="co">#&gt;   predict.splsda caret</span></span>
+<span><span class="co">#&gt;   print.splsda   caret</span></span>
+<span><span class="co">#&gt; Warning: `trials` should be &lt;= 1 for this object.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Predictions generated using 1 trials.</span></span>
+<span><span class="co">#&gt; `trials` should be &lt;= 1 for this object.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Predictions generated using 1 trials.</span></span>
+<span><span class="co">#&gt; `trials` should be &lt;= 1 for this object.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Predictions generated using 1 trials.</span></span>
+<span><span class="co">#&gt; `trials` should be &lt;= 1 for this object.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Predictions generated using 1 trials.</span></span>
+<span><span class="co">#&gt; `trials` should be &lt;= 1 for this object.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Predictions generated using 1 trials.</span></span>
+<span><span class="co">#&gt; `trials` should be &lt;= 1 for this object.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Predictions generated using 1 trials.</span></span>
+<span><span class="co">#&gt; Registered S3 methods overwritten by 'spls':</span></span>
+<span><span class="co">#&gt;   method         from </span></span>
+<span><span class="co">#&gt;   predict.splsda caret</span></span>
+<span><span class="co">#&gt;   print.splsda   caret</span></span>
+<span><span class="co">#&gt; Registered S3 methods overwritten by 'spls':</span></span>
+<span><span class="co">#&gt;   method         from </span></span>
+<span><span class="co">#&gt;   predict.splsda caret</span></span>
+<span><span class="co">#&gt;   print.splsda   caret</span></span>
+<span><span class="co">#&gt; 1Number of variables: 15 </span></span>
+<span><span class="co">#&gt; Number of observations: 60 </span></span>
+<span><span class="co">#&gt; Number of classes: 2 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Estimating optimal shrinkage intensity lambda.freq (frequencies): 0.5932 </span></span>
+<span><span class="co">#&gt; Estimating variances (pooled across classes)</span></span>
+<span><span class="co">#&gt; Estimating optimal shrinkage intensity lambda.var (variance vector): 0.6906 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Prediction uses 15 features.</span></span>
+<span><span class="co">#&gt; Best ML model found:  PAM </span></span>
+<span><span class="co">#&gt; Returning model trained</span></span>
+<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
+<span><span class="co">#&gt; Warning: Near-constant predictions on the test set (SD of the predicted</span></span>
+<span><span class="co">#&gt; probabilities = 0.013, below 0.05): the AUROC is unstable and threshold-based</span></span>
+<span><span class="co">#&gt; metrics are not meaningful.</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
+<span><span class="co">#&gt; Warning: `trials` should be &lt;= 3 for this object.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Predictions generated using 3 trials.</span></span>
+<span><span class="co">#&gt; Warning: `trials` should be &lt;= 3 for this object.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Predictions generated using 3 trials.</span></span>
+<span><span class="co">#&gt; `trials` should be &lt;= 3 for this object.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Predictions generated using 3 trials.</span></span>
+<span><span class="co">#&gt; `trials` should be &lt;= 3 for this object.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Predictions generated using 3 trials.</span></span>
+<span><span class="co">#&gt; Warning: `trials` should be &lt;= 1 for this object.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Predictions generated using 1 trials.</span></span>
+<span><span class="co">#&gt; `trials` should be &lt;= 1 for this object.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Predictions generated using 1 trials.</span></span>
+<span><span class="co">#&gt; `trials` should be &lt;= 1 for this object.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Predictions generated using 1 trials.</span></span>
+<span><span class="co">#&gt; `trials` should be &lt;= 1 for this object.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Predictions generated using 1 trials.</span></span>
+<span><span class="co">#&gt; Registered S3 methods overwritten by 'spls':</span></span>
+<span><span class="co">#&gt;   method         from </span></span>
+<span><span class="co">#&gt;   predict.splsda caret</span></span>
+<span><span class="co">#&gt;   print.splsda   caret</span></span>
+<span><span class="co">#&gt; Registered S3 methods overwritten by 'spls':</span></span>
+<span><span class="co">#&gt;   method         from </span></span>
+<span><span class="co">#&gt;   predict.splsda caret</span></span>
+<span><span class="co">#&gt;   print.splsda   caret</span></span>
+<span><span class="co">#&gt; 1Number of variables: 15 </span></span>
+<span><span class="co">#&gt; Number of observations: 60 </span></span>
+<span><span class="co">#&gt; Number of classes: 2 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Estimating optimal shrinkage intensity lambda.freq (frequencies): 1 </span></span>
+<span><span class="co">#&gt; Estimating variances (pooled across classes)</span></span>
+<span><span class="co">#&gt; Estimating optimal shrinkage intensity lambda.var (variance vector): 0.7189 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Computing inverse correlation matrix (pooled across classes)</span></span>
+<span><span class="co">#&gt; Specified shrinkage intensity lambda (correlation matrix): 0.5 </span></span>
+<span><span class="co">#&gt; Prediction uses 15 features.</span></span>
+<span><span class="co">#&gt; Best ML model found:  GLMNET </span></span>
+<span><span class="co">#&gt; Returning model trained</span></span>
+<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
+<span><span class="co">#&gt; Warning: `trials` should be &lt;= 1 for this object.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Predictions generated using 1 trials.</span></span>
+<span><span class="co">#&gt; `trials` should be &lt;= 1 for this object.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Predictions generated using 1 trials.</span></span>
+<span><span class="co">#&gt; `trials` should be &lt;= 1 for this object.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Predictions generated using 1 trials.</span></span>
+<span><span class="co">#&gt; `trials` should be &lt;= 1 for this object.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Predictions generated using 1 trials.</span></span>
+<span><span class="co">#&gt; `trials` should be &lt;= 1 for this object.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Predictions generated using 1 trials.</span></span>
+<span><span class="co">#&gt; `trials` should be &lt;= 1 for this object.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Predictions generated using 1 trials.</span></span>
+<span><span class="co">#&gt; `trials` should be &lt;= 1 for this object.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Predictions generated using 1 trials.</span></span>
+<span><span class="co">#&gt; `trials` should be &lt;= 1 for this object.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Predictions generated using 1 trials.</span></span>
+<span><span class="co">#&gt; Registered S3 methods overwritten by 'spls':</span></span>
+<span><span class="co">#&gt;   method         from </span></span>
+<span><span class="co">#&gt;   predict.splsda caret</span></span>
+<span><span class="co">#&gt;   print.splsda   caret</span></span>
+<span><span class="co">#&gt; Registered S3 methods overwritten by 'spls':</span></span>
+<span><span class="co">#&gt;   method         from </span></span>
+<span><span class="co">#&gt;   predict.splsda caret</span></span>
+<span><span class="co">#&gt;   print.splsda   caret</span></span>
+<span><span class="co">#&gt; 1Number of variables: 15 </span></span>
+<span><span class="co">#&gt; Number of observations: 60 </span></span>
+<span><span class="co">#&gt; Number of classes: 2 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Estimating optimal shrinkage intensity lambda.freq (frequencies): 0.4068 </span></span>
+<span><span class="co">#&gt; Estimating variances (pooled across classes)</span></span>
+<span><span class="co">#&gt; Estimating optimal shrinkage intensity lambda.var (variance vector): 0.9011 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Computing inverse correlation matrix (pooled across classes)</span></span>
+<span><span class="co">#&gt; Specified shrinkage intensity lambda (correlation matrix): 0.1 </span></span>
+<span><span class="co">#&gt; Prediction uses 15 features.</span></span>
+<span><span class="co">#&gt; Best ML model found:  PAM </span></span>
+<span><span class="co">#&gt; Returning model trained</span></span>
+<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
+<span><span class="co">#&gt; Warning: Near-constant predictions on the test set (SD of the predicted</span></span>
+<span><span class="co">#&gt; probabilities = 0.031, below 0.05): the AUROC is unstable and threshold-based</span></span>
+<span><span class="co">#&gt; metrics are not meaningful.</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Prediction finished!.................................................</span></span></code></pre></div>
 <p>AUROC of each left-out cohort:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">prediction</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">$</span><span class="va">AUC</span><span class="op">$</span><span class="va">AUROC</span><span class="op">$</span><span class="va">estimate</span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="../reference/get_curves.html">get_curves()</a></code> draws the ROC and precision-recall curves
-of all cohorts together. Stack the metrics of each cohort, with the
-cohort in a column, and give the AUROC and AUPRC of each cohort as named
-vectors:</p>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">prediction</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">$</span><span class="va">Performance</span><span class="op">$</span><span class="va">Estimate</span><span class="op">[</span><span class="va">x</span><span class="op">$</span><span class="va">Performance</span><span class="op">$</span><span class="va">Metric</span> <span class="op">==</span> <span class="st">"AUROC"</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   Cohort1   Cohort2   Cohort3 </span></span>
+<span><span class="co">#&gt; 0.6289593 0.5980861 0.7589286</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="compute_lodo-the-whole-loop-in-one-call">
+<strong><code>compute_lodo()</code>: the whole loop in one
+call</strong><a class="anchor" aria-label="anchor" href="#compute_lodo-the-whole-loop-in-one-call"></a>
+</h2>
+<p><code><a href="../reference/compute_lodo.html">compute_lodo()</a></code> runs the same loop: for each cohort, it
+trains the models on the other cohorts (with folds stratified by
+cohort), predicts the held-out cohort with every trained model and
+computes the chance level of its AUROC by permuting the labels.
+<code>Performance</code> has one row per held-out cohort and model:
+<code>Selected</code> marks the model selected by the inner
+cross-validation, and <code>Chance_pvalue</code> (chance level of the
+AUROC) accounts for the number of models compared. The features of this
+example are random, so the AUROCs are close to 0.5:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">roc_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">prediction</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">cohort</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">df</span> <span class="op">&lt;-</span> <span class="va">prediction</span><span class="op">[[</span><span class="va">cohort</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">Metrics</span></span>
-<span>  <span class="va">df</span><span class="op">$</span><span class="va">cohort</span> <span class="op">&lt;-</span> <span class="va">cohort</span></span>
-<span>  <span class="va">df</span></span>
-<span><span class="op">}</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">auc_roc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>  estimate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">prediction</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">$</span><span class="va">AUC</span><span class="op">$</span><span class="va">AUROC</span><span class="op">$</span><span class="va">estimate</span><span class="op">)</span>,</span>
-<span>  lower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">prediction</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">$</span><span class="va">AUC</span><span class="op">$</span><span class="va">AUROC</span><span class="op">$</span><span class="va">lower</span><span class="op">)</span>,</span>
-<span>  upper <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">prediction</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">$</span><span class="va">AUC</span><span class="op">$</span><span class="va">AUROC</span><span class="op">$</span><span class="va">upper</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">auc_prc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>  estimate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">prediction</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">$</span><span class="va">AUC</span><span class="op">$</span><span class="va">AUPRC</span><span class="op">$</span><span class="va">estimate</span><span class="op">)</span>,</span>
-<span>  lower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">prediction</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">$</span><span class="va">AUC</span><span class="op">$</span><span class="va">AUPRC</span><span class="op">$</span><span class="va">lower</span><span class="op">)</span>,</span>
-<span>  upper <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">prediction</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">$</span><span class="va">AUC</span><span class="op">$</span><span class="va">AUPRC</span><span class="op">$</span><span class="va">upper</span><span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span>
+<span><span class="va">lodo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_lodo.html">compute_lodo</a></span><span class="op">(</span><span class="va">features_all</span>,</span>
+<span>                     target_var <span class="op">=</span> <span class="va">traitData</span><span class="op">$</span><span class="va">Response</span>,</span>
+<span>                     positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
+<span>                     cohort <span class="op">=</span> <span class="va">traitData</span><span class="op">$</span><span class="va">Cohort</span>,</span>
+<span>                     methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"LASSO"</span>, <span class="st">"CART"</span>, <span class="st">"KNN"</span><span class="op">)</span>,</span>
+<span>                     k_folds <span class="op">=</span> <span class="fl">3</span>,</span>
+<span>                     n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>                     threshold <span class="op">=</span> <span class="st">"youden"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Held-out cohort: Cohort1</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Running ML models with fold 1 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Running ML models with fold 2 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Running ML models with fold 3 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Running LASSO ....................</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Running CART ....................</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Running KNN ....................</span></span>
+<span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
+<span><span class="co">#&gt; Returning model trained</span></span>
+<span><span class="co">#&gt; Building the features of the test samples with what was learned on the training samples...</span></span>
+<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
+<span><span class="co">#&gt; Building the features of the test samples with what was learned on the training samples...</span></span>
+<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
+<span><span class="co">#&gt; Building the features of the test samples with what was learned on the training samples...</span></span>
+<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
+<span><span class="co">#&gt; Held-out cohort: Cohort2</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Running ML models with fold 1 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Running ML models with fold 2 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Running ML models with fold 3 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Running LASSO ....................</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Running CART ....................</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Running KNN ....................</span></span>
+<span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
+<span><span class="co">#&gt; Returning model trained</span></span>
+<span><span class="co">#&gt; Building the features of the test samples with what was learned on the training samples...</span></span>
+<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
+<span><span class="co">#&gt; Building the features of the test samples with what was learned on the training samples...</span></span>
+<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
+<span><span class="co">#&gt; Building the features of the test samples with what was learned on the training samples...</span></span>
+<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
+<span><span class="co">#&gt; Held-out cohort: Cohort3</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Running ML models with fold 1 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Running ML models with fold 2 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Running ML models with fold 3 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Running LASSO ....................</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Running CART ....................</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Running KNN ....................</span></span>
+<span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
+<span><span class="co">#&gt; Returning model trained</span></span>
+<span><span class="co">#&gt; Building the features of the test samples with what was learned on the training samples...</span></span>
+<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
+<span><span class="co">#&gt; Warning: Near-constant predictions on the test set (SD of the predicted</span></span>
+<span><span class="co">#&gt; probabilities = 0.019, below 0.05): the AUROC is unstable and threshold-based</span></span>
+<span><span class="co">#&gt; metrics are not meaningful.</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
+<span><span class="co">#&gt; Building the features of the test samples with what was learned on the training samples...</span></span>
+<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
+<span><span class="co">#&gt; Building the features of the test samples with what was learned on the training samples...</span></span>
+<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
+<span><span class="va">lodo</span><span class="op">$</span><span class="va">Performance</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Cohort"</span>, <span class="st">"Model"</span>, <span class="st">"Selected"</span>, <span class="st">"CV_AUROC"</span>, <span class="st">"Test_AUROC"</span>, <span class="st">"Chance_pvalue"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;    Cohort Model Selected  CV_AUROC Test_AUROC Chance_pvalue</span></span>
+<span><span class="co">#&gt; 1 Cohort1 LASSO     TRUE 0.7509158  0.6561086   0.154845155</span></span>
+<span><span class="co">#&gt; 2 Cohort1   KNN    FALSE 0.6863877  0.4185520   0.961038961</span></span>
+<span><span class="co">#&gt; 3 Cohort1  CART    FALSE 0.6249306  0.4208145   0.960039960</span></span>
+<span><span class="co">#&gt; 4 Cohort2 LASSO     TRUE 0.7399916  0.5980861   0.310689311</span></span>
+<span><span class="co">#&gt; 5 Cohort2   KNN    FALSE 0.6013657  0.5526316   0.496503497</span></span>
+<span><span class="co">#&gt; 6 Cohort2  CART    FALSE 0.5859428  0.5478469   0.517482517</span></span>
+<span><span class="co">#&gt; 7 Cohort3 LASSO     TRUE 0.5347222  0.8080357   0.006993007</span></span>
+<span><span class="co">#&gt; 8 Cohort3   KNN    FALSE 0.5052083  0.6741071   0.123876124</span></span>
+<span><span class="co">#&gt; 9 Cohort3  CART    FALSE 0.4340278  0.6852679   0.109890110</span></span></code></pre></div>
+<p><code>Performance</code> has the same columns as
+<code>compute_prediction_models()$Summary</code> (see the <a href="a1_classification.html">classification article</a>), plus
+<code>Cohort</code>. The full <code><a href="../reference/compute_prediction.html">compute_prediction()</a></code> output
+of each model in each held-out cohort is in
+<code>lodo$Model_predictions[["&lt;cohort&gt;"]][["&lt;model&gt;"]]</code>
+(its own <code>Performance$Chance_pvalue</code> is not adjusted for the
+number of models), the trained models in <code>lodo$Models</code>.</p>
+<p>Arguments of <code><a href="../reference/compute_lodo.html">compute_lodo()</a></code>:</p>
+<ul>
+<li>
+<strong>cohort</strong>: the cohort of each sample, in the order of
+the rows of <code>features</code> (as <code>target_var</code>,
+<code>time_var</code> and <code>event_var</code>; named vectors must
+have the same samples in the same order);</li>
+<li>
+<strong>scaling</strong>: <code>"pooled"</code> (default) centres
+and scales each feature with the mean and SD of the training samples
+(inside each fold, then of all the training cohorts for the held-out
+cohort); <code>"within_cohort"</code> scales each cohort with its own
+mean and SD, so a held-out cohort is scaled with its own values
+(features only, the outcome is not used); <code>"none"</code> keeps the
+features as given;</li>
+<li>
+<strong>feature_selection</strong>, <strong>covariates</strong>,
+<strong>impute</strong>: as in <code><a href="../reference/train_models.html">train_models()</a></code>, learned on
+the training samples of each fold and of each split;</li>
+<li>
+<strong>custom_features</strong>: features built inside the folds,
+as in <code><a href="../reference/train_models.html">train_models()</a></code> (see <a href="a5_custom_folds.html">Custom folds</a>). Its <code>test</code>
+function is required: it builds the features of the held-out cohort from
+what was learned on the training cohorts. <code>cohort_arg</code> names
+an argument of the fold function that receives the cohort of the
+training samples;</li>
+<li>
+<strong>…</strong>: other arguments of <code><a href="../reference/train_models.html">train_models()</a></code>
+(<code>methods</code>, <code>metric</code>, <code>k_folds</code>,
+<code>n_rep</code>, <code>inner_cv</code>, <code>threshold</code>,
+<code>calibrate</code>, <code>stacking</code>, <code>ncores</code>,
+…).</li>
+</ul>
+<p><code><a href="../reference/plot_classification_performance.html">plot_classification_performance()</a></code> draws the ROC and
+precision-recall curves of the selected model of each held-out
+cohort:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/get_curves.html">get_curves</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">roc_data</span>,</span>
-<span>           color <span class="op">=</span> <span class="st">"cohort"</span>,</span>
-<span>           auc_roc <span class="op">=</span> <span class="va">auc_roc</span>,</span>
-<span>           auc_prc <span class="op">=</span> <span class="va">auc_prc</span>,</span>
-<span>           LODO <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>           file.name <span class="op">=</span> <span class="st">"LODO_cohort_example"</span>,</span>
-<span>           width <span class="op">=</span> <span class="fl">9</span>,</span>
-<span>           height <span class="op">=</span> <span class="fl">9</span><span class="op">)</span></span></code></pre></div>
-<p>The plots are saved in <code>Results/</code>:</p>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_classification_performance.html">plot_classification_performance</a></span><span class="op">(</span><span class="va">lodo</span><span class="op">)</span><span class="op">$</span><span class="va">ROC</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="figures/RO_LODO.png" class="r-plt" alt="Figure 1. ROC curves of each left-out cohort." width="80%"><p class="caption">
-Figure 1. ROC curves of each left-out cohort.
+<img src="a4_lodo_files/figure-html/fig1-1.png" class="r-plt" alt="Figure 1. ROC curves of each held-out cohort (model selected by the inner cross-validation)." width="80%"><p class="caption">
+Figure 1. ROC curves of each held-out cohort (model selected by the
+inner cross-validation).
 </p>
 </div>
+<p>With <code>threshold = "youden"</code> (passed to
+<code><a href="../reference/train_models.html">train_models()</a></code>), the decision threshold of each model is
+chosen on the out-of-fold predictions of the training cohorts and
+applied unchanged to the held-out cohort, so its sensitivity and
+specificity show whether the decision rule, not only the ranking,
+transfers to a new cohort. With
+<code>inner_cv = "leave_one_cohort_out"</code>, the out-of-fold
+predictions come from models that did not see their cohort, as the
+held-out cohort. <code>Pooled_metrics</code> gives, for each model, its
+metrics over all the held-out cohorts together (the sums of its true and
+false positives and negatives in the cohorts):</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">lodo</span><span class="op">$</span><span class="va">Performance</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Cohort"</span>, <span class="st">"Model"</span>, <span class="st">"Threshold"</span>, <span class="st">"Test_Sensitivity"</span>, <span class="st">"Test_Specificity"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;    Cohort Model Threshold Test_Sensitivity Test_Specificity</span></span>
+<span><span class="co">#&gt; 1 Cohort1 LASSO 0.5333848        0.7647059        0.3076923</span></span>
+<span><span class="co">#&gt; 2 Cohort1   KNN 0.5000000        0.5882353        0.3846154</span></span>
+<span><span class="co">#&gt; 3 Cohort1  CART 0.5683761        0.5882353        0.2307692</span></span>
+<span><span class="co">#&gt; 4 Cohort2 LASSO 0.5303553        0.5789474        0.3636364</span></span>
+<span><span class="co">#&gt; 5 Cohort2   KNN 0.4090909        0.8947368        0.1818182</span></span>
+<span><span class="co">#&gt; 6 Cohort2  CART 0.6864035        0.7894737        0.3636364</span></span>
+<span><span class="co">#&gt; 7 Cohort3 LASSO 0.5506341        1.0000000        0.0000000</span></span>
+<span><span class="co">#&gt; 8 Cohort3   KNN 0.3303571        1.0000000        0.2142857</span></span>
+<span><span class="co">#&gt; 9 Cohort3  CART 0.2380952        0.8750000        0.3571429</span></span>
+<span><span class="va">lodo</span><span class="op">$</span><span class="va">Pooled_metrics</span></span>
+<span><span class="co">#&gt;    Model Threshold           Metric    Estimate       Lower     Upper</span></span>
+<span><span class="co">#&gt; 1  LASSO        NA      Sensitivity  0.76923077  0.65384615 0.8653846</span></span>
+<span><span class="co">#&gt; 2  LASSO        NA      Specificity  0.21052632  0.07894737 0.3421053</span></span>
+<span><span class="co">#&gt; 3  LASSO        NA              PPV  0.57142857  0.51428571 0.6290599</span></span>
+<span><span class="co">#&gt; 4  LASSO        NA              NPV  0.40000000  0.20000000 0.6000000</span></span>
+<span><span class="co">#&gt; 5  LASSO        NA BalancedAccuracy  0.48987854  0.39878543 0.5809717</span></span>
+<span><span class="co">#&gt; 6  LASSO        NA               F1  0.65573770  0.57627119 0.7213459</span></span>
+<span><span class="co">#&gt; 7  LASSO        NA              MCC -0.02404930 -0.24049304 0.1912460</span></span>
+<span><span class="co">#&gt; 8    KNN        NA      Sensitivity  0.82692308  0.71153846 0.9230769</span></span>
+<span><span class="co">#&gt; 9    KNN        NA      Specificity  0.26315789  0.13157895 0.3947368</span></span>
+<span><span class="co">#&gt; 10   KNN        NA              PPV  0.60563380  0.55404886 0.6619718</span></span>
+<span><span class="co">#&gt; 11   KNN        NA              NPV  0.52631579  0.33333333 0.7333333</span></span>
+<span><span class="co">#&gt; 12   KNN        NA BalancedAccuracy  0.54504049  0.46457490 0.6301240</span></span>
+<span><span class="co">#&gt; 13   KNN        NA               F1  0.69918699  0.63247863 0.7619048</span></span>
+<span><span class="co">#&gt; 14   KNN        NA              MCC  0.10902361 -0.08067856 0.3244024</span></span>
+<span><span class="co">#&gt; 15  CART        NA      Sensitivity  0.75000000  0.63461538 0.8653846</span></span>
+<span><span class="co">#&gt; 16  CART        NA      Specificity  0.31578947  0.18421053 0.4736842</span></span>
+<span><span class="co">#&gt; 17  CART        NA              PPV  0.60000000  0.53968254 0.6615385</span></span>
+<span><span class="co">#&gt; 18  CART        NA              NPV  0.48000000  0.31818182 0.6400000</span></span>
+<span><span class="co">#&gt; 19  CART        NA BalancedAccuracy  0.53289474  0.44534413 0.6225076</span></span>
+<span><span class="co">#&gt; 20  CART        NA               F1  0.66666667  0.58925945 0.7343917</span></span>
+<span><span class="co">#&gt; 21  CART        NA              MCC  0.07254763 -0.11994783 0.2734487</span></span></code></pre></div>
+<p>It also draws the curves of all the models in one held-out cohort
+(<code>cohort</code>), or of one model in every held-out cohort
+(<code>models</code>):</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_classification_performance.html">plot_classification_performance</a></span><span class="op">(</span><span class="va">lodo</span>, cohort <span class="op">=</span> <span class="st">"Cohort1"</span><span class="op">)</span><span class="op">$</span><span class="va">ROC</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="figures/PR_LODO.png" class="r-plt" alt="Figure 2. Precision-recall curves of each left-out cohort." width="80%"><p class="caption">
-Figure 2. Precision-recall curves of each left-out cohort.
+<img src="a4_lodo_files/figure-html/fig3-1.png" class="r-plt" alt="Figure 2. ROC curves of each model in the held-out cohort Cohort1." width="80%"><p class="caption">
+Figure 2. ROC curves of each model in the held-out cohort Cohort1.
+</p>
+</div>
+<p><code><a href="../reference/select_model.html">select_model()</a></code> uses one model for all the held-out
+cohorts.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">lodo_lasso</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/select_model.html">select_model</a></span><span class="op">(</span><span class="va">lodo</span>, <span class="st">"LASSO"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/plot_classification_performance.html">plot_classification_performance</a></span><span class="op">(</span><span class="va">lodo_lasso</span><span class="op">)</span><span class="op">$</span><span class="va">ROC</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="a4_lodo_files/figure-html/fig4-1.png" class="r-plt" alt="Figure 3. ROC curves of the LASSO model in each held-out cohort." width="80%"><p class="caption">
+Figure 3. ROC curves of the LASSO model in each held-out cohort.
 </p>
 </div>
 </div>
@@ -201,66 +528,32 @@ Figure 2. Precision-recall curves of each left-out cohort.
 <h2 id="survival">
 <strong>Survival</strong><a class="anchor" aria-label="anchor" href="#survival"></a>
 </h2>
-<p>The same loop works for survival tasks. The cross-validation folds
-are then stratified by cohort and event. Simulate survival times for the
-same samples:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<p><code><a href="../reference/compute_lodo.html">compute_lodo()</a></code> also works for survival tasks, with
+<code>time_var</code> and <code>event_var</code> instead of
+<code>target_var</code> and <code>positive_class</code>. The
+cross-validation folds are then stratified by cohort and event, and
+<code>Performance</code> gives the C-index of each held-out cohort with
+its confidence interval and chance level, the inner C-index, and the
+hazard ratio and log-rank p-value of the high-risk group (split at the
+median risk of the training cohorts, or at the <code>threshold</code>
+given to <code><a href="../reference/train_models.html">train_models()</a></code>). <code>Pooled_metrics</code>
+gives, for each model, the hazard ratio of all the held-out cohorts
+together, from a Cox model stratified by cohort. Simulate survival times
+for the same samples:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span>
 <span><span class="va">traitData</span><span class="op">$</span><span class="va">time</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/Exponential.html" class="external-link">rexp</a></span><span class="op">(</span><span class="fl">90</span>, rate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">features_all</span><span class="op">$</span><span class="va">Feature1</span> <span class="op">-</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">/</span> <span class="fl">365</span><span class="op">)</span></span>
-<span><span class="va">traitData</span><span class="op">$</span><span class="va">event</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="fl">90</span>, <span class="fl">1</span>, <span class="fl">0.7</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">c_index</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">traitData</span><span class="op">$</span><span class="va">event</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="fl">90</span>, <span class="fl">1</span>, <span class="fl">0.7</span><span class="op">)</span></span>
 <span></span>
-<span><span class="kw">for</span> <span class="op">(</span><span class="va">cohort</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">traitData</span><span class="op">$</span><span class="va">Cohort</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span></span>
-<span>  <span class="va">traitData_test</span> <span class="op">&lt;-</span> <span class="va">traitData</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">Cohort</span> <span class="op">==</span> <span class="va">cohort</span><span class="op">)</span></span>
-<span>  <span class="va">traitData_train</span> <span class="op">&lt;-</span> <span class="va">traitData</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">Cohort</span> <span class="op">!=</span> <span class="va">cohort</span><span class="op">)</span></span>
-<span></span>
-<span>  <span class="va">res_lodo_survival</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_features.training.ML.html">compute_features.training.ML</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">features_all</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">traitData_train</span><span class="op">)</span>, <span class="op">]</span>,</span>
-<span>                                                    task_type <span class="op">=</span> <span class="st">"survival"</span>,</span>
-<span>                                                    time_var <span class="op">=</span> <span class="va">traitData_train</span><span class="op">$</span><span class="va">time</span>,</span>
-<span>                                                    event_var <span class="op">=</span> <span class="va">traitData_train</span><span class="op">$</span><span class="va">event</span>,</span>
-<span>                                                    k_folds <span class="op">=</span> <span class="fl">3</span>,</span>
-<span>                                                    n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>                                                    LODO <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>                                                    batch_var <span class="op">=</span> <span class="va">traitData_train</span><span class="op">$</span><span class="va">Cohort</span>,</span>
-<span>                                                    ncores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
-<span></span>
-<span>  <span class="va">pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">res_lodo_survival</span><span class="op">$</span><span class="va">Model</span>,</span>
-<span>                             test_data <span class="op">=</span> <span class="va">features_all</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">traitData_test</span><span class="op">)</span>, <span class="op">]</span>,</span>
-<span>                             task_type <span class="op">=</span> <span class="st">"survival"</span>,</span>
-<span>                             time_var <span class="op">=</span> <span class="va">traitData_test</span><span class="op">$</span><span class="va">time</span>,</span>
-<span>                             event_var <span class="op">=</span> <span class="va">traitData_test</span><span class="op">$</span><span class="va">event</span><span class="op">)</span></span>
-<span></span>
-<span>  <span class="va">c_index</span><span class="op">[</span><span class="va">cohort</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">pred</span><span class="op">$</span><span class="va">c_index</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="va">c_index</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="one-step-training-and-prediction">
-<strong>One-step training and prediction</strong><a class="anchor" aria-label="anchor" href="#one-step-training-and-prediction"></a>
-</h2>
-<p><code><a href="../reference/compute_features.ML.html">compute_features.ML()</a></code> also accepts
-<code>LODO = TRUE</code>. There, <code>batch_id</code> is the name of
-the cohort column of <code>coldata</code>:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">test_cohort</span> <span class="op">&lt;-</span> <span class="st">"Cohort3"</span></span>
-<span><span class="va">train_samples</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">traitData</span><span class="op">)</span><span class="op">[</span><span class="va">traitData</span><span class="op">$</span><span class="va">Cohort</span> <span class="op">!=</span> <span class="va">test_cohort</span><span class="op">]</span></span>
-<span><span class="va">test_samples</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">traitData</span><span class="op">)</span><span class="op">[</span><span class="va">traitData</span><span class="op">$</span><span class="va">Cohort</span> <span class="op">==</span> <span class="va">test_cohort</span><span class="op">]</span></span>
-<span></span>
-<span><span class="va">res_onestep_lodo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_features.ML.html">compute_features.ML</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">features_all</span><span class="op">[</span><span class="va">train_samples</span>, <span class="op">]</span>,</span>
-<span>                                        features_test <span class="op">=</span> <span class="va">features_all</span><span class="op">[</span><span class="va">test_samples</span>, <span class="op">]</span>,</span>
-<span>                                        coldata <span class="op">=</span> <span class="va">traitData</span>,</span>
-<span>                                        task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
-<span>                                        trait <span class="op">=</span> <span class="st">"Response"</span>,</span>
-<span>                                        trait.positive <span class="op">=</span> <span class="st">"R"</span>,</span>
-<span>                                        k_folds <span class="op">=</span> <span class="fl">3</span>,</span>
-<span>                                        n_rep <span class="op">=</span> <span class="fl">2</span>,</span>
-<span>                                        LODO <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>                                        batch_id <span class="op">=</span> <span class="st">"Cohort"</span>,</span>
-<span>                                        ncores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="va">res_onestep_lodo</span><span class="op">$</span><span class="va">AUC</span><span class="op">$</span><span class="va">AUROC</span></span></code></pre></div>
+<span><span class="va">lodo_survival</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_lodo.html">compute_lodo</a></span><span class="op">(</span><span class="va">features_all</span>,</span>
+<span>                              time_var <span class="op">=</span> <span class="va">traitData</span><span class="op">$</span><span class="va">time</span>,</span>
+<span>                              event_var <span class="op">=</span> <span class="va">traitData</span><span class="op">$</span><span class="va">event</span>,</span>
+<span>                              cohort <span class="op">=</span> <span class="va">traitData</span><span class="op">$</span><span class="va">Cohort</span>,</span>
+<span>                              methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"cox_ph_survival"</span>, <span class="st">"proportional_hazards_glmnet"</span><span class="op">)</span>,</span>
+<span>                              k_folds <span class="op">=</span> <span class="fl">3</span>,</span>
+<span>                              n_rep <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">lodo_survival</span><span class="op">$</span><span class="va">Performance</span></span>
+<span><span class="va">lodo_survival</span><span class="op">$</span><span class="va">Pooled_metrics</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

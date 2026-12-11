@@ -1,18 +1,17 @@
-# Internal: Compute Cross-Validated AUROC and AUPRC for ML Models
+# Internal: Compute Cross-Validated Metrics for ML Models
 
-Internal function to summarize cross-validated AUROC and AUPRC values
-from a list of trained machine learning models. Computes median and MAD
-for each model and optionally generates barplots.
+Internal function to summarize the cross-validated metrics of a list of
+trained machine learning models: mean and SD across resamples (each
+resample weighted equally) of every metric, and optional bar plots.
 
 ## Usage
 
 ``` r
 compute_cv_AUC(
   models,
-  file_name = NULL,
   AUC_type = "AUROC",
   return = TRUE,
-  summary = "median"
+  output_dir = "Results"
 )
 ```
 
@@ -21,50 +20,39 @@ compute_cv_AUC(
 - models:
 
   Named list of trained ML models. Each model must contain a `$resample`
-  data frame with `AUROC` and `AUPRC` columns (and, to save the plots,
-  `$trainingData` with the outcome in `.outcome`).
-
-- file_name:
-
-  Optional character string. Prefix for saving AUROC/AUPRC plots in the
-  `Results/` directory.
+  data frame with the columns of `classification_metrics` (and, to save
+  the plots, `$trainingData` with the outcome in `.outcome`).
 
 - AUC_type:
 
-  Character. Either `"AUROC"` or `"AUPRC"`, used to select the
-  top-performing model.
+  Character. Metric used to select the top-performing model: `"AUROC"`,
+  `"AUPRC"`, `"Brier"` or `"LogLoss"`.
 
 - return:
 
-  Logical. If `TRUE`, saves barplots of AUROC and AUPRC values in the
-  `Results/` directory (`AUROC_CV_methods_<file_name>.pdf` and
-  `AUPRC_CV_methods_<file_name>.pdf`): models sorted from best to worst,
-  selected model highlighted, error bars of one MAD and a dashed line
-  for a random classifier
+  Logical. If `TRUE`, saves barplots of AUROC and AUPRC values in
+  `output_dir` (`AUROC_CV_methods.pdf` and `AUPRC_CV_methods.pdf`):
+  models sorted from best to worst, selected model highlighted, error
+  bars of one SD and a dashed line for a random classifier
   ([`plot_cv_metric()`](https://verapancaldilab.github.io/pipeML/reference/plot_cv_metric.md),
   also used for the survival C-index).
 
-- summary:
+- output_dir:
 
-  Character. `"median"` (default): median and MAD across resamples.
-  `"mean"`: mean and SD across resamples (columns `Mean_*` and `SD_*`),
-  each resample weighted equally.
+  Character. Folder of the plots (created if needed). Default:
+  `"Results"`.
 
 ## Value
 
 A list containing:
 
-- `AUROC`:
-
-  Data frame with the median (`Median_AUROC`) and MAD (`MAD_AUROC`) of
-  AUROC for each model (with `summary = "mean"`: `Mean_AUROC` and
-  `SD_AUROC`), sorted from best to worst.
-
-- `AUPRC`:
-
-  Same for AUPRC.
-
 - `Top_model`:
 
-  Character string: the model with the highest median (or mean) value
-  for the selected metric (`AUC_type`).
+  Character string: the model with the best mean value of `AUC_type`.
+
+- `CV_metrics`:
+
+  Data frame with one row per model: `model`, then the mean and SD
+  across resamples of every metric (`Mean_AUROC`, `SD_AUROC`,
+  `Mean_AUPRC`, ...), sorted by `AUC_type` (Brier and LogLoss: the
+  lower, the better; ties: a base model before the stacked ensemble).

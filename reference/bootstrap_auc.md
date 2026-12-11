@@ -13,7 +13,7 @@ percentiles of the resamples.
 ## Usage
 
 ``` r
-bootstrap_auc(predict, target, method, B = 1000, seed = 123, n_grid = 101)
+bootstrap_auc(predict, target, method, B = 1000, n_grid = 101)
 ```
 
 ## Arguments
@@ -35,12 +35,6 @@ bootstrap_auc(predict, target, method, B = 1000, seed = 123, n_grid = 101)
 - B:
 
   Integer. Number of bootstrap iterations (default = 1000).
-
-- seed:
-
-  Integer. Random seed of the bootstrap resamples (default = 123). It is
-  only used inside the function: the random number state of the session
-  is restored afterwards.
 
 - n_grid:
 

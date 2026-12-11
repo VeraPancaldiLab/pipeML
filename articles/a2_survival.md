@@ -65,7 +65,7 @@ event_test  <- event[-train_idx]
 ## **Train models**
 
 With `task_type = "survival"`,
-[`compute_features.training.ML()`](https://verapancaldilab.github.io/pipeML/reference/compute_features.training.ML.md)
+[`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
 trains and tunes six survival models (Cox proportional hazards,
 elastic-net Cox, parametric accelerated failure time model, conditional
 inference tree, bagged CART and oblique random survival forest) with
@@ -73,35 +73,355 @@ repeated k-fold cross-validation stratified by event. `time_var` and
 `event_var` are the time and event of each training sample. The best
 model is selected by the concordance index (C-index).
 
-As for classification, near-constant and highly correlated features
-(\|r\| \> 0.9) are removed from the training features before the
-cross-validation (`preprocess = TRUE`, the default); none of the
-features of this example is removed.
-
-Survival models are slower to train than classification models: here we
-use 3 folds and 1 repetition to keep the example fast. Use more folds
-and repetitions (e.g. `k_folds = 5`, `n_rep = 5`) for real analyses.
-
 ``` r
 
-res_survival <- compute_features.training.ML(features_train = X_train,
-                                             task_type = "survival",
-                                             time_var = time_train,
-                                             event_var = event_train,
-                                             k_folds = 3,
-                                             n_rep = 1,
-                                             ncores = 2,
-                                             seed = 123,
-                                             file_name = "Example_survival",
-                                             return = TRUE)
+set.seed(123) # folds and random models (forests, bagged trees) are drawn from the random numbers of the session
+res_survival <- train_models(features_train = X_train,
+                             task_type = "survival",
+                             time_var = time_train,
+                             event_var = event_train,
+                             k_folds = 3,
+                             n_rep = 1,
+                             ncores = 2)
+#> Creating stratified v-fold CV (stratified by event rate only)
+#> Running cox_ph_survival 
+#> Running proportional_hazards_glmnet
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Running survreg_flexsurv 
+#> Running decision_tree_partykit 
+#> Running bag_tree_rpart 
+#> Running rand_forest_aorsf
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Best ML model found:  rand_forest_aorsf 
+#> Returning model trained
 ```
 
-All trained models and the name of the selected one:
+`res_survival` prints a short summary (task, selected model, its
+cross-validation C-index), `summary(res_survival)` gives the
+cross-validation C-index of every model, and
+`predict(res_survival, new_features)` returns the risk score of new
+samples:
 
 ``` r
 
-names(res_survival$ML_Models)
-unique(res_survival$Model$Resample_matrix$model)
+res_survival
+#> pipeML model (survival)
+#> Selected model: rand_forest_aorsf - trained on 117 samples and 8 features
+#> Cross-validation C-index (mean over 3 resamples): 0.63 (SD 0.048)
+#> 6 models compared: see summary() and autoplot()
+summary(res_survival)
+#>                         model Mean_CINDEX  SD_CINDEX
+#> 1           rand_forest_aorsf   0.6304887 0.04795519
+#> 2 proportional_hazards_glmnet   0.6102835 0.05812682
+#> 3            survreg_flexsurv   0.5980181 0.06385587
+#> 4             cox_ph_survival   0.5972575 0.05762681
+#> 5              bag_tree_rpart   0.5830992 0.05837702
+#> 6      decision_tree_partykit   0.5000000 0.00000000
+predict(res_survival, X_test[1:5, ])
+#>         2         4         6        15        17 
+#> -420.2087 -254.6012 -262.8843 -383.7001 -314.9167
 ```
 
 The selected model trained on all training samples with the tuned
@@ -110,24 +430,66 @@ hyperparameters:
 
 ``` r
 
-res_survival$Model$Model_object
+res_survival$Model$finalModel
+#> ══ Workflow [trained] ══════════════════════════════════════════════════════════
+#> Preprocessor: Formula
+#> Model: rand_forest()
+#> 
+#> ── Preprocessor ────────────────────────────────────────────────────────────────
+#> survival::Surv(time, event) ~ .
+#> 
+#> ── Model ───────────────────────────────────────────────────────────────────────
+#> ---------- Oblique random survival forest
+#> 
+#>      Linear combinations: Accelerated Cox regression
+#>           N observations: 117
+#>                 N events: 81
+#>                  N trees: 500
+#>       N predictors total: 8
+#>    N predictors per node: 2
+#>  Average leaves per tree: 14.576
+#> Min observations in leaf: 2
+#>       Min events in leaf: 1
+#>           OOB stat value: 0.59
+#>            OOB stat type: Harrell's C-index
+#>      Variable importance: anova
+#> 
+#> -----------------------------------------
 res_survival$Model$bestTune
+#> # A tibble: 1 × 3
+#>   trees min_n  mtry
+#>   <dbl> <dbl> <dbl>
+#> 1   500     2     2
 ```
 
-Cross-validation performance: median C-index of the selected model, and
-its C-index per resample:
+Cross-validation performance: mean and SD of the C-index of every model
+over the resamples (the selected model first, as
+`summary(res_survival)`), and the C-index of the selected model in each
+resample:
 
 ``` r
 
-res_survival$C_index_median
-head(res_survival$Model$Resample_matrix)
+res_survival$CV_metrics
+#>                         model Mean_CINDEX  SD_CINDEX
+#> 1           rand_forest_aorsf   0.6304887 0.04795519
+#> 2 proportional_hazards_glmnet   0.6102835 0.05812682
+#> 3            survreg_flexsurv   0.5980181 0.06385587
+#> 4             cox_ph_survival   0.5972575 0.05762681
+#> 5              bag_tree_rpart   0.5830992 0.05837702
+#> 6      decision_tree_partykit   0.5000000 0.00000000
+res_survival$Model$resample
+#>      CINDEX   Resample
+#> 1 0.6559140 Fold1.Rep1
+#> 2 0.6603774 Fold2.Rep1
+#> 3 0.5751748 Fold3.Rep1
 ```
 
-With `return = TRUE`, the C-index of all models across resamples is
-saved in `Results/` (named with `file_name`).
+`ggplot2::autoplot(res_survival)` plots the C-index of all models across
+resamples (Figure 1); with `output_dir`, the plot is also saved there
+(`CINDEX_CV_methods.pdf`).
 
 ![Figure 1. Cross-validation C-index of the trained
-models.](figures/cindex_survival.png)
+models.](a2_survival_files/figure-html/fig1-1.png)
 
 Figure 1. Cross-validation C-index of the trained models.
 
@@ -135,152 +497,475 @@ Figure 1. Cross-validation C-index of the trained models.
 
 ``` r
 
-pred_survival <- compute_prediction(model = res_survival$Model,
+pred_survival <- compute_prediction(model = res_survival,
                                     test_data = X_test,
-                                    task_type = "survival",
                                     time_var = time_test,
-                                    event_var = event_test,
-                                    file.name = "Example_survival",
-                                    return = TRUE)
+                                    event_var = event_test)
+#> Predicting survival outcomes using provided ML model...
+#> 
+#> Prediction finished!.................................................
 ```
 
-C-index on the test set, with its 95% confidence interval:
-
-``` r
-
-pred_survival$c_index
-c(pred_survival$c_index_lower, pred_survival$c_index_upper)
-```
-
-Predicted risk scores of the test samples:
-
-``` r
-
-head(pred_survival$preds)
-```
-
-Depending on the model, survival models predict a linear predictor, a
-survival time or a survival probability. The modelling library
-(`parsnip`) returns all of them so that higher values mean longer
-survival.
 [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
-reverses them into a risk score so that all models are read the same
-way:
+returns the same elements as for classification: `Performance`,
+`Predictions` and `Threshold_metrics`, plus `Time_metrics` for survival.
 
-- linear predictor (**linear_pred**), e.g. Cox models: `parsnip` returns
-  it with the sign changed (higher = longer survival), so it is reversed
-  back into a risk score;
-- predicted survival time (**time**), e.g. tree-based models, is
-  reversed: a longer survival means a lower risk;
-- survival probability (**survival**) is also reversed: a higher
-  probability of survival means a lower risk.
-
-**Higher prediction values always correspond to higher predicted risk.**
-
-## **Kaplan-Meier curves by risk group**
-
-With `return = TRUE`,
-[`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
-splits the test samples into two groups at the median predicted risk and
-saves their Kaplan-Meier curves in `Results/`
-(`Survival_KM_<file.name>.pdf`), with the C-index and the log-rank test
-p-value. The **High risk** group contains the samples with the highest
-predicted risk scores, so its curve is expected to drop faster than the
-one of the **Low risk** group.
-
-![Figure 2. Kaplan-Meier curves of the test samples by predicted risk
-group (two groups).](figures/KM.png)
-
-Figure 2. Kaplan-Meier curves of the test samples by predicted risk
-group (two groups).
-
-The number of groups is set with `n_groups` (default 2). Groups are
-defined by quantiles of the predicted risk and are named Low/High risk
-(2 groups), Low/Medium/High risk (3 groups) or Group 1 (lowest risk) to
-Group n (highest risk):
+`Performance` gives the C-index (`CINDEX`, the higher, the better) and
+the integrated Brier score (`IBS`, the lower, the better; see below) on
+the test set, with their 95% bootstrap confidence intervals (`Lower`,
+`Upper`) and `Baseline`, the value of a model without information: 0.5
+for the C-index (random ranking), and for the IBS the score of the
+Kaplan-Meier curve of the training samples given to every sample. A
+useful model beats its baseline, and `Chance_pvalue` tests it (below
+0.05: better than the baseline).
 
 ``` r
 
-pred_survival <- compute_prediction(model = res_survival$Model,
-                                    test_data = X_test,
-                                    task_type = "survival",
-                                    time_var = time_test,
-                                    event_var = event_test,
-                                    file.name = "Example_survival_3groups",
-                                    return = TRUE,
-                                    n_groups = 3)
+pred_survival$Performance
+#>   Metric  Estimate     Lower     Upper  Baseline Chance_pvalue
+#> 1 CINDEX 0.6302187 0.5097393 0.7374271 0.5000000    0.00999001
+#> 2    IBS 0.1644841 0.1355780 0.1929926 0.1725375    0.29070929
+```
+
+The C-index summarizes the ranking of the samples over the whole
+follow-up.
+[`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+also evaluates the predicted survival probabilities at given follow-up
+times (`eval_times`; by default the 25th, 50th and 75th percentiles of
+the event times of the training samples):
+
+- **time-dependent AUC** (`AUC` in `Time_metrics`): how well the model
+  separates the samples with an event by that time from those still
+  event-free (0.5: random);
+- **Brier score** (`Brier` in `Time_metrics`): squared difference
+  between the predicted survival probability at that time and the
+  observed status (0 is perfect), which also reflects calibration;
+- **integrated Brier score** (`IBS` in `Performance`): the Brier score
+  averaged from 0 to the last time.
+
+``` r
+
+pred_survival$Time_metrics
+#>   Time       AUC AUC_lower AUC_upper     Brier Brier_lower Brier_upper
+#> 1  135 0.7310518 0.4312560 0.9673518 0.1111858  0.06910085   0.1633158
+#> 2  218 0.7740670 0.6015633 0.9197486 0.1958500  0.15155166   0.2391218
+#> 3  361 0.6020656 0.4274500 0.7694106 0.3266343  0.24235341   0.4167017
+```
+
+[`plot_survival_performance()`](https://verapancaldilab.github.io/pipeML/reference/plot_survival_performance.md)
+draws the plots of survival predictions: the time-dependent AUC with its
+confidence intervals (`$AUC`, Figure 2; the dashed line is a random
+prediction) and the Kaplan-Meier curves of the risk groups (`$KM`, next
+section). It takes the output of
+[`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md),
+[`compute_prediction_models()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction_models.md)
+or
+[`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
+
+``` r
+
+plots <- plot_survival_performance(pred_survival)
+plots$AUC
+```
+
+![Figure 2. Time-dependent AUC of the selected model on the test
+set.](a2_survival_files/figure-html/fig-time-auc-1.png)
+
+Figure 2. Time-dependent AUC of the selected model on the test set.
+
+Times relevant to the study can be given directly, in the unit of
+`time_var` (here days):
+
+``` r
+
+compute_prediction(model = res_survival, test_data = X_test, time_var = time_test, event_var = event_test,
+                   eval_times = c(180, 365))$Time_metrics
+```
+
+`Predictions` has one row per test sample: its risk score (`risk`, see
+below), its risk group (`group`, see [Risk
+groups](#risk-groups-and-kaplan-meier-curves)) and its observed `time`
+and `event`:
+
+``` r
+
+head(pred_survival$Predictions)
+#>         risk     group time event
+#> 2  -420.2087  Low risk  455     1
+#> 4  -254.6012 High risk  210     1
+#> 6  -262.8843 High risk 1022     0
+#> 15 -383.7001  Low risk  567     1
+#> 17 -314.9167 High risk  613     1
+#> 24 -426.5415  Low risk  371     1
+```
+
+### **What the risk score means**
+
+Every survival model in pipeML predicts a **risk score** for each
+sample. **A higher risk score means a higher risk: the event (coded 1 in
+`event_var`, here death) is expected sooner**, so a shorter predicted
+survival. A lower risk score means the event is expected later. This
+holds for every model, for `predict(res, newdata)`,
+`pred$Predictions$risk`, the risk groups, the Kaplan-Meier curves and
+the SHAP values.
+
+The risk score ranks the samples: it is not a probability, and its scale
+depends on the model.
+
+| Model | Risk score |
+|----|----|
+| `cox_ph_survival`, `proportional_hazards_glmnet`, `STACK` | Linear predictor of the Cox model: the log of the relative hazard. A difference of 1 between two samples means that the hazard of the first (its instantaneous rate of events) is e = 2.72 times that of the second |
+| `survreg_flexsurv` | Linear predictor of the parametric (accelerated failure time) model, which increases with the predicted survival time, with its sign reversed |
+| `decision_tree_partykit`, `bag_tree_rpart`, `rand_forest_aorsf` | Predicted survival time with its sign reversed (e.g. -400 for a predicted survival of 400 days) |
+
+The modelling library (`parsnip`) returns all these predictions so that
+higher values mean longer survival;
+[`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+reverses their sign so that all the models are read the same way.
+Because the scales differ, the risk scores of two models cannot be
+compared directly, nor those of models fitted on different samples
+(e.g. in different folds): only the order of the samples given by one
+model counts. The **C-index** measures that order: among the pairs of
+samples whose order of events is known, the share in which the sample
+with the higher risk score has its event first (0.5: random, 1:
+perfect).
+
+## **Risk groups and Kaplan-Meier curves**
+
+[`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+splits the test samples into a **Low risk** and a **High risk** group
+and compares them: the threshold separating them, the number of samples
+in each group, the hazard ratio of the high-risk group with its 95%
+confidence interval, and the log-rank test p-value. By default the cut
+is the median risk of the training samples, chosen by
+[`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+before seeing the test samples; see [Risk threshold](#risk-threshold)
+for the other choices. With `compute_prediction(output_dir = )`, the
+Kaplan-Meier curves of the two groups are saved there
+(`Survival_KM.pdf`), with the C-index and the log-rank p-value. The
+high-risk group contains the samples with the highest predicted risk
+scores, so its curve is expected to drop faster.
+
+``` r
+
+pred_survival$Threshold_metrics
+#>   Threshold N_low N_high       HR  HR_lower HR_upper Logrank_pvalue
+#> 1 -357.9034    23     27 1.407305 0.7402496  2.67546      0.2965467
+```
+
+[`plot_survival_performance()`](https://verapancaldilab.github.io/pipeML/reference/plot_survival_performance.md)
+draws the Kaplan-Meier curves of these two groups (`$KM`, Figure 3),
+with the number of samples at risk below:
+
+``` r
+
+plots$KM
 ```
 
 ![Figure 3. Kaplan-Meier curves of the test samples by predicted risk
-group (three groups).](figures/KM_3groups.png)
+group (two groups).](a2_survival_files/figure-html/fig2-1.png)
 
 Figure 3. Kaplan-Meier curves of the test samples by predicted risk
-group (three groups).
+group (two groups).
 
-The same plot can be drawn from an existing prediction with
-[`plot_survival_performance()`](https://verapancaldilab.github.io/pipeML/reference/plot_survival_performance.md),
-which takes the observed outcome of the test samples and the output of
-[`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md).
-It returns the plot object, so it can be customized:
+With more groups (`n_groups`), the groups are defined by quantiles of
+the predicted risk and named Low/Medium/High risk (3 groups) or Group 1
+(lowest risk) to Group n (highest risk). `$KM` holds the curves (`plot`)
+and the table (`table`) as ggplot objects, so they can be customized:
 
 ``` r
 
-km <- plot_survival_performance(df_test = data.frame(time = time_test, event = event_test),
-                                prediction = pred_survival,
-                                n_groups = 3,
-                                file_name = "Example_survival_3groups")
+km <- plot_survival_performance(pred_survival, n_groups = 3)$KM
 km$plot + ggplot2::labs(x = "Time (days)")
 ```
 
-Some models (e.g. tree-based ones) predict only a few distinct risk
-scores. Samples with the same predicted risk are always kept in the same
-group, so the groups can have different sizes, and fewer groups than
-`n_groups` may be formed (a message says so).
+![Figure 4. Kaplan-Meier curves of the test samples by predicted risk
+group (three groups).](a2_survival_files/figure-html/fig3-1.png)
+
+Figure 4. Kaplan-Meier curves of the test samples by predicted risk
+group (three groups).
+
+## **Compare and choose the models**
+
+As for classification,
+[`compute_leaderboard()`](https://verapancaldilab.github.io/pipeML/reference/compute_leaderboard.md)
+compares the models with the selected one (corrected resampled t-test on
+the per-resample C-index) and gives the chance level of their
+out-of-fold C-index by permutation.
+[`compute_prediction_models()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction_models.md)
+applies every model (or those named in `models`) to the test set, and
+[`select_model()`](https://verapancaldilab.github.io/pipeML/reference/select_model.md)
+makes another model the selected one:
+
+``` r
+
+compute_leaderboard(res_survival)
+#>                         Model Mean_CINDEX  SD_CINDEX Difference_pvalue
+#> 1           rand_forest_aorsf   0.6304887 0.04795519                NA
+#> 2 proportional_hazards_glmnet   0.6102835 0.05812682        0.18248647
+#> 3            survreg_flexsurv   0.5980181 0.06385587        0.40132173
+#> 4             cox_ph_survival   0.5972575 0.05762681        0.47181813
+#> 5              bag_tree_rpart   0.5830992 0.05837702        0.03812770
+#> 6      decision_tree_partykit   0.5000000 0.00000000        0.09652871
+#>   Chance_pvalue
+#> 1   0.001998002
+#> 2   0.000999001
+#> 3   0.009990010
+#> 4   0.030969031
+#> 5   0.013986014
+#> 6   0.999000999
+pred_models <- compute_prediction_models(res_survival, X_test, time_var = time_test, event_var = event_test,
+                                         models = summary(res_survival)$model[1:3])
+pred_models$Summary[, c("Model", "Selected", "CV_CINDEX", "Test_CINDEX", "Chance_pvalue", "Test_HR")]
+#>                         Model Selected CV_CINDEX Test_CINDEX Chance_pvalue
+#> 1           rand_forest_aorsf     TRUE 0.6304887   0.6302187   0.007992008
+#> 2 proportional_hazards_glmnet    FALSE 0.6102835   0.6312127   0.006993007
+#> 3            survreg_flexsurv    FALSE 0.5980181   0.6371769   0.001998002
+#>    Test_HR
+#> 1 1.407305
+#> 2 1.767655
+#> 3 1.649583
+plot_survival_performance(pred_models)$AUC # time-dependent AUC of the three models (one line each)
+```
+
+![](a2_survival_files/figure-html/unnamed-chunk-15-1.png)
+
+``` r
+
+res_second <- select_model(res_survival, summary(res_survival)$model[2])
+res_second
+#> pipeML model (survival)
+#> Selected model: proportional_hazards_glmnet - trained on 117 samples and 8 features
+#> Cross-validation C-index (mean over 3 resamples): 0.61 (SD 0.058)
+#> 6 models compared: see summary() and autoplot()
+```
+
+## **Options of `train_models()`**
+
+The options of classification are available for survival:
+
+- **methods**: the models to train, by name, in any case
+  (`"cox_ph_survival"`, `"proportional_hazards_glmnet"`,
+  `"survreg_flexsurv"`, `"decision_tree_partykit"`, `"bag_tree_rpart"`,
+  `"rand_forest_aorsf"`). The list of models and how to write their
+  names is in
+  [`?train_models`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+  (argument `methods`); an unknown name stops with the list of available
+  models;
+- **tune_grids**: grids replacing the default grid of some models, as a
+  named list of data frames (one column per hyperparameter, named as
+  listed in
+  [`?train_models`](https://verapancaldilab.github.io/pipeML/reference/train_models.md),
+  section Details, e.g. `penalty` and `mixture` for
+  `proportional_hazards_glmnet`);
+- **random_search**: by default (`NULL`) every combination of the
+  default grid is evaluated (5 evenly spaced values per hyperparameter
+  over its usual range). With a number, e.g. `random_search = 5`, 5
+  combinations per model are drawn at random from a finer grid over the
+  same ranges (20 values per hyperparameter): new values, not the first
+  5 combinations of the default grid. They are drawn once, so every fold
+  evaluates the same ones (a model given a grid in `tune_grids` keeps
+  it);
+- **stacking**: with `TRUE`, a stacked ensemble `STACK` is added: an
+  elastic-net Cox model with non-negative weights on the out-of-fold
+  risk scores of the models;
+- **threshold**: the cut between the low-risk and the high-risk group
+  (see [Risk threshold](#risk-threshold));
+- **batch_var**, **inner_cv** (see [Cross-validation
+  folds](https://verapancaldilab.github.io/pipeML/articles/a1_classification.html#cross-validation-folds)
+  in the classification article), **covariates**, **impute**,
+  **scaling**, **feature_selection** and **custom_features**: as for
+  classification (cohort-stratified or leave-one-cohort-out folds,
+  clinical covariates kept unpenalized in the elastic-net Cox model,
+  imputation, scaling, feature selection and features built inside the
+  folds).
+
+``` r
+
+set.seed(123)
+res_cox <- train_models(features_train = X_train,
+                        task_type = "survival",
+                        time_var = time_train,
+                        event_var = event_train,
+                        methods = c("cox_ph_survival", "proportional_hazards_glmnet"),
+                        tune_grids = list(proportional_hazards_glmnet = data.frame(penalty = c(0.01, 0.05, 0.1),
+                                                                                    mixture = 1)),
+                        stacking = TRUE,
+                        threshold = "logrank",
+                        k_folds = 3,
+                        n_rep = 2)
+#> Creating stratified v-fold CV (stratified by event rate only)
+#> Running cox_ph_survival
+#> Loading required package: parsnip
+#> Loading required package: survival
+#> Running proportional_hazards_glmnet
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Warning: Starting in glmnet 5.1, the default Cox tie-handling method will
+#> change from 'breslow' to 'efron' (matching survival::coxph). To silence this
+#> message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To
+#> preview the v5.1 behavior, pass cox.ties = 'efron'.
+#> Best ML model found:  proportional_hazards_glmnet 
+#> Returning model trained
+summary(res_cox)
+#>                         model Mean_CINDEX  SD_CINDEX
+#> 1 proportional_hazards_glmnet   0.6161860 0.04836964
+#> 2                       STACK   0.6132056 0.05282793
+#> 3             cox_ph_survival   0.6099553 0.05788647
+res_cox$ML_Models$STACK$Stack_weights
+#>             cox_ph_survival proportional_hazards_glmnet 
+#>                   0.1117093                   0.2832906
+```
+
+### **Risk threshold**
+
+The cut between the low-risk and the high-risk group is chosen by
+[`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md),
+before seeing new samples, with `threshold` (default `NULL` =
+`"median"`). Risk scores have no common scale between models fitted on
+different samples, so the cut is chosen as a percentile and applied to
+the final model’s risk scores on the training samples: `"median"` (50th
+percentile) or `"logrank"` (the percentile, between the 10th and the
+90th, whose cut of the out-of-fold risk scores gives the largest
+log-rank statistic). A number is used as a risk score of the final
+model. The cut is stored in `$Model$Threshold` and used by
+[`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md).
+
+``` r
+
+res_cox$Model$Threshold
+#> [1] 0.1901103
+compute_prediction(res_cox, X_test, time_var = time_test, event_var = event_test)$Threshold_metrics
+#> Predicting survival outcomes using provided ML model...
+#> 
+#> Prediction finished!.................................................
+#>   Threshold N_low N_high       HR HR_lower HR_upper Logrank_pvalue
+#> 1 0.1901103    33     17 2.058411 1.081814 3.916624     0.02369631
+```
 
 ## **SHAP values**
 
 [`compute_shap_values()`](https://verapancaldilab.github.io/pipeML/reference/compute_shap_values.md)
-works the same way as for classification, with `task_type = "survival"`.
-SHAP values are in risk-score units: positive values push the prediction
-towards a higher risk.
+works the same way as for classification. SHAP values are in risk-score
+units: positive values push the prediction towards a higher risk.
 
 ``` r
 
-shap_survival <- compute_shap_values(model_trained = res_survival$Model,
-                                     task_type = "survival",
-                                     seed = 123)
+set.seed(123) # the background samples and the sampling of SHAP values are random
+shap_survival <- compute_shap_values(model_trained = res_survival)
+#> Computing SHAP values of the final model on 117 training samples and 8 features...
+#> SHAP analysis finished!
 head(shap_survival)
-```
-
-## **Training and prediction in one step**
-
-[`compute_features.ML()`](https://verapancaldilab.github.io/pipeML/reference/compute_features.ML.md)
-trains and predicts in one step. For survival, `time_var` and
-`event_var` are the names of the time and event columns of `coldata`,
-whose row names must be the sample names of the feature tables:
-
-``` r
-
-res_onestep_survival <- compute_features.ML(features_train = X_train,
-                                            features_test = X_test,
-                                            coldata = data,
-                                            task_type = "survival",
-                                            time_var = "time",
-                                            event_var = "status",
-                                            k_folds = 3,
-                                            n_rep = 1,
-                                            ncores = 2,
-                                            file_name = "Example_onestep_survival",
-                                            return = FALSE)
-```
-
-`res_onestep_survival$Model` is the output of
-[`compute_features.training.ML()`](https://verapancaldilab.github.io/pipeML/reference/compute_features.training.ML.md),
-`C_index` the C-index on the test set and `Prediction` the predicted
-risk scores:
-
-``` r
-
-res_onestep_survival$C_index
-head(res_onestep_survival$Prediction)
+#>          inst         age        sex   ph.ecog  ph.karno pat.karno   meal.cal
+#> 7    6.906410   0.5514625 -19.817311 42.231094  8.479815 49.301819   6.169151
+#> 8   -3.752945  12.1419316 -25.242320 60.545295 18.081786 -6.442580   8.389506
+#> 9   27.356972  -4.0249743  20.267501 -2.696904 27.464713 -5.042170   1.356682
+#> 10   8.257150  -4.1409409   8.611215 51.071753 17.112685  9.927697  21.019920
+#> 11   8.895706  -6.4680840  16.896403 -1.178233  7.604271 -8.220514   1.652049
+#> 18 -27.691710 -16.9586686   6.429536 36.732261  6.669526 -1.924548 -12.645057
+#>       wt.loss
+#> 7    4.939714
+#> 8    7.133844
+#> 9   -1.422879
+#> 10 -44.562094
+#> 11 -15.486155
+#> 18 -36.214389
 ```

@@ -1,8 +1,9 @@
 # Train and Evaluate a Survival Model (Internal)
 
 This internal function trains and evaluates a survival model using the
-**tidymodels** framework. It supports Cox, penalized Cox, AFT, random
-forests, bagged trees, and gradient boosting survival models.
+**tidymodels** framework. It supports Cox, penalized Cox, AFT,
+conditional inference tree, bagged trees and oblique random survival
+forest models.
 
 ## Usage
 
@@ -14,7 +15,8 @@ compute_ml_survival(
   event_col,
   model,
   models_hyperparameters,
-  return_model = F
+  return_model = FALSE,
+  covariates = NULL
 )
 ```
 
@@ -49,15 +51,11 @@ compute_ml_survival(
 
   - `"survreg_flexsurv"` - Parametric AFT model
 
-  - `"rand_forest_partykit"` - Random survival forest (ctree engine)
-
   - `"rand_forest_aorsf"` - Oblique random survival forest
 
   - `"decision_tree_partykit"` - Single survival tree
 
   - `"bag_tree_rpart"` - Bagged survival trees
-
-  - `"boost_tree_mboost"` - Gradient boosting for survival data
 
 - models_hyperparameters:
 
@@ -69,6 +67,12 @@ compute_ml_survival(
 
   Logical. If `TRUE`, returns the fitted model along with predictions.
   Default is `FALSE`.
+
+- covariates:
+
+  Optional names of covariate columns, not penalized by the elastic-net
+  Cox model (`penalty.factor = 0`, as LASSO, RIDGE and GLMNET in
+  classification).
 
 ## Value
 

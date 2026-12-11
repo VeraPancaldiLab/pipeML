@@ -9,15 +9,18 @@
 
 ## Citation
 
+Source:
+[`DESCRIPTION`](https://github.com/VeraPancaldiLab/pipeML/blob/main/DESCRIPTION)
+
 Hurtado M, Pancaldi V (2026). *pipeML: A flexible and modular machine
 learning framework designed to support leakage-free model training
 through custom cross-validation fold construction*. R package version
-0.0.1, <https://verapancaldilab.github.io/pipeML>.
+0.0.3, <https://verapancaldilab.github.io/pipeML/>.
 
     @Manual{,
       title = {pipeML: A flexible and modular machine learning framework designed to support leakage-free model training through custom cross-validation fold construction},
       author = {Marcelo Hurtado and Vera Pancaldi},
       year = {2026},
-      note = {R package version 0.0.1},
-      url = {https://verapancaldilab.github.io/pipeML},
+      note = {R package version 0.0.3},
+      url = {https://verapancaldilab.github.io/pipeML/},
     }

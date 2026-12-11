@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pipeML</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,11 +45,13 @@
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
 <ul class="navbar-nav">
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/VeraPancaldiLab/pipeML/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul>
 </div>
 
@@ -65,7 +67,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>pipeML</h1>
             
       
-
+      <small class="dont-index">Source: <a href="https://github.com/VeraPancaldiLab/pipeML/blob/main/vignettes/pipeML.Rmd" class="external-link"><code>vignettes/pipeML.Rmd</code></a></small>
       <div class="d-none name"><code>pipeML.Rmd</code></div>
     </div>
 
@@ -82,45 +84,86 @@ features the model is trained on.</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<p>To avoid GitHub API rate limit issues, set up a Personal Access Token
-(PAT) before installing:</p>
+<p>Install <code>pipeML</code> 0.0.3 from GitHub, with the packages of
+all its models:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># install.packages(c("usethis", "gitcreds"))</span></span>
-<span><span class="fu">usethis</span><span class="fu">::</span><span class="fu">create_github_token</span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu">gitcreds</span><span class="fu">::</span><span class="fu">gitcreds_set</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p>Install <code>pipeML</code> from GitHub:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
-<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pkg_install.html" class="external-link">pkg_install</a></span><span class="op">(</span><span class="st">"VeraPancaldiLab/pipeML"</span><span class="op">)</span></span></code></pre></div>
-<p>Survival models also need the <code>censored</code> package
-(<code>install.packages("censored")</code>). You don’t need to load it:
-<code>pipeML</code> loads it when a survival task runs.</p>
+<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pkg_install.html" class="external-link">pkg_install</a></span><span class="op">(</span><span class="st">"VeraPancaldiLab/pipeML@v0.0.3"</span>, dependencies <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p>The packages of the models (e.g. <code>glmnet</code>,
+<code>ranger</code>, <code>xgboost</code>, <code>censored</code> for
+survival) are suggested, not required: <code>dependencies = TRUE</code>
+installs them. Without them, <code><a href="../reference/train_models.html">train_models()</a></code> skips the
+models whose package is missing, with a warning (a model named in
+<code>methods</code> whose package is missing stops with an error). You
+don’t need to load any of them: <code>pipeML</code> loads them when
+needed.</p>
 </div>
 <div class="section level2">
 <h2 id="core-functions">Core functions<a class="anchor" aria-label="anchor" href="#core-functions"></a>
 </h2>
+<p>Train and test:</p>
 <ul>
 <li>
-<code><a href="../reference/compute_features.training.ML.html">compute_features.training.ML()</a></code>: train and tune models
-on a training set with repeated stratified k-fold cross-validation, and
-select the best one.</li>
+<code><a href="../reference/train_models.html">train_models()</a></code>: train and tune models with repeated
+stratified k-fold (or leave-one-cohort-out) cross-validation, and select
+the best one. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>,
+<code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">ggplot2::autoplot()</a></code> and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> work on its
+result.</li>
 <li>
 <code><a href="../reference/compute_prediction.html">compute_prediction()</a></code>: evaluate the selected model on a
-test set (AUROC and AUPRC with bootstrap confidence intervals, or
-C-index).</li>
+test set, each metric with its bootstrap confidence interval and the
+p-value of its chance level: AUROC, AUPRC, Brier score and log-loss, and
+the metrics at the decision threshold (classification), or C-index,
+integrated Brier score, time-dependent AUC and Brier score, and risk
+groups (survival).</li>
 <li>
-<code><a href="../reference/compute_shap_values.html">compute_shap_values()</a></code>: explain the selected model with
-SHAP values.</li>
-<li>
-<code><a href="../reference/compute_features.ML.html">compute_features.ML()</a></code>: training and prediction in one
-step, when the test set is already prepared.</li>
-<li>
-<code><a href="../reference/get_curves.html">get_curves()</a></code> and
+<code><a href="../reference/plot_classification_performance.html">plot_classification_performance()</a></code> and
 <code><a href="../reference/plot_survival_performance.html">plot_survival_performance()</a></code>: ROC and precision-recall
-curves, and Kaplan-Meier curves by predicted risk group.</li>
+curves (classification); Kaplan-Meier curves by predicted risk group and
+time-dependent AUC (survival).</li>
 </ul>
-<p>Results (plots and the fold files of custom workflows) are written to
-a <code>Results/</code> folder in the working directory.</p>
+<p>Compare and choose the models:</p>
+<ul>
+<li>
+<code><a href="../reference/compute_leaderboard.html">compute_leaderboard()</a></code>: cross-validation performance of
+every model compared with the selected one, and its chance level.</li>
+<li>
+<code><a href="../reference/compute_prediction_models.html">compute_prediction_models()</a></code>: every model on the test
+set.</li>
+<li>
+<code><a href="../reference/select_model.html">select_model()</a></code>: make another trained model the selected
+one.</li>
+</ul>
+<p>Explain the model:</p>
+<ul>
+<li>
+<code><a href="../reference/compute_shap_values.html">compute_shap_values()</a></code> and
+<code><a href="../reference/plot_shap_summary.html">plot_shap_summary()</a></code>: SHAP values of the selected
+model.</li>
+<li>
+<code><a href="../reference/compute_permutation_importance.html">compute_permutation_importance()</a></code> and
+<code><a href="../reference/plot_partial_dependence.html">plot_partial_dependence()</a></code>: importance of each feature, and
+the effect of a feature on the prediction.</li>
+</ul>
+<p>Several cohorts and fold-aware features:</p>
+<ul>
+<li>
+<code><a href="../reference/compute_lodo.html">compute_lodo()</a></code>: leave-one-dataset-out validation across
+cohorts in one call.</li>
+<li>
+<code><a href="../reference/with_fold_processing.html">with_fold_processing()</a></code> and
+<code><a href="../reference/prepare_test_features.html">prepare_test_features()</a></code>: imputation, feature selection and
+scaling learned inside each fold, and applied to new samples.</li>
+</ul>
+<p>Classification and survival share the same options: choice of models
+and grids, random search, stacked ensemble, decision threshold, clinical
+covariates, imputation, scaling and feature selection inside the folds,
+leaderboard, prediction with every model and permutation chance level
+(calibration of the probabilities is for classification only).</p>
+<p>Nothing is written to the working directory unless asked: the plots
+are saved only in the folder given in <code>output_dir</code>. The fold
+files of custom workflows are written to a temporary folder and removed
+once read.</p>
 </div>
 <div class="section level2">
 <h2 id="which-workflow-should-i-use">Which workflow should I use?<a class="anchor" aria-label="anchor" href="#which-workflow-should-i-use"></a>
@@ -170,15 +213,15 @@ section of the navigation bar:</p>
 <ul>
 <li>
 <strong>Classification</strong> — train, tune and select
-classification models, predict on a test set, and train and predict in
-one step</li>
+classification models, predict on a test set, compare the models, and
+the options of <code><a href="../reference/train_models.html">train_models()</a></code>
+</li>
 <li>
 <strong>Survival analysis</strong> — the same workflow for
-time-to-event outcomes, with Kaplan-Meier curves by predicted risk
-group</li>
+time-to-event outcomes, with risk groups and Kaplan-Meier curves</li>
 <li>
-<strong>Interpreting models with SHAP values</strong> — explain the
-selected model globally and for single samples</li>
+<strong>Interpreting models</strong> — SHAP values, permutation
+importance and partial dependence</li>
 <li>
 <strong>Multi-cohort validation (LODO)</strong> —
 leave-one-dataset-out validation across cohorts</li>

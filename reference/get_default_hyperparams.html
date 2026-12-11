@@ -17,7 +17,7 @@ can still be split, and mtry at the number of features; values made equal by the
 
     <a class="navbar-brand me-2" href="../index.html">pipeML</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,8 +35,10 @@ can still be split, and mtry at the number of features; values made equal by the
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/VeraPancaldiLab/pipeML/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul></div>
 
 
@@ -45,7 +47,7 @@ can still be split, and mtry at the number of features; values made equal by the
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Get default hyperparameter grids for supported survival models</h1>
-
+      <small class="dont-index">Source: <a href="https://github.com/VeraPancaldiLab/pipeML/blob/main/R/survival_cv.R" class="external-link"><code>R/survival_cv.R</code></a></small>
       <div class="d-none name"><code>get_default_hyperparams.Rd</code></div>
     </div>
 
@@ -60,7 +62,13 @@ can still be split, and <code>mtry</code> at the number of features; values made
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">get_default_hyperparams</span><span class="op">(</span><span class="va">model_name</span>, train_x <span class="op">=</span> <span class="cn">NULL</span>, levels <span class="op">=</span> <span class="fl">5</span>, v <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">get_default_hyperparams</span><span class="op">(</span></span>
+<span>  <span class="va">model_name</span>,</span>
+<span>  train_x <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  levels <span class="op">=</span> <span class="fl">5</span>,</span>
+<span>  v <span class="op">=</span> <span class="fl">5</span>,</span>
+<span>  n_samples <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -74,17 +82,15 @@ Supported options include:</p><ul><li><p><code>"cox_ph_survival"</code> - Classi
 <li><p><code>"survreg_flexsurv"</code> - Parametric accelerated failure time (AFT)</p></li>
 <li><p><code>"decision_tree_partykit"</code> - Single survival tree</p></li>
 <li><p><code>"bag_tree_rpart"</code> - Bagged CART survival trees</p></li>
-<li><p><code>"rand_forest_partykit"</code> - Random survival forest (ctree-based)</p></li>
 <li><p><code>"rand_forest_aorsf"</code> - Oblique random survival forest</p></li>
-<li><p><code>"boost_tree_mboost"</code> - Gradient boosting for survival</p></li>
 </ul></dd>
 
 
 <dt id="arg-train-x">train_x<a class="anchor" aria-label="anchor" href="#arg-train-x"></a></dt>
 <dd><p>Optional data frame or matrix of training predictors (features only).
 Its number of columns gives the range of <code>mtry</code> (number of features sampled at each split of the
-forests): without <code>train_x</code>, the forest grids have no <code>mtry</code> and the engine's default is used.
-Its number of rows, with <code>v</code>, caps <code>min_n</code> of the tree and the forests; without it, <code>min_n</code> is
+forest): without <code>train_x</code>, the forest grid have no <code>mtry</code> and the engine's default is used.
+Its number of rows, with <code>v</code>, caps <code>min_n</code> of the tree and the forest; without it, <code>min_n</code> is
 not capped.</p></dd>
 
 
@@ -97,6 +103,11 @@ Defaults to <code>5</code>. Must be at least 2.</p></dd>
 <dd><p>Integer. Number of folds for K-fold cross-validation (default = 5), used to cap <code>min_n</code>
 to the size of the training part of a fold.</p></dd>
 
+
+<dt id="arg-n-samples">n_samples<a class="anchor" aria-label="anchor" href="#arg-n-samples"></a></dt>
+<dd><p>Optional number of training samples used to cap <code>min_n</code>, instead of the number of rows of
+<code>train_x</code> (with custom features, <code>train_x</code> is the training part of a fold).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -104,15 +115,13 @@ to the size of the training part of a fold.</p></dd>
 combinations), or <code>NULL</code> for models without tunable hyperparameters:</p><ul><li><p><code>"proportional_hazards_glmnet"</code>: <code>penalty</code>, <code>mixture</code>.</p></li>
 <li><p><code>"decision_tree_partykit"</code>: <code>tree_depth</code>, <code>min_n</code>.</p></li>
 <li><p><code>"bag_tree_rpart"</code>: <code>trees</code>, the number of bagged trees (25 to 100). It is passed to the
-engine as <code>nbagg</code> (<code><a href="https://rdrr.io/pkg/ipred/man/bagging.html" class="external-link">ipred::bagging()</a></code>) by <code><a href="compute_ml_survival.html">compute_ml_survival()</a></code> and
-<code><a href="wrapper_train_best_hyperparams_survival.html">wrapper_train_best_hyperparams_survival()</a></code>.</p></li>
-<li><p><code>"rand_forest_aorsf"</code>, <code>"rand_forest_partykit"</code>: <code>trees</code>, <code>min_n</code>, <code>mtry</code>.</p></li>
-<li><p><code>"boost_tree_mboost"</code>: <code>trees</code>, <code>min_n</code>, <code>tree_depth</code>.</p></li>
+engine as <code>nbagg</code> (<code><a href="https://rdrr.io/pkg/ipred/man/bagging.html" class="external-link">ipred::bagging()</a></code>) by <code><a href="compute_ml_survival.html">compute_ml_survival()</a></code>.</p></li>
+<li><p><code>"rand_forest_aorsf"</code>: <code>trees</code>, <code>min_n</code>, <code>mtry</code>.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The function supports models such as Cox proportional hazards (regular and penalized),
-parametric survival regression, decision trees, bagging, random forests, and gradient boosting.
+parametric survival regression, decision trees, bagging and oblique random forests.
 For models without tunable parameters (Cox proportional hazards and the AFT model),
 the function returns <code>NULL</code>.</p>
 <p>The helper function <code>vs()</code> internally calls <code><a href="https://dials.tidymodels.org/reference/value_validate.html" class="external-link">dials::value_seq()</a></code>

@@ -13,3 +13,7 @@ model with `trainControl(method = "none")` fails with
 ``` r
 ensure_caret()
 ```
+
+## Value
+
+`TRUE`, invisibly (called for its side effect: attaches caret).

@@ -17,7 +17,7 @@ per-resample metrics for detailed inspection."><meta property="og:image" content
 
     <a class="navbar-brand me-2" href="../index.html">pipeML</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,8 +35,10 @@ per-resample metrics for detailed inspection."><meta property="og:image" content
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/VeraPancaldiLab/pipeML/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul></div>
 
 
@@ -45,7 +47,7 @@ per-resample metrics for detailed inspection."><meta property="og:image" content
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Aggregate Cross-Validation Results for Classification or Survival Tasks</h1>
-
+      <small class="dont-index">Source: <a href="https://github.com/VeraPancaldiLab/pipeML/blob/main/R/cv_summary.R" class="external-link"><code>R/cv_summary.R</code></a></small>
       <div class="d-none name"><code>aggregate_results.Rd</code></div>
     </div>
 
@@ -94,7 +96,7 @@ Each element (<code>NULL</code> for a survival model without any configuration l
 
 <dt><code>Results_folds</code></dt>
 <dd><p>One row per configuration: classification <code>Accuracy</code>, <code>Kappa</code>, <code>AccuracySD</code>,
-<code>KappaSD</code> (median and MAD across resamples); survival <code>c_index_median</code> and <code>c_index_mad</code>.</p></dd>
+<code>KappaSD</code> (mean and SD across resamples); survival <code>c_index_mean</code> and <code>c_index_sd</code>.</p></dd>
 
 <dt><code>bestTune</code></dt>
 <dd><p>The selected configuration: model hyperparameters plus, with tunable arguments, the feature
@@ -112,16 +114,17 @@ resample; survival, its rows of <code>Prediction_folds</code> (one per test samp
 tunable arguments (<code>has_params</code>). The model hyperparameters are always there; the feature parameters
 (tunable arguments) are then handled as extra hyperparameter columns.</p>
 <p>For <strong>classification</strong> tasks:</p><ul><li><p>Binds the predictions of all folds and computes Accuracy and Kappa per resample and configuration.</p></li>
-<li><p>Computes their median and MAD (scaled, robust SD) across resamples.</p></li>
-<li><p>Selects the configuration with the highest median Accuracy. This <code>bestTune</code> is only provisional:
+<li><p>Computes their mean and SD across resamples.</p></li>
+<li><p>Selects the configuration with the highest mean Accuracy. This <code>bestTune</code> is only provisional:
 <code><a href="compute_k_fold_CV.html">compute_k_fold_CV()</a></code> selects it again by AUROC or AUPRC with <code><a href="calculate_cv_metrics.html">calculate_cv_metrics()</a></code>.</p></li>
 </ul><p>For <strong>survival</strong> tasks:</p><ul><li><p>Binds the C-index rows of all folds and configurations.</p></li>
 <li><p>Reports the fits that failed, and the resamples where the C-index could not be computed (<code>NA</code>, e.g. a
 held-out fold without events), and excludes every configuration with a failed fit or an <code>NA</code> C-index in
 at least one resample, so all configurations are compared over the same resamples. A model without any
 configuration left is <code>NULL</code>.</p></li>
-<li><p>Computes the median and MAD (scaled, robust SD, as for classification) of the C-index per configuration.</p></li>
-<li><p>Selects the configuration with the highest median C-index.</p></li>
+<li><p>Computes the mean and SD of the per-resample C-index of each configuration (each resample weighted
+equally, as for classification).</p></li>
+<li><p>Selects the configuration with the highest mean C-index.</p></li>
 </ul><p>The function is compatible with results produced by
 <code><a href="compute_k_fold_CV_survival.html">compute_k_fold_CV_survival()</a></code> and analogous classification CV pipelines.</p>
     </div>

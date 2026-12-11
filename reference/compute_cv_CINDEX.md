@@ -1,14 +1,14 @@
 # Summarize and Visualize C-index from Survival Model Cross-Validation (Internal)
 
 Aggregates and visualizes C-index (concordance index) results from
-cross-validation of multiple survival models. Computes median and MAD
-(median absolute deviation) per model, identifies the top-performing
+cross-validation of multiple survival models. Computes the mean and SD
+of the per-resample C-index of each model, identifies the top-performing
 model, and optionally generates a bar plot summarizing performance.
 
 ## Usage
 
 ``` r
-compute_cv_CINDEX(models, file_name = NULL, plot_results = TRUE)
+compute_cv_CINDEX(models, plot_results = TRUE, output_dir = "Results")
 ```
 
 ## Arguments
@@ -31,20 +31,19 @@ compute_cv_CINDEX(models, file_name = NULL, plot_results = TRUE)
 
   Excluded models are `NULL` and are ignored.
 
-- file_name:
-
-  Optional character string to name the output PDF saved under
-  `"Results/CINDEX_CV_methods_<file_name>.pdf"`. If `NULL`, the file is
-  `"Results/CINDEX_CV_methods_.pdf"`.
-
 - plot_results:
 
-  Logical (default = TRUE). If `TRUE`, saves a bar plot of the median
-  C-index +/- MAD of each model, with the same layout as the
+  Logical (default = TRUE). If `TRUE`, saves a bar plot of the mean
+  C-index +/- SD of each model, with the same layout as the
   classification AUROC/AUPRC plots
   ([`plot_cv_metric()`](https://verapancaldilab.github.io/pipeML/reference/plot_cv_metric.md)):
   models sorted from best to worst, selected model in blue, values above
   the bars and a dashed line at 0.5 (random prediction).
+
+- output_dir:
+
+  Character. Folder of the plot (created if needed). Default:
+  `"Results"`.
 
 ## Value
 
@@ -52,8 +51,8 @@ A list with:
 
 - `CINDEX_summary`:
 
-  Tibble with one row per model (`model`, `Median_CINDEX`,
-  `MAD_CINDEX`), sorted from best to worst.
+  Tibble with one row per model (`model`, `Mean_CINDEX`, `SD_CINDEX`),
+  sorted from best to worst.
 
 - `All_folds`:
 
@@ -62,22 +61,17 @@ A list with:
 
 - `Top_model`:
 
-  Character string of the model with highest median C-index.
+  Character string of the model with the highest mean C-index.
 
 ## Details
 
-- The median and MAD are computed over the rows of `Resample_matrix`,
-  i.e. each resample counts in proportion to its number of test samples
-  (the same as per resample when the folds have the same size).
-
-- The MAD is scaled ([`stats::mad()`](https://rdrr.io/r/stats/mad.html)
-  default, comparable to a standard deviation), as for the
-  classification AUROC and AUPRC.
+- The mean and SD are computed over one C-index per resample, so every
+  resample weighs the same, as for the classification metrics.
 
 - Models without cross-validation results (excluded because they could
   not be fitted) are ignored.
 
-- The optional plot displays model performance with error bars +/- MAD
+- The optional plot displays model performance with error bars +/- SD
   (see `plot_results`).
 
 ## See also

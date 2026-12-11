@@ -11,7 +11,7 @@ It also handles hyperparameter tuning by selecting the optimal parameter set bas
 
     <a class="navbar-brand me-2" href="../index.html">pipeML</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,8 +29,10 @@ It also handles hyperparameter tuning by selecting the optimal parameter set bas
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/VeraPancaldiLab/pipeML/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul></div>
 
 
@@ -39,7 +41,7 @@ It also handles hyperparameter tuning by selecting the optimal parameter set bas
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Calculate Cross-Validated Metrics for Machine Learning Models</h1>
-
+      <small class="dont-index">Source: <a href="https://github.com/VeraPancaldiLab/pipeML/blob/main/R/classification_cv.R" class="external-link"><code>R/classification_cv.R</code></a></small>
       <div class="d-none name"><code>calculate_cv_metrics.Rd</code></div>
     </div>
 
@@ -51,12 +53,7 @@ It also handles hyperparameter tuning by selecting the optimal parameter set bas
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">calculate_cv_metrics</span><span class="op">(</span></span>
-<span>  <span class="va">ml_model</span>,</span>
-<span>  <span class="va">metric</span>,</span>
-<span>  hyperparameters <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  summary <span class="op">=</span> <span class="st">"median"</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">calculate_cv_metrics</span><span class="op">(</span><span class="va">ml_model</span>, <span class="va">metric</span>, <span class="va">hyperparameters</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -69,19 +66,13 @@ It also handles hyperparameter tuning by selecting the optimal parameter set bas
 
 
 <dt id="arg-metric">metric<a class="anchor" aria-label="anchor" href="#arg-metric"></a></dt>
-<dd><p>Character string specifying the metric to optimize when selecting hyperparameters. Either <code>"AUROC"</code> or <code>"AUPRC"</code>.</p></dd>
+<dd><p>Character string specifying the metric to optimize when selecting hyperparameters: <code>"AUROC"</code>, <code>"AUPRC"</code>,
+<code>"Brier"</code> or <code>"LogLoss"</code> (Brier and LogLoss are minimized).</p></dd>
 
 
 <dt id="arg-hyperparameters">hyperparameters<a class="anchor" aria-label="anchor" href="#arg-hyperparameters"></a></dt>
 <dd><p>Character vector of hyperparameter column names of <code>Prediction_folds</code> to evaluate. For a model
-without hyperparameters (treebag), <code>"parameter"</code> is used: the column that holds <code>"none"</code>. With <code>NULL</code>, no
-hyperparameter tuning is performed and all resamples get the same aggregated value.</p></dd>
-
-
-<dt id="arg-summary">summary<a class="anchor" aria-label="anchor" href="#arg-summary"></a></dt>
-<dd><p>Character. How each hyperparameter combination is summarized across resamples to select it:
-<code>"median"</code> (default; median over the out-of-fold predictions of all resamples) or <code>"mean"</code> (one value
-per resample, then their mean: each resample weighted equally, whatever its size).</p></dd>
+without hyperparameters (treebag), <code>"parameter"</code> is used: the column that holds <code>"none"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -91,13 +82,15 @@ per resample, then their mean: each resample weighted equally, whatever its size
 sorted by resample, hyperparameters and decreasing predicted probability.</p></dd>
 
 <dt><code>Resample_matrix</code></dt>
-<dd><p>Data frame of per-resample performance metrics (AUROC, AUPRC, Accuracy) for the tuned model.</p></dd>
+<dd><p>Data frame of per-resample performance metrics (AUROC, AUPRC, Accuracy, and those of
+Brier and LogLoss) for the tuned model.</p></dd>
 
 <dt><code>Results_folds</code></dt>
-<dd><p>Median AUROC, AUPRC and Accuracy of each hyperparameter combination.</p></dd>
+<dd><p>Mean across resamples (one value per resample, each weighted equally) of the AUROC,
+AUPRC, Accuracy, Brier score and log-loss of each hyperparameter combination.</p></dd>
 
 <dt><code>bestTune</code></dt>
-<dd><p>Optimal hyperparameter configuration based on the selected metric. Set to <code>"none"</code> if no hyperparameters are provided.</p></dd>
+<dd><p>Optimal hyperparameter configuration based on the selected metric (<code>parameter = "none"</code> for a model without hyperparameters).</p></dd>
 
 
 </dl></div>
@@ -105,11 +98,8 @@ sorted by resample, hyperparameters and decreasing predicted probability.</p></d
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The function performs the following steps:</p><ol><li><p>Calculates AUROC and AUPRC for each resample in <code>Prediction_folds</code> using <code><a href="calculate_auc_roc_resample.html">calculate_auc_roc_resample()</a></code> and <code><a href="calculate_auc_prc_resample.html">calculate_auc_prc_resample()</a></code>.</p></li>
 <li><p>Computes threshold-based metrics (Accuracy, Sensitivity, Specificity, Precision, F1-score, MCC) for each resample using <code><a href="get_sensitivity_specificity.html">get_sensitivity_specificity()</a></code>.</p></li>
-<li><p>If hyperparameters are provided:</p><ul><li><p>Aggregates metrics across all resamples per hyperparameter combination.</p></li>
-<li><p>Selects the best hyperparameters based on the <code>metric</code> argument.</p></li>
-<li><p>Filters predictions and recomputes metrics for the tuned configuration.</p></li>
-</ul></li>
-<li><p>If no hyperparameters are provided, aggregates metrics across all resamples.</p></li>
+<li><p>Aggregates the metrics across resamples per hyperparameter combination, selects the best combination by
+<code>metric</code>, and keeps the metrics of each resample for that combination.</p></li>
 <li><p>Updates <code>Resample_matrix</code> and returns all relevant components.</p></li>
 </ol><p>This workflow ensures robust cross-validation evaluation and hyperparameter tuning in a reproducible way.</p>
     </div>

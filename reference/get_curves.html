@@ -11,7 +11,7 @@ for both curves in the plot legends."><meta property="og:image" content="https:/
 
     <a class="navbar-brand me-2" href="../index.html">pipeML</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,8 +29,10 @@ for both curves in the plot legends."><meta property="og:image" content="https:/
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/VeraPancaldiLab/pipeML/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul></div>
 
 
@@ -39,7 +41,7 @@ for both curves in the plot legends."><meta property="og:image" content="https:/
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Get performance curves</h1>
-
+      <small class="dont-index">Source: <a href="https://github.com/VeraPancaldiLab/pipeML/blob/main/R/prediction.R" class="external-link"><code>R/prediction.R</code></a></small>
       <div class="d-none name"><code>get_curves.Rd</code></div>
     </div>
 
@@ -61,11 +63,9 @@ for both curves in the plot legends.</p>
 <span>  <span class="va">auc_roc</span>,</span>
 <span>  <span class="va">auc_prc</span>,</span>
 <span>  LODO <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  file.name <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  width <span class="op">=</span> <span class="fl">6</span>,</span>
-<span>  height <span class="op">=</span> <span class="fl">6</span>,</span>
 <span>  roc_band <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  prc_band <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  prc_band <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  output_dir <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -75,7 +75,7 @@ for both curves in the plot legends.</p>
 
 <dl><dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>A data frame containing the prediction metrics at each threshold, as returned in
-<code>compute_prediction()$Metrics</code> (sorted by decreasing predicted probability within each curve).</p></dd>
+the attribute <code>"metrics"</code> of <code><a href="compute_prediction.html">compute_prediction()</a></code> (sorted by decreasing predicted probability within each curve).</p></dd>
 
 
 <dt id="arg-spec">spec<a class="anchor" aria-label="anchor" href="#arg-spec"></a></dt>
@@ -104,13 +104,13 @@ with <code>LODO = TRUE</code>.</p></dd>
 <dt id="arg-auc-roc">auc_roc<a class="anchor" aria-label="anchor" href="#arg-auc-roc"></a></dt>
 <dd><p>A list with elements <code>estimate</code>, <code>lower</code> and <code>upper</code>
 giving the AUROC and its confidence interval, as returned in
-<code>compute_prediction()$AUC$AUROC</code>. When <code>LODO = TRUE</code>, each element is a
+<code>compute_prediction()$Performance</code>. When <code>LODO = TRUE</code>, each element is a
 vector with one value per cohort, named to match the values of the <code>color</code> column.</p></dd>
 
 
 <dt id="arg-auc-prc">auc_prc<a class="anchor" aria-label="anchor" href="#arg-auc-prc"></a></dt>
 <dd><p>Same structure as <code>auc_roc</code>, for the AUPRC
-(<code>compute_prediction()$AUC$AUPRC</code>).</p></dd>
+(<code>compute_prediction()$Performance</code>).</p></dd>
 
 
 <dt id="arg-lodo">LODO<a class="anchor" aria-label="anchor" href="#arg-lodo"></a></dt>
@@ -119,35 +119,27 @@ multiple cohorts and assigns AUROC/AUPRC per cohort (default = FALSE). <code>auc
 must then hold named vectors, with the names of the cohorts.</p></dd>
 
 
-<dt id="arg-file-name">file.name<a class="anchor" aria-label="anchor" href="#arg-file-name"></a></dt>
-<dd><p>Optional character string added to the names of the saved plots.</p></dd>
-
-
-<dt id="arg-width">width<a class="anchor" aria-label="anchor" href="#arg-width"></a></dt>
-<dd><p>A numeric value for the width of plot</p></dd>
-
-
-<dt id="arg-height">height<a class="anchor" aria-label="anchor" href="#arg-height"></a></dt>
-<dd><p>A numeric value for the height of plot</p></dd>
-
-
 <dt id="arg-roc-band">roc_band<a class="anchor" aria-label="anchor" href="#arg-roc-band"></a></dt>
 <dd><p>Optional data frame with columns <code>fpr</code>, <code>lower</code>, <code>upper</code>
-(as in <code>compute_prediction()$Curve_bands$ROC</code>). If supplied and <code>LODO = FALSE</code>,
+(as in <code>attr(compute_prediction(), "curve_bands")$ROC</code>). If supplied and <code>LODO = FALSE</code>,
 it is drawn as a shaded pointwise confidence band around the ROC curve.</p></dd>
 
 
 <dt id="arg-prc-band">prc_band<a class="anchor" aria-label="anchor" href="#arg-prc-band"></a></dt>
 <dd><p>Optional data frame with columns <code>recall</code>, <code>lower</code>, <code>upper</code>
-(as in <code>compute_prediction()$Curve_bands$PRC</code>), drawn around the precision-recall
+(as in <code>attr(compute_prediction(), "curve_bands")$PRC</code>), drawn around the precision-recall
 curve in the same way.</p></dd>
+
+
+<dt id="arg-output-dir">output_dir<a class="anchor" aria-label="anchor" href="#arg-output-dir"></a></dt>
+<dd><p>Optional folder where the two plots are saved as <code>ROC_curve.pdf</code> and <code>PRC_curve.pdf</code>
+(created if needed). <code>NULL</code> (default): nothing is saved.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>No return value. Saves two PDF plots in the "Results/" directory: <code>ROC_curve_&lt;file.name&gt;.pdf</code>
-for the ROC curve and <code>PRC_curve_&lt;file.name&gt;.pdf</code> for the Precision-Recall curve
-(<code>ROC_curve.pdf</code> and <code>PRC_curve.pdf</code> if <code>file.name</code> is <code>NULL</code>).</p>
+    <p>Invisibly, a list with the two ggplot objects, <code>ROC</code> and <code>PRC</code>. Draw the curves of the output
+of <code><a href="compute_prediction.html">compute_prediction()</a></code> or <code><a href="compute_prediction_models.html">compute_prediction_models()</a></code> with <code><a href="plot_classification_performance.html">plot_classification_performance()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -155,20 +147,6 @@ for the ROC curve and <code>PRC_curve_&lt;file.name&gt;.pdf</code> for the Preci
 its first point, which are the starting points used to calculate AUROC and AUPRC.</p>
     </div>
 
-    <div class="section level2">
-    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
-<span class="r-in"><span><span class="co"># pred: output of compute_prediction() (classification)</span></span></span>
-<span class="r-in"><span><span class="fu">get_curves</span><span class="op">(</span>data <span class="op">=</span> <span class="va">pred</span><span class="op">$</span><span class="va">Metrics</span>,</span></span>
-<span class="r-in"><span>           color <span class="op">=</span> <span class="st">"model"</span>,</span></span>
-<span class="r-in"><span>           auc_roc <span class="op">=</span> <span class="va">pred</span><span class="op">$</span><span class="va">AUC</span><span class="op">$</span><span class="va">AUROC</span>,</span></span>
-<span class="r-in"><span>           auc_prc <span class="op">=</span> <span class="va">pred</span><span class="op">$</span><span class="va">AUC</span><span class="op">$</span><span class="va">AUPRC</span>,</span></span>
-<span class="r-in"><span>           roc_band <span class="op">=</span> <span class="va">pred</span><span class="op">$</span><span class="va">Curve_bands</span><span class="op">$</span><span class="va">ROC</span>,</span></span>
-<span class="r-in"><span>           prc_band <span class="op">=</span> <span class="va">pred</span><span class="op">$</span><span class="va">Curve_bands</span><span class="op">$</span><span class="va">PRC</span>,</span></span>
-<span class="r-in"><span>           file.name <span class="op">=</span> <span class="st">"Example"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
-</code></pre></div>
-    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

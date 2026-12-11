@@ -16,8 +16,7 @@ compute_cindex_ci(
   time_col = "time",
   event_col = "event",
   pred_col = ".pred",
-  n_boot = 1000,
-  seed = 123
+  n_boot = 1000
 )
 ```
 
@@ -43,12 +42,6 @@ compute_cindex_ci(
 
   Integer. Number of bootstrap iterations for CI estimation (default =
   1000).
-
-- seed:
-
-  Integer. Random seed of the bootstrap resamples (default = 123). It is
-  only used inside the function: the random number state of the session
-  is restored afterwards.
 
 ## Value
 

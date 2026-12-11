@@ -1,15 +1,15 @@
 # Get Hyperparameter Grid for a Classification Method
 
 Internal helper that returns the hyperparameter grid evaluated for each
-classification method during custom-fold cross-validation:
+classification method. Both cross-validation paths of
 [`compute_k_fold_CV()`](https://verapancaldilab.github.io/pipeML/reference/compute_k_fold_CV.md)
-passes it to
+use it (since 2026-12-07; before, the standard path used caret's default
+grids): the standard path passes it to
+[`caret::train()`](https://rdrr.io/pkg/caret/man/train.html), the
+custom-fold path to
 [`compute_custom_k_fold_CV()`](https://verapancaldilab.github.io/pipeML/reference/compute_custom_k_fold_CV.md),
 which trains every row in every fold. The grids are deliberately small
-so that the full grid can be evaluated in every fold. The standard path
-(no fold construction function) does not use these grids: it uses
-caret's default grids, except for lasso and ridge, which use the same
-`lambda` values as here.
+so that the full grid can be evaluated in every fold.
 
 ## Usage
 
@@ -23,15 +23,18 @@ get_tune_grid(method, train_data)
 
   Character. One of `"glmnet"`, `"lasso"`, `"ridge"`, `"rf"`,
   `"svmRadial"`, `"treebag"`, `"C5.0"`, `"knn"`, `"rpart"`,
-  `"svmLinear"`, or `"xgbTree"`.
+  `"svmLinear"`, `"xgbTree"`, `"ranger"`, `"pam"`, `"spls"`, `"sda"` or
+  `"naive_bayes"` (the `grid` keys of
+  [`ml_model_registry()`](https://verapancaldilab.github.io/pipeML/reference/ml_model_registry.md)).
 
 - train_data:
 
   Data frame with the training features and the `target` column (the
-  only non-feature column). Only used by `"rf"`, to scale `mtry` to the
-  number of features (`ncol - 1`), and by `"svmRadial"`, to estimate
-  `sigma`.
-  [`compute_k_fold_CV()`](https://verapancaldilab.github.io/pipeML/reference/compute_k_fold_CV.md)
+  only non-feature column). Only used by `"rf"` and `"ranger"`, to scale
+  `mtry` to the number of features (`ncol - 1`), by `"svmRadial"`, to
+  estimate `sigma`, by `"spls"`, to cap `K` at the number of features,
+  and by `"pam"`, to set the shrinkage thresholds. The standard path
+  passes the training samples after preprocessing; the custom-fold path
   passes the fold training data with the fewest features after
   preprocessing, the same in all folds, so that the grid is the same in
   all folds.
@@ -44,8 +47,10 @@ the `tuneGrid` argument of
 
 - glmnet:
 
-  `alpha` of 0 or 1, times 20 `lambda` values from 0.001 to 1, evenly
-  spaced on the log scale (40 rows).
+  `alpha` of 0.25, 0.5 or 0.75 (elastic net between ridge and lasso,
+  which are trained separately), times 20 `lambda` values from 0.001 to
+  1, evenly spaced on the log scale (60 rows). Before 2026-12-07 `alpha`
+  was 0 or 1, the same models as ridge and lasso.
 
 - lasso:
 
@@ -96,6 +101,33 @@ the `tuneGrid` argument of
   `nrounds` of 100, 300 or 500, times `max_depth` of 3, 6 or 9, times
   `eta` of 0.01, 0.1 or 0.3, with `gamma = 0`, `colsample_bytree = 0.8`,
   `min_child_weight = 1` and `subsample = 0.8` fixed (27 rows).
+
+- ranger:
+
+  The `mtry` values of `rf`, times `splitrule` `"gini"` or
+  `"extratrees"`, times `min.node.size` of 1 or 10.
+
+- pam:
+
+  5 shrinkage `threshold` values evenly spaced over the thresholds of
+  [`pamr::pamr.train()`](https://rdrr.io/pkg/pamr/man/pamr.train.html)
+  on `train_data`, without the smallest and the largest (at the largest
+  no feature is kept), as caret's default grid does.
+
+- spls:
+
+  `K` (number of components) of 1, 2 or 3 (at most the number of
+  features), times `eta` (sparsity) of 0.1, 0.5 or 0.9, with
+  `kappa = 0.5`.
+
+- sda:
+
+  `diagonal` FALSE (LDA) or TRUE (diagonal LDA), times `lambda`
+  (shrinkage of the correlations) of 0.1, 0.5 or 0.9.
+
+- naive_bayes:
+
+  `usekernel` FALSE or TRUE, with `laplace = 0` and `adjust = 1`.
 
 ## Details
 

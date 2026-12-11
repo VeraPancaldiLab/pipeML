@@ -4,7 +4,8 @@ Applies a trained model to a test set and evaluates it. For
 classification, it computes AUROC and AUPRC with bootstrap confidence
 intervals, and Accuracy, Sensitivity, Specificity, Precision, Recall, F1
 score and MCC at each probability threshold. For survival, it predicts
-risk scores and computes the C-index.
+risk scores and computes the C-index, the time-dependent AUC and Brier
+scores, and compares the low-risk and high-risk groups.
 
 ## Usage
 
@@ -13,13 +14,10 @@ compute_prediction(
   model,
   test_data,
   target_var = NULL,
-  trait.positive = NULL,
-  task_type = "classification",
   time_var = NULL,
   event_var = NULL,
-  file.name = NULL,
-  return = FALSE,
-  n_groups = 2
+  eval_times = NULL,
+  output_dir = NULL
 )
 ```
 
@@ -27,92 +25,133 @@ compute_prediction(
 
 - model:
 
-  The trained model returned as `$Model` by
-  [`compute_features.training.ML()`](https://verapancaldilab.github.io/pipeML/reference/compute_features.training.ML.md)
-  (e.g. `res$Model`).
+  The output of
+  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+  (e.g. `res`). The task (classification or survival), the positive
+  class and the decision threshold are taken from it.
 
 - test_data:
 
-  A data frame of predictor variables for the test set (for
-  classification, a matrix is also accepted). It must contain all the
-  features of the model; other columns are ignored for classification.
+  A data frame (or matrix) with the features of the test samples, in
+  rows. It must contain all the features of the model (raw features if
+  the model builds its test features, see `custom_features` in
+  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md));
+  other columns are ignored.
 
 - target_var:
 
   Vector of true labels for the test set, in the order of the rows of
-  `test_data` (classification only).
-
-- trait.positive:
-
-  Value in `target_var` representing the positive class (classification
-  only).
-
-- task_type:
-
-  Character. Either `"classification"` or `"survival"`.
+  `test_data`, with the values used in
+  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+  (classification): without missing values, and with samples of both the
+  positive class (given to
+  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md))
+  and the other classes.
 
 - time_var:
 
   Numeric vector of survival/follow-up times of the test samples, in the
-  order of the rows of `test_data` (required for survival tasks).
+  order of the rows of `test_data` (survival).
 
 - event_var:
 
   Numeric vector of event indicators of the test samples (1 = event, 0 =
-  censored; required for survival tasks).
+  censored; survival).
 
-- file.name:
+- eval_times:
 
-  Character. File name prefix of the plots saved in `Results/`.
+  Numeric vector of follow-up times (survival only, in the unit of
+  `time_var`) at which the time-dependent AUC and Brier score are
+  computed. `NULL` (default): the 25th, 50th and 75th percentiles of the
+  event times of the training samples. The integrated Brier score is
+  computed from 0 to the largest time.
 
-- return:
+- output_dir:
 
-  Logical. Whether to save the plots in `Results/` (ROC and
-  precision-recall curves for classification, Kaplan-Meier curves by
-  predicted risk group for survival). Default = FALSE.
-
-- n_groups:
-
-  Integer. Number of risk groups of the Kaplan-Meier plot (survival
-  only, used with `return = TRUE`). Default = 2. See
-  [`plot_survival_performance()`](https://verapancaldilab.github.io/pipeML/reference/plot_survival_performance.md).
+  Optional folder where the plots are saved (created if needed): ROC and
+  precision-recall curves for classification, Kaplan-Meier curves of the
+  risk groups for survival. `NULL` (default): nothing is saved.
 
 ## Value
 
-For classification, a list containing:
+A list with the same elements for classification and survival (and one
+more for each):
 
-- `Metrics`:
+- `Performance`:
 
-  Data frame of performance metrics (Accuracy, Sensitivity, Specificity,
-  Precision, Recall, F1 score, MCC) for each threshold: one row per test
-  sample, sorted by decreasing predicted probability.
-
-- `AUC`:
-
-  List with `AUROC` and `AUPRC`, each a list with the `estimate` on the
-  test set and the `lower` and `upper` bounds of its 95% bootstrap
-  confidence interval.
+  Data frame with one row per metric: `Metric`, its value on the test
+  samples (`Estimate`), its 95% bootstrap confidence interval (`Lower`,
+  `Upper`) and `Baseline`, the value of a model without information.
+  Classification: `AUROC`, `AUPRC` (the higher, the better), `Brier` and
+  `LogLoss` (the lower, the better: they measure how close the
+  probabilities are to the observed classes); the baseline model gives
+  every sample the proportion of positives of the test samples (AUROC
+  0.5, AUPRC = that proportion). Survival: `CINDEX` (C-index, the
+  higher, the better; baseline 0.5) and `IBS` (integrated Brier score of
+  the predicted survival probabilities, from 0 to the largest of
+  `eval_times`; the lower, the better); the baseline model gives every
+  sample the Kaplan-Meier curve of the training samples. A useful model
+  beats its baseline. `Chance_pvalue` is the one-sided p-value of the
+  model being no better than its baseline (below 0.05: better than the
+  baseline). AUROC, AUPRC and C-index: the outcomes of the test samples
+  are shuffled 1000 times (the predictions are kept), which gives on
+  average the baseline, and the p-value is the share of shuffles at
+  least as good as the observed value. Brier, LogLoss and IBS: shuffled
+  outcomes would score worse than the baseline, so the p-value comes
+  from the 1000 bootstrap resamples of the interval: the share of
+  resamples where the model is not better than the baseline (IBS: paired
+  with the baseline on the same resamples). These p-values are those of
+  one model; with several models
+  ([`compute_prediction_models()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction_models.md),
+  [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)),
+  their `Chance_pvalue` also accounts for the number of models compared.
 
 - `Predictions`:
 
-  Data frame of predicted probabilities for each class (columns `no` and
-  `yes`), in the order of the rows of `test_data`.
+  Data frame with one row per test sample (in the order of `test_data`).
+  Classification: the probability of each class (`no`, `yes`), the
+  predicted class at the model's threshold (`group`) and the observed
+  class (`observed`). Survival: the risk score (`risk`: a higher value
+  means the event is expected sooner; its scale depends on the model,
+  see "Survival risk score" in
+  [`?train_models`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)),
+  the risk group at the model's threshold (`group`: `"Low risk"` or
+  `"High risk"`) and the observed `time` and `event`.
 
-- `Curve_bands`:
+- `Threshold_metrics`:
 
-  List with `ROC` (columns `fpr`, `lower`, `upper`) and `PRC` (columns
-  `recall`, `lower`, `upper`): pointwise 95% bootstrap bands around the
-  ROC and precision-recall curves.
+  Performance at the model's decision threshold (see
+  `train_models(threshold = )`). Classification: the `Threshold` (0.5 by
+  default; a sample with a probability of at least the threshold is
+  predicted positive), and the sensitivity, specificity, positive and
+  negative predictive values (PPV, NPV), balanced accuracy, F1 score and
+  Matthews correlation coefficient (MCC), one per row (`Metric`,
+  `Estimate`), with their 95% bootstrap confidence intervals (`Lower`,
+  `Upper`). Survival: the `Threshold` separating the high-risk samples
+  (risk score of at least the threshold, the median risk score of the
+  training samples by default) from the low-risk ones, their numbers
+  (`N_low`, `N_high`), the hazard ratio of the high-risk group (`HR`,
+  Cox model) with its 95% confidence interval and the log-rank p-value
+  (`Logrank_pvalue`).
 
-For survival, a list containing:
+- `Confusion`:
 
-- `preds`:
+  Classification only: the `Threshold` and the numbers of true positives
+  (`TP`), false negatives (`FN`), true negatives (`TN`) and false
+  positives (`FP`).
 
-  Predicted risk scores (higher values mean higher risk).
+- `Time_metrics`:
 
-- `c_index`, `c_index_lower`, `c_index_upper`:
+  Survival only: at each time of `eval_times` (`Time`), the
+  time-dependent AUC (`AUC`: samples with an event by that time against
+  those still event-free; 0.5 is random) and the Brier score of the
+  predicted survival probabilities (`Brier`: 0 is perfect), with their
+  95% bootstrap confidence intervals (`_lower`, `_upper`).
 
-  C-index on the test set and its 95% confidence interval.
+For classification, the points of the ROC and precision-recall curves
+(attribute `"metrics"`) and their 95% bootstrap bands (attribute
+`"curve_bands"`) are kept for
+[`plot_classification_performance()`](https://verapancaldilab.github.io/pipeML/reference/plot_classification_performance.md).
 
 ## Details
 
@@ -120,9 +159,23 @@ Confidence intervals of AUROC and AUPRC come from 1000 bootstrap
 resamples of the test samples, stratified by class (positives and
 negatives resampled separately, so every resample has both), and the
 confidence interval of the C-index from 1000 bootstrap resamples
-stratified by event. Both use the fixed seed 123 only inside the
-bootstrap: the state of the random number generator of the session is
-not changed.
+stratified by event. The resamples are drawn from the random numbers of
+the session: call [`set.seed()`](https://rdrr.io/r/base/Random.html)
+before this function for reproducible intervals.
+
+The decision threshold is the one stored in the model by
+`train_models(threshold = )`, chosen on its out-of-fold predictions (0.5
+by default). Sensitivity and specificity at that threshold are
+bootstrapped by resampling the positives and the negatives separately,
+as AUROC. A warning is given when the predicted probabilities are nearly
+constant (SD below 0.05): the AUROC is then unstable.
+
+The chance level answers whether the test AUROC (C-index) could be
+reached without any signal: the outcomes of the test samples are
+shuffled and the metric of the same predictions recomputed. With few
+test samples, a high AUROC can be reached by chance. The shuffles are
+drawn after the bootstrap resamples, from the random numbers of the
+session.
 
 Survival models can predict a linear predictor, a survival time or a
 survival probability. The modelling library returns all three so that
@@ -132,31 +185,36 @@ higher risk.
 
 ## See also
 
-[`get_curves`](https://verapancaldilab.github.io/pipeML/reference/get_curves.md),
+[`plot_classification_performance`](https://verapancaldilab.github.io/pipeML/reference/plot_classification_performance.md)
+(ROC and precision-recall curves),
 [`plot_survival_performance`](https://verapancaldilab.github.io/pipeML/reference/plot_survival_performance.md)
+(Kaplan-Meier curves and time-dependent AUC)
 
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
 data(data_example_classification)
 X <- data_example_classification[, setdiff(colnames(data_example_classification), "target")]
 y <- data_example_classification$target
-set.seed(123)
+set.seed(123) # folds and random models are drawn from the random numbers of the session
 train_idx <- caret::createDataPartition(y, p = 0.7, list = FALSE)
-
-res <- compute_features.training.ML(features_train = X[train_idx, ],
-                                    target_var = y[train_idx],
-                                    task_type = "classification",
-                                    trait.positive = "1",
-                                    k_folds = 5,
-                                    n_rep = 2)
-
-pred <- compute_prediction(model = res$Model,
+# One model and few folds, so that the example runs in seconds (by default, 16 models are compared)
+res <- train_models(features_train = X[train_idx, ], target_var = y[train_idx],
+                    task_type = "classification", positive_class = "1",
+                    methods = "LASSO", k_folds = 3, n_rep = 1)
+#> Best ML model found:  LASSO 
+#> Returning model trained
+pred <- compute_prediction(model = res,
                            test_data = X[-train_idx, ],
-                           target_var = y[-train_idx],
-                           task_type = "classification",
-                           trait.positive = "1")
-pred$AUC
-} # }
+                           target_var = y[-train_idx])
+#> Predicting target variable using provided ML model.................................................
+#> 
+#> Prediction finished!.................................................
+pred$Performance
+#>    Metric   Estimate      Lower      Upper  Baseline Chance_pvalue
+#> 1   AUROC 0.99440053 0.98549627 1.00000000 0.5000000   0.000999001
+#> 2   AUPRC 0.98616397 0.96550303 1.00000000 0.3235294   0.000999001
+#> 3   Brier 0.02802839 0.01524137 0.04304637 0.2188581   0.000999001
+#> 4 LogLoss 0.11475932 0.08059089 0.15717731 0.6295013   0.000999001
+plot_classification_performance(pred)
 ```

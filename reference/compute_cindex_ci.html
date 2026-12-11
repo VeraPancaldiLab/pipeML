@@ -13,7 +13,7 @@ samples are resampled separately, keeping their numbers, so every resample conta
 
     <a class="navbar-brand me-2" href="../index.html">pipeML</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -31,8 +31,10 @@ samples are resampled separately, keeping their numbers, so every resample conta
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/VeraPancaldiLab/pipeML/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul></div>
 
 
@@ -41,7 +43,7 @@ samples are resampled separately, keeping their numbers, so every resample conta
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Compute Concordance Index with Bootstrap Confidence Interval (Internal)</h1>
-
+      <small class="dont-index">Source: <a href="https://github.com/VeraPancaldiLab/pipeML/blob/main/R/survival_evaluation.R" class="external-link"><code>R/survival_evaluation.R</code></a></small>
       <div class="d-none name"><code>compute_cindex_ci.Rd</code></div>
     </div>
 
@@ -59,8 +61,7 @@ samples are resampled separately, keeping their numbers, so every resample conta
 <span>  time_col <span class="op">=</span> <span class="st">"time"</span>,</span>
 <span>  event_col <span class="op">=</span> <span class="st">"event"</span>,</span>
 <span>  pred_col <span class="op">=</span> <span class="st">".pred"</span>,</span>
-<span>  n_boot <span class="op">=</span> <span class="fl">1000</span>,</span>
-<span>  seed <span class="op">=</span> <span class="fl">123</span></span>
+<span>  n_boot <span class="op">=</span> <span class="fl">1000</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -86,11 +87,6 @@ samples are resampled separately, keeping their numbers, so every resample conta
 
 <dt id="arg-n-boot">n_boot<a class="anchor" aria-label="anchor" href="#arg-n-boot"></a></dt>
 <dd><p>Integer. Number of bootstrap iterations for CI estimation (default = 1000).</p></dd>
-
-
-<dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
-<dd><p>Integer. Random seed of the bootstrap resamples (default = 123). It is only used inside the function:
-the random number state of the session is restored afterwards.</p></dd>
 
 </dl></div>
     <div class="section level2">

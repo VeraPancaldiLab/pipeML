@@ -13,17 +13,21 @@ compute_k_fold_CV(
   k_folds,
   n_rep,
   metric = "AUROC",
-  file_name = NULL,
   LODO = FALSE,
   ncores = NULL,
   return = FALSE,
   fold_construction_fun = NULL,
   fold_construction_args_fixed = NULL,
   fold_construction_args_tunable = NULL,
-  seed = 123,
-  preprocess = TRUE,
   inner_cv = "kfold",
-  cv_summary = "median"
+  methods = NULL,
+  custom_models = NULL,
+  tune_grids = NULL,
+  stacking = FALSE,
+  output_dir = "Results",
+  search = "grid",
+  tune_length = 10,
+  covariates = NULL
 )
 ```
 
@@ -45,12 +49,9 @@ compute_k_fold_CV(
 - metric:
 
   Character. Performance metric used for hyperparameter tuning and model
-  selection: `"AUROC"` (default) or `"AUPRC"`.
-
-- file_name:
-
-  Character. File name used when saving output plots in the `Results/`
-  directory.
+  selection: `"AUROC"` (default), `"AUPRC"`, `"Brier"` or `"LogLoss"`
+  (see
+  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)).
 
 - LODO:
 
@@ -62,9 +63,10 @@ compute_k_fold_CV(
 - ncores:
 
   Integer. Number of cores used for parallel computation. If `NULL`
-  (default), the computation is sequential. Not used when
-  `fold_construction_fun` is provided (the models are trained
-  sequentially).
+  (default), the plan set with
+  [`future::plan()`](https://future.futureverse.org/reference/plan.html)
+  is used (sequential if none). Not used when `fold_construction_fun` is
+  provided (the models are trained sequentially).
 
 - return:
 
@@ -91,21 +93,6 @@ compute_k_fold_CV(
   hyperparameters to be tuned during cross-validation. Each element
   should contain candidate values.
 
-- seed:
-
-  Integer. Random seed set before the folds are drawn, so fold
-  assignment and model fitting are reproducible. `NULL` leaves the
-  random number generator untouched.
-
-- preprocess:
-
-  Logical. If `TRUE` (default), near-zero variance and highly correlated
-  features are removed with
-  [`preprocess_features()`](https://verapancaldilab.github.io/pipeML/reference/preprocess_features.md):
-  once on all training samples before the cross-validation, or, with
-  `fold_construction_fun`, on the training part of each fold and on the
-  final training set.
-
 - inner_cv:
 
   Character. `"kfold"` (default): folds from `k_folds` and `n_rep`
@@ -114,12 +101,35 @@ compute_k_fold_CV(
   cohorts and validated on that cohort; `k_folds`, `n_rep` and `LODO`
   are not used.
 
-- cv_summary:
+- methods, custom_models, tune_grids:
 
-  Character. How the metric of each hyperparameter combination and of
-  each model is summarized across the cross-validation folds to select
-  them: `"median"` (default) or `"mean"` (mean of the per-fold values,
-  each fold weighted equally whatever its size).
+  Models to train and their grids (see
+  [`select_ml_models()`](https://verapancaldilab.github.io/pipeML/reference/select_ml_models.md)):
+  built-in model names (`NULL`: all), additional caret models, and grids
+  replacing the default ones.
+
+- stacking:
+
+  Logical. If `TRUE`, a stacked ensemble of the models is added
+  (`"STACK"`, see
+  [`build_stacked_model()`](https://verapancaldilab.github.io/pipeML/reference/build_stacked_model.md)).
+
+- output_dir:
+
+  Character. Folder of the plots saved with `return = TRUE`.
+
+- search, tune_length:
+
+  Grid (`"grid"`) or random (`"random"`, `tune_length` combinations per
+  model) search of the hyperparameters (see
+  [`model_grid()`](https://verapancaldilab.github.io/pipeML/reference/model_grid.md)).
+
+- covariates:
+
+  Names of the covariate columns (coded by
+  [`encode_covariates()`](https://verapancaldilab.github.io/pipeML/reference/encode_covariates.md)),
+  not penalized by the glmnet models
+  ([`caret_train()`](https://verapancaldilab.github.io/pipeML/reference/caret_train.md)).
 
 ## Value
 
@@ -131,9 +141,11 @@ A list containing:
 - `ML_Models`: all trained machine learning models (models that predict
   the same value for all training samples are excluded)
 
-- `AUROC_median`, `AUPRC_median`: median and MAD (with
-  `cv_summary = "mean"`: mean and SD) of the cross-validation AUROC and
-  AUPRC of each model
+- `CV_metrics`: mean and SD across the cross-validation folds of every
+  metric of each model, sorted by `metric`
 
 - `Custom_output`: output of `fold_construction_fun` for the selected
   model (only with a custom function)
+
+- `Custom_output_per_model`: with tunable arguments of
+  `fold_construction_fun`, its output for each model

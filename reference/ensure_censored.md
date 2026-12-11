@@ -9,3 +9,8 @@ sufficient; the package does not need to be attached.
 ``` r
 ensure_censored()
 ```
+
+## Value
+
+`TRUE`, invisibly (called for its side effect: stops if censored is not
+installed).

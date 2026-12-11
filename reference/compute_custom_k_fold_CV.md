@@ -9,7 +9,12 @@ and predicts the test part.
 ## Usage
 
 ``` r
-compute_custom_k_fold_CV(processed_folds, ml_method, tuneGrid)
+compute_custom_k_fold_CV(
+  processed_folds,
+  ml_method,
+  tuneGrid,
+  covariates = NULL
+)
 ```
 
 ## Arguments
@@ -35,6 +40,11 @@ compute_custom_k_fold_CV(processed_folds, ml_method, tuneGrid)
   A data frame specifying the grid of hyperparameters to evaluate (one
   row per combination), as returned by
   [`get_tune_grid()`](https://verapancaldilab.github.io/pipeML/reference/get_tune_grid.md).
+
+- covariates:
+
+  Names of the clinical covariate columns, not penalized by glmnet
+  ([`caret_train()`](https://verapancaldilab.github.io/pipeML/reference/caret_train.md)).
 
 ## Value
 

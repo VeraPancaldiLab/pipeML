@@ -58,8 +58,8 @@ A list of length equal to the number of models evaluated. Each element
 - `Results_folds`:
 
   One row per configuration: classification `Accuracy`, `Kappa`,
-  `AccuracySD`, `KappaSD` (median and MAD across resamples); survival
-  `c_index_median` and `c_index_mad`.
+  `AccuracySD`, `KappaSD` (mean and SD across resamples); survival
+  `c_index_mean` and `c_index_sd`.
 
 - `bestTune`:
 
@@ -84,9 +84,9 @@ For **classification** tasks:
 - Binds the predictions of all folds and computes Accuracy and Kappa per
   resample and configuration.
 
-- Computes their median and MAD (scaled, robust SD) across resamples.
+- Computes their mean and SD across resamples.
 
-- Selects the configuration with the highest median Accuracy. This
+- Selects the configuration with the highest mean Accuracy. This
   `bestTune` is only provisional:
   [`compute_k_fold_CV()`](https://verapancaldilab.github.io/pipeML/reference/compute_k_fold_CV.md)
   selects it again by AUROC or AUPRC with
@@ -102,10 +102,10 @@ For **survival** tasks:
   at least one resample, so all configurations are compared over the
   same resamples. A model without any configuration left is `NULL`.
 
-- Computes the median and MAD (scaled, robust SD, as for classification)
-  of the C-index per configuration.
+- Computes the mean and SD of the per-resample C-index of each
+  configuration (each resample weighted equally, as for classification).
 
-- Selects the configuration with the highest median C-index.
+- Selects the configuration with the highest mean C-index.
 
 The function is compatible with results produced by
 [`compute_k_fold_CV_survival()`](https://verapancaldilab.github.io/pipeML/reference/compute_k_fold_CV_survival.md)

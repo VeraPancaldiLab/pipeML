@@ -9,12 +9,7 @@ based on a specified metric.
 ## Usage
 
 ``` r
-calculate_cv_metrics(
-  ml_model,
-  metric,
-  hyperparameters = NULL,
-  summary = "median"
-)
+calculate_cv_metrics(ml_model, metric, hyperparameters)
 ```
 
 ## Arguments
@@ -27,23 +22,14 @@ calculate_cv_metrics(
 - metric:
 
   Character string specifying the metric to optimize when selecting
-  hyperparameters. Either `"AUROC"` or `"AUPRC"`.
+  hyperparameters: `"AUROC"`, `"AUPRC"`, `"Brier"` or `"LogLoss"` (Brier
+  and LogLoss are minimized).
 
 - hyperparameters:
 
   Character vector of hyperparameter column names of `Prediction_folds`
   to evaluate. For a model without hyperparameters (treebag),
-  `"parameter"` is used: the column that holds `"none"`. With `NULL`, no
-  hyperparameter tuning is performed and all resamples get the same
-  aggregated value.
-
-- summary:
-
-  Character. How each hyperparameter combination is summarized across
-  resamples to select it: `"median"` (default; median over the
-  out-of-fold predictions of all resamples) or `"mean"` (one value per
-  resample, then their mean: each resample weighted equally, whatever
-  its size).
+  `"parameter"` is used: the column that holds `"none"`.
 
 ## Value
 
@@ -58,16 +44,18 @@ A list containing:
 - `Resample_matrix`:
 
   Data frame of per-resample performance metrics (AUROC, AUPRC,
-  Accuracy) for the tuned model.
+  Accuracy, and those of Brier and LogLoss) for the tuned model.
 
 - `Results_folds`:
 
-  Median AUROC, AUPRC and Accuracy of each hyperparameter combination.
+  Mean across resamples (one value per resample, each weighted equally)
+  of the AUROC, AUPRC, Accuracy, Brier score and log-loss of each
+  hyperparameter combination.
 
 - `bestTune`:
 
-  Optimal hyperparameter configuration based on the selected metric. Set
-  to `"none"` if no hyperparameters are provided.
+  Optimal hyperparameter configuration based on the selected metric
+  (`parameter = "none"` for a model without hyperparameters).
 
 ## Details
 
@@ -83,20 +71,11 @@ The function performs the following steps:
     Specificity, Precision, F1-score, MCC) for each resample using
     [`get_sensitivity_specificity()`](https://verapancaldilab.github.io/pipeML/reference/get_sensitivity_specificity.md).
 
-3.  If hyperparameters are provided:
+3.  Aggregates the metrics across resamples per hyperparameter
+    combination, selects the best combination by `metric`, and keeps the
+    metrics of each resample for that combination.
 
-    - Aggregates metrics across all resamples per hyperparameter
-      combination.
-
-    - Selects the best hyperparameters based on the `metric` argument.
-
-    - Filters predictions and recomputes metrics for the tuned
-      configuration.
-
-4.  If no hyperparameters are provided, aggregates metrics across all
-    resamples.
-
-5.  Updates `Resample_matrix` and returns all relevant components.
+4.  Updates `Resample_matrix` and returns all relevant components.
 
 This workflow ensures robust cross-validation evaluation and
 hyperparameter tuning in a reproducible way.

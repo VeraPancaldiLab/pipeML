@@ -99,5 +99,4 @@ Computes the C-index if outcome/event columns are provided, with its 95%
 confidence interval if `ci = TRUE`
 ([`compute_cindex_ci()`](https://verapancaldilab.github.io/pipeML/reference/compute_cindex_ci.md):
 percentile interval over 1000 bootstrap resamples of the samples,
-stratified by event, seed 123, without changing the random number state
-of the session).
+stratified by event, drawn from the random numbers of the session).

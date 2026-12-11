@@ -15,8 +15,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="A flexible and modular machine learning framework designed to support leakage-free model training through custom cross-validation fold construction">
-<meta name="description" content="pipeML enables users to recompute global dataset features independently within each cross-validation fold, ensuring strict separation between training and test data, while preserving compatibility with a wide range of machine learning algorithms for both classification and survival tasks.">
-<meta property="og:description" content="pipeML enables users to recompute global dataset features independently within each cross-validation fold, ensuring strict separation between training and test data, while preserving compatibility with a wide range of machine learning algorithms for both classification and survival tasks.">
+<meta name="description" content="pipeML enables users to recompute global dataset features independently within each cross-validation fold, ensuring strict separation between training and test data, while preserving compatibility with a wide range of machine learning algorithms for both classification and survival tasks. Features that depend on the whole dataset, such as cell-type deconvolution, enrichment scores, correlations or network features, are built by a user-supplied function on the training samples of each fold and then applied to the validation samples, so that no information leaks from the samples used to evaluate the models. The package trains and tunes several models with repeated or leave-one-cohort-out cross-validation, selects the best one, and evaluates it on test data or on held-out cohorts, with confidence intervals, permutation chance levels and model explanations (SHAP values, permutation importance, partial dependence).">
+<meta property="og:description" content="pipeML enables users to recompute global dataset features independently within each cross-validation fold, ensuring strict separation between training and test data, while preserving compatibility with a wide range of machine learning algorithms for both classification and survival tasks. Features that depend on the whole dataset, such as cell-type deconvolution, enrichment scores, correlations or network features, are built by a user-supplied function on the training samples of each fold and then applied to the validation samples, so that no information leaks from the samples used to evaluate the models. The package trains and tunes several models with repeated or leave-one-cohort-out cross-validation, selects the best one, and evaluates it on test data or on held-out cohorts, with confidence intervals, permutation chance levels and model explanations (SHAP values, permutation importance, partial dependence).">
 <meta property="og:image" content="https://verapancaldilab.github.io/pipeML/logo.png">
 </head>
 <body>
@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="index.html">pipeML</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,11 +48,13 @@
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
       </ul>
 <ul class="navbar-nav">
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="search.json">
 </form></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/VeraPancaldiLab/pipeML/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul>
 </div>
 
@@ -72,15 +74,16 @@
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
 <p><code>pipeML</code> requires R 4.3.1 or later.</p>
-<p>You can install the development version of <code>pipeML</code> from <a href="https://github.com/" class="external-link">GitHub</a> with:</p>
+<p>You can install <code>pipeML</code> 0.0.3 from <a href="https://github.com/" class="external-link">GitHub</a>, with the packages of all its models, with:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
-<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pkg_install.html" class="external-link">pkg_install</a></span><span class="op">(</span><span class="st">"VeraPancaldiLab/pipeML"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pkg_install.html" class="external-link">pkg_install</a></span><span class="op">(</span><span class="st">"VeraPancaldiLab/pipeML@v0.0.3"</span>, dependencies <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p>The packages of the models (e.g. <code>glmnet</code>, <code>ranger</code>, <code>xgboost</code>, <code>censored</code> for survival) are suggested, not required: <code>dependencies = TRUE</code> installs them. Without them, <code><a href="reference/train_models.html">train_models()</a></code> skips the models whose package is missing, with a warning.</p>
 </div>
 <div class="section level2">
 <h2 id="description">Description<a class="anchor" aria-label="anchor" href="#description"></a>
 </h2>
-<p><code>pipeML</code> is a flexible and leakage-aware machine learning framework for R designed for predictive modeling in high-dimensional biological data. The package integrates all key steps of the machine learning workflow — feature filtering, model training, validation, prediction, and interpretation — into a single reproducible pipeline.</p>
+<p><code>pipeML</code> is a flexible and leakage-aware machine learning framework for R designed for predictive modeling in high-dimensional biological data. The package integrates all key steps of the machine learning workflow — model training and tuning, validation, model comparison, prediction, and interpretation — into a single reproducible pipeline.</p>
 <p>A key design goal of <code>pipeML</code> is to support fold-aware feature construction, allowing features that depend on the dataset (e.g. enrichment scores, correlation-based features, or network-derived features) to be recomputed within each cross-validation fold. This prevents information leakage and ensures reliable performance estimation.</p>
 <p>The framework is designed to integrate naturally with R/Bioconductor workflows, making it particularly suitable for omics and biomedical machine learning applications.</p>
 <p align="center">
@@ -99,45 +102,44 @@
 <h3 id="end-to-end-ml-workflow">End-to-end ML workflow<a class="anchor" aria-label="anchor" href="#end-to-end-ml-workflow"></a>
 </h3>
 <ul>
-<li>Integrated pipeline for feature filtering, model training, validation, prediction, and interpretation</li>
+<li>Integrated pipeline for model training and tuning, validation, model comparison, prediction, and interpretation</li>
+<li>Classification and survival outcomes, with the same options</li>
 </ul>
 </div>
 <div class="section level3">
 <h3 id="leakage-aware-validation">Leakage-aware validation<a class="anchor" aria-label="anchor" href="#leakage-aware-validation"></a>
 </h3>
 <ul>
-<li>Custom cross-validation fold construction</li>
-<li>Support for fold-aware feature recomputation</li>
-<li>Prevents information leakage when using dataset-dependent features</li>
+<li>Custom cross-validation fold construction: features that depend on the dataset are recomputed within each fold</li>
+<li>Imputation, feature selection and scaling learned within each fold</li>
+<li>Clinical covariates kept as predictors (and not penalized in the regularized models)</li>
 </ul>
 </div>
 <div class="section level3">
 <h3 id="flexible-model-evaluation">Flexible model evaluation<a class="anchor" aria-label="anchor" href="#flexible-model-evaluation"></a>
 </h3>
 <ul>
-<li>Repeated and stratified k-fold cross-validation</li>
-<li>Leave-one-dataset-out (LODO) evaluation for cross-cohort generalization</li>
+<li>Repeated stratified k-fold cross-validation, stratified by cohort when the cohort of each sample is given</li>
+<li>Leave-one-cohort-out cross-validation, and outer leave-one-dataset-out (LODO) evaluation for cross-cohort generalization</li>
+<li>Test-set performance with bootstrap confidence intervals and a permutation chance level</li>
 </ul>
 </div>
 <div class="section level3">
-<h3 id="feature-filtering">Feature filtering<a class="anchor" aria-label="anchor" href="#feature-filtering"></a>
+<h3 id="hyperparameter-tuning-and-model-selection">Hyperparameter tuning and model selection<a class="anchor" aria-label="anchor" href="#hyperparameter-tuning-and-model-selection"></a>
 </h3>
 <ul>
-<li>Near-constant and highly correlated features are removed from the training features (<code>preprocess = TRUE</code>, the default): once before the cross-validation, or inside each fold for features built by custom fold functions</li>
+<li>Grid or random search, with the same hyperparameter combinations in every fold</li>
+<li>Model selection by AUROC, AUPRC, Brier score, log-loss, balanced accuracy, F1 or MCC (classification), or C-index (survival)</li>
+<li>Stacked ensemble of the trained models</li>
+<li>Leaderboard comparing every model with the selected one (corrected resampled t-test), prediction of the test set with every model, and choice of another model</li>
 </ul>
 </div>
 <div class="section level3">
-<h3 id="hyperparameter-tuning">Hyperparameter tuning<a class="anchor" aria-label="anchor" href="#hyperparameter-tuning"></a>
+<h3 id="decision-rules">Decision rules<a class="anchor" aria-label="anchor" href="#decision-rules"></a>
 </h3>
 <ul>
-<li>
-<p>Automatic optimization based on:</p>
-<ul>
-<li>AUROC</li>
-<li>AUPRC</li>
-<li>C-index (survival)</li>
-</ul>
-</li>
+<li>Decision threshold chosen on the out-of-fold predictions (Youden, target sensitivity or specificity), and probability calibration (classification)</li>
+<li>Low-risk and high-risk groups with hazard ratio and log-rank test, time-dependent AUC and Brier score (survival)</li>
 </ul>
 </div>
 <div class="section level3">
@@ -145,14 +147,15 @@
 </h3>
 <ul>
 <li>SHAP values of the selected model, per sample and as global feature importance</li>
-<li>Performance visualization (ROC and PR curves with bootstrap confidence bands, Kaplan-Meier curves by predicted risk group)</li>
+<li>Permutation importance and partial dependence</li>
+<li>Performance visualization (ROC and precision-recall curves with bootstrap confidence bands, Kaplan-Meier curves by predicted risk group)</li>
 </ul>
 </div>
 <div class="section level3">
 <h3 id="parallel-computing">Parallel computing<a class="anchor" aria-label="anchor" href="#parallel-computing"></a>
 </h3>
 <ul>
-<li>Multi-core support for faster model training and cross-validation</li>
+<li>Several cores, or any plan of the <code>future</code> framework (for example a computing cluster), with the same results as a sequential run</li>
 </ul>
 </div>
 <div class="section level3">
@@ -171,10 +174,10 @@
 <div class="section level3">
 <h3 id="classification-algorithms">Classification algorithms:<a class="anchor" aria-label="anchor" href="#classification-algorithms"></a>
 </h3>
-<p>For classification tasks, we implemented a diverse set of classification algorithms that are benchmarked on the fly making extensive use of the R package <code>caret</code>.</p>
+<p>For classification tasks, we implemented a diverse set of classification algorithms that are benchmarked on the fly making extensive use of the R package <code>caret</code>. Any other <code>caret</code> model can be added.</p>
 <ul>
 <li>Bagged classification trees</li>
-<li>Random forests</li>
+<li>Random forests (<code>randomForest</code> and <code>ranger</code>)</li>
 <li>C5.0 decision trees</li>
 <li>Regularized logistic regression (elastic net)</li>
 <li>k-nearest neighbors (KNN)</li>
@@ -183,6 +186,10 @@
 <li>Ridge regression</li>
 <li>Support vector machines with linear and radial kernels</li>
 <li>Extreme Gradient Boosting (XGBoost)</li>
+<li>Nearest shrunken centroids (PAM)</li>
+<li>Sparse partial least squares discriminant analysis (sPLS-DA)</li>
+<li>Shrinkage discriminant analysis</li>
+<li>Naive Bayes</li>
 </ul>
 </div>
 <div class="section level3">
@@ -203,9 +210,9 @@
 <h2 id="general-usage">General usage<a class="anchor" aria-label="anchor" href="#general-usage"></a>
 </h2>
 <p>Below are basic examples showing how to use <code>pipeML</code>. For detailed tutorials, see <a href="https://VeraPancaldiLab.github.io/pipeML/articles/pipeML.html" class="external-link">Get started</a> and the <a href="https://VeraPancaldiLab.github.io/pipeML/articles/index.html" class="external-link">Articles</a>.</p>
-<p>Results (plots, fold files of custom workflows) are written to a <code>Results/</code> folder in the working directory.</p>
+<p>Nothing is written to the working directory unless asked: the plots are saved only in the folder given in <code>output_dir</code>. The fold files of custom workflows are written to a temporary folder and removed once read.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://verapancaldilab.github.io/pipeML">pipeML</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://verapancaldilab.github.io/pipeML/">pipeML</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">data</span> <span class="op">&lt;-</span> <span class="va">data_example_classification</span></span>
 <span><span class="va">X</span> <span class="op">&lt;-</span> <span class="va">data</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span>, <span class="st">"target"</span><span class="op">)</span><span class="op">]</span></span>
@@ -220,47 +227,43 @@
 <div class="section level3">
 <h3 id="training-models">Training models<a class="anchor" aria-label="anchor" href="#training-models"></a>
 </h3>
+<p>pipeML draws the folds and the random parts of the models from the random numbers of the R session: call <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> first to reproduce the results.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/compute_features.training.ML.html">compute_features.training.ML</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X_train</span>, </span>
-<span>                                    target_var <span class="op">=</span> <span class="va">y_train</span>,</span>
-<span>                                    task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
-<span>                                    trait.positive <span class="op">=</span> <span class="st">"1"</span>,</span>
-<span>                                    metric <span class="op">=</span> <span class="st">"AUROC"</span>,</span>
-<span>                                    k_folds <span class="op">=</span> <span class="fl">5</span>,</span>
-<span>                                    n_rep <span class="op">=</span> <span class="fl">10</span>,</span>
-<span>                                    ncores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span>
+<span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X_train</span>, </span>
+<span>                    target_var <span class="op">=</span> <span class="va">y_train</span>,</span>
+<span>                    task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
+<span>                    positive_class <span class="op">=</span> <span class="st">"1"</span>,</span>
+<span>                    metric <span class="op">=</span> <span class="st">"AUROC"</span>,</span>
+<span>                    k_folds <span class="op">=</span> <span class="fl">5</span>,</span>
+<span>                    n_rep <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>                    ncores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">res</span>               <span class="co"># selected model and its cross-validation performance</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span>      <span class="co"># cross-validation performance of every model</span></span>
+<span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="comparing-the-models">Comparing the models<a class="anchor" aria-label="anchor" href="#comparing-the-models"></a>
+</h3>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/compute_leaderboard.html">compute_leaderboard</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="predicting-on-new-data">Predicting on new data<a class="anchor" aria-label="anchor" href="#predicting-on-new-data"></a>
 </h3>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">pred</span> <span class="op">=</span> <span class="fu"><a href="reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">res</span><span class="op">$</span><span class="va">Model</span>, </span>
-<span>                          test_data <span class="op">=</span> <span class="va">X_test</span>, </span>
-<span>                          target_var <span class="op">=</span> <span class="va">y_test</span>, </span>
-<span>                          task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
-<span>                          trait.positive <span class="op">=</span> <span class="st">"1"</span><span class="op">)</span></span>
-<span><span class="va">pred</span><span class="op">$</span><span class="va">AUC</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">res</span>,</span>
+<span>                           test_data <span class="op">=</span> <span class="va">X_test</span>,</span>
+<span>                           target_var <span class="op">=</span> <span class="va">y_test</span><span class="op">)</span></span>
+<span><span class="va">pred</span><span class="op">$</span><span class="va">Performance</span>                <span class="co"># AUROC, AUPRC, Brier, log-loss, with 95% CI, baseline and p-value against chance</span></span>
+<span><span class="fu"><a href="reference/plot_classification_performance.html">plot_classification_performance</a></span><span class="op">(</span><span class="va">pred</span><span class="op">)</span><span class="op">$</span><span class="va">ROC</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="explaining-the-model">Explaining the model<a class="anchor" aria-label="anchor" href="#explaining-the-model"></a>
 </h3>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">shap</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/compute_shap_values.html">compute_shap_values</a></span><span class="op">(</span>model_trained <span class="op">=</span> <span class="va">res</span><span class="op">$</span><span class="va">Model</span>, task_type <span class="op">=</span> <span class="st">"classification"</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="training-and-testing-workflow">Training and Testing Workflow<a class="anchor" aria-label="anchor" href="#training-and-testing-workflow"></a>
-</h3>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/compute_features.ML.html">compute_features.ML</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X_train</span>, </span>
-<span>                           features_test <span class="op">=</span> <span class="va">X_test</span>, </span>
-<span>                           coldata <span class="op">=</span> <span class="va">data</span>,</span>
-<span>                           task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
-<span>                           trait <span class="op">=</span> <span class="st">"target"</span>,</span>
-<span>                           trait.positive <span class="op">=</span> <span class="st">"1"</span>,</span>
-<span>                           metric <span class="op">=</span> <span class="st">"AUROC"</span>,</span>
-<span>                           k_folds <span class="op">=</span> <span class="fl">5</span>,</span>
-<span>                           n_rep <span class="op">=</span> <span class="fl">10</span>,</span>
-<span>                           ncores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">shap</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/compute_shap_values.html">compute_shap_values</a></span><span class="op">(</span>model_trained <span class="op">=</span> <span class="va">res</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/plot_shap_summary.html">plot_shap_summary</a></span><span class="op">(</span><span class="va">shap</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
@@ -282,7 +285,15 @@
 </blockquote>
 </div>
 </div>
-  </main><aside class="col-md-3"><div class="license">
+  </main><aside class="col-md-3"><div class="links">
+<h2 data-toc-skip>Links</h2>
+<ul class="list-unstyled">
+<li><a href="https://github.com/VeraPancaldiLab/pipeML/" class="external-link">Browse source code</a></li>
+<li><a href="https://github.com/VeraPancaldiLab/pipeML/issues" class="external-link">Report a bug</a></li>
+</ul>
+</div>
+
+<div class="license">
 <h2 data-toc-skip>License</h2>
 <ul class="list-unstyled">
 <li><a href="LICENSE.html">Full license</a></li>

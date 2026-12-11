@@ -13,7 +13,7 @@ user-specified metric (AUROC or AUPRC)."><meta property="og:image" content="http
 
     <a class="navbar-brand me-2" href="../index.html">pipeML</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -31,8 +31,10 @@ user-specified metric (AUROC or AUPRC)."><meta property="og:image" content="http
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/VeraPancaldiLab/pipeML/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul></div>
 
 
@@ -41,7 +43,7 @@ user-specified metric (AUROC or AUPRC)."><meta property="og:image" content="http
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Perform repeated stratified k-fold cross-validation for model training and tuning</h1>
-
+      <small class="dont-index">Source: <a href="https://github.com/VeraPancaldiLab/pipeML/blob/main/R/classification_cv.R" class="external-link"><code>R/classification_cv.R</code></a></small>
       <div class="d-none name"><code>compute_k_fold_CV.Rd</code></div>
     </div>
 
@@ -59,17 +61,21 @@ user-specified metric (AUROC or AUPRC).</p>
 <span>  <span class="va">k_folds</span>,</span>
 <span>  <span class="va">n_rep</span>,</span>
 <span>  metric <span class="op">=</span> <span class="st">"AUROC"</span>,</span>
-<span>  file_name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  LODO <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  ncores <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  return <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  fold_construction_fun <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fold_construction_args_fixed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fold_construction_args_tunable <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  seed <span class="op">=</span> <span class="fl">123</span>,</span>
-<span>  preprocess <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  inner_cv <span class="op">=</span> <span class="st">"kfold"</span>,</span>
-<span>  cv_summary <span class="op">=</span> <span class="st">"median"</span></span>
+<span>  methods <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  custom_models <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  tune_grids <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  stacking <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  output_dir <span class="op">=</span> <span class="st">"Results"</span>,</span>
+<span>  search <span class="op">=</span> <span class="st">"grid"</span>,</span>
+<span>  tune_length <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>  covariates <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -92,12 +98,8 @@ named <code>target</code> corresponding to the response variable.</p></dd>
 
 <dt id="arg-metric">metric<a class="anchor" aria-label="anchor" href="#arg-metric"></a></dt>
 <dd><p>Character. Performance metric used for hyperparameter tuning
-and model selection: <code>"AUROC"</code> (default) or <code>"AUPRC"</code>.</p></dd>
-
-
-<dt id="arg-file-name">file_name<a class="anchor" aria-label="anchor" href="#arg-file-name"></a></dt>
-<dd><p>Character. File name used when saving output plots in the
-<code>Results/</code> directory.</p></dd>
+and model selection: <code>"AUROC"</code> (default), <code>"AUPRC"</code>, <code>"Brier"</code> or <code>"LogLoss"</code> (see
+<code><a href="train_models.html">train_models()</a></code>).</p></dd>
 
 
 <dt id="arg-lodo">LODO<a class="anchor" aria-label="anchor" href="#arg-lodo"></a></dt>
@@ -108,7 +110,7 @@ and model selection: <code>"AUROC"</code> (default) or <code>"AUPRC"</code>.</p>
 
 <dt id="arg-ncores">ncores<a class="anchor" aria-label="anchor" href="#arg-ncores"></a></dt>
 <dd><p>Integer. Number of cores used for parallel computation.
-If <code>NULL</code> (default), the computation is sequential. Not used when
+If <code>NULL</code> (default), the plan set with <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code> is used (sequential if none). Not used when
 <code>fold_construction_fun</code> is provided (the models are trained sequentially).</p></dd>
 
 
@@ -138,17 +140,6 @@ and final training.</p></dd>
 cross-validation. Each element should contain candidate values.</p></dd>
 
 
-<dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
-<dd><p>Integer. Random seed set before the folds are drawn, so fold assignment and model
-fitting are reproducible. <code>NULL</code> leaves the random number generator untouched.</p></dd>
-
-
-<dt id="arg-preprocess">preprocess<a class="anchor" aria-label="anchor" href="#arg-preprocess"></a></dt>
-<dd><p>Logical. If <code>TRUE</code> (default), near-zero variance and highly correlated features are
-removed with <code><a href="preprocess_features.html">preprocess_features()</a></code>: once on all training samples before the cross-validation, or,
-with <code>fold_construction_fun</code>, on the training part of each fold and on the final training set.</p></dd>
-
-
 <dt id="arg-inner-cv">inner_cv<a class="anchor" aria-label="anchor" href="#arg-inner-cv"></a></dt>
 <dd><p>Character. <code>"kfold"</code> (default): folds from <code>k_folds</code> and <code>n_rep</code> (stratified by
 cohort with <code>LODO = TRUE</code>). <code>"leave_one_cohort_out"</code>: one fold per cohort of the <code>dataset</code>
@@ -156,10 +147,28 @@ column, trained on the other cohorts and validated on that cohort; <code>k_folds
 <code>LODO</code> are not used.</p></dd>
 
 
-<dt id="arg-cv-summary">cv_summary<a class="anchor" aria-label="anchor" href="#arg-cv-summary"></a></dt>
-<dd><p>Character. How the metric of each hyperparameter combination and of each model is summarized
-across the cross-validation folds to select them: <code>"median"</code> (default) or <code>"mean"</code> (mean of the
-per-fold values, each fold weighted equally whatever its size).</p></dd>
+<dt id="arg-methods-custom-models-tune-grids">methods, custom_models, tune_grids<a class="anchor" aria-label="anchor" href="#arg-methods-custom-models-tune-grids"></a></dt>
+<dd><p>Models to train and their grids (see <code><a href="select_ml_models.html">select_ml_models()</a></code>):
+built-in model names (<code>NULL</code>: all), additional caret models, and grids replacing the default ones.</p></dd>
+
+
+<dt id="arg-stacking">stacking<a class="anchor" aria-label="anchor" href="#arg-stacking"></a></dt>
+<dd><p>Logical. If <code>TRUE</code>, a stacked ensemble of the models is added (<code>"STACK"</code>, see
+<code><a href="build_stacked_model.html">build_stacked_model()</a></code>).</p></dd>
+
+
+<dt id="arg-output-dir">output_dir<a class="anchor" aria-label="anchor" href="#arg-output-dir"></a></dt>
+<dd><p>Character. Folder of the plots saved with <code>return = TRUE</code>.</p></dd>
+
+
+<dt id="arg-search-tune-length">search, tune_length<a class="anchor" aria-label="anchor" href="#arg-search-tune-length"></a></dt>
+<dd><p>Grid (<code>"grid"</code>) or random (<code>"random"</code>, <code>tune_length</code> combinations per
+model) search of the hyperparameters (see <code><a href="model_grid.html">model_grid()</a></code>).</p></dd>
+
+
+<dt id="arg-covariates">covariates<a class="anchor" aria-label="anchor" href="#arg-covariates"></a></dt>
+<dd><p>Names of the covariate columns (coded by <code><a href="encode_covariates.html">encode_covariates()</a></code>), not penalized by the
+glmnet models (<code><a href="caret_train.html">caret_train()</a></code>).</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -167,9 +176,10 @@ per-fold values, each fold weighted equally whatever its size).</p></dd>
     <p>A list containing:</p><ul><li><p><code>Model</code>: the selected machine learning model, trained on all training samples</p></li>
 <li><p><code>ML_Models</code>: all trained machine learning models (models that predict the same value for all
 training samples are excluded)</p></li>
-<li><p><code>AUROC_median</code>, <code>AUPRC_median</code>: median and MAD (with <code>cv_summary = "mean"</code>: mean and SD)
-of the cross-validation AUROC and AUPRC of each model</p></li>
+<li><p><code>CV_metrics</code>: mean and SD across the cross-validation folds of every metric of each model, sorted by
+<code>metric</code></p></li>
 <li><p><code>Custom_output</code>: output of <code>fold_construction_fun</code> for the selected model (only with a custom function)</p></li>
+<li><p><code>Custom_output_per_model</code>: with tunable arguments of <code>fold_construction_fun</code>, its output for each model</p></li>
 </ul></div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
