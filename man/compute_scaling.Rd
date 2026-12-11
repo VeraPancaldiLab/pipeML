@@ -4,15 +4,20 @@
 \alias{compute_scaling}
 \title{Mean and SD used to scale the features}
 \usage{
-compute_scaling(X, method = c("pooled", "within_cohort"), cohort = NULL)
+compute_scaling(
+  X,
+  method = c("pooled", "within_cohort", "combat"),
+  cohort = NULL
+)
 }
 \arguments{
 \item{X}{Features of the training samples.}
 
 \item{method}{\code{"pooled"}: one mean and SD per feature from all the samples. \code{"within_cohort"}: one mean
-and SD per feature and cohort.}
+and SD per feature and cohort. \code{"combat"}: pooled mean and SD, then ComBat's location and scale of each
+cohort (\code{combat_cohort()}).}
 
-\item{cohort}{Cohort of each sample (needed for \code{"within_cohort"}).}
+\item{cohort}{Cohort of each sample (needed for \code{"within_cohort"} and \code{"combat"}).}
 }
 \value{
 A list with the method and the means and SDs. A feature with SD 0 (or a single sample) is only centred.

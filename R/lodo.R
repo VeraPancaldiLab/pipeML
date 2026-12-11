@@ -36,7 +36,10 @@
 #'   cohort. \code{"within_cohort"}: each cohort is centred and scaled with its own mean and SD, so that differences
 #'   of scale between cohorts are removed; a cohort not seen in training (the held-out cohort, or the validation
 #'   cohort of leave-one-cohort-out) uses its own mean and SD (computed from its features only, never its outcome).
-#'   A feature with an SD of 0 is only centred. \code{"none"}: no scaling. Learned inside each fold, after
+#'   A feature with an SD of 0 is only centred. \code{"combat"}: batch effects between the cohorts removed by ComBat (parametric empirical Bayes, as
+#'   \code{sva::ComBat()}), learned on the training samples; a cohort not seen in training gets its own location and
+#'   scale, estimated from its features only. The corrected features are centred and scaled with the mean and SD of
+#'   the training samples. \code{"none"}: no scaling. Learned inside each fold, after
 #'   \code{custom_features}.
 #' @param feature_selection Feature selection learned on the training samples of each fold (and, for the model
 #'   that predicts a held-out cohort, on all its training cohorts). \code{"none"}: all the features are kept. \code{"auc"}: the 20 features with the largest univariate
@@ -97,7 +100,7 @@
 #' lodo$Performance
 #' @export
 compute_lodo <- function(features, target_var = NULL, positive_class = NULL, cohort, time_var = NULL, event_var = NULL,
-                         custom_features = NULL, scaling = c("pooled", "within_cohort", "none"),
+                         custom_features = NULL, scaling = c("pooled", "within_cohort", "combat", "none"),
                          feature_selection = c("none", "auc", "lasso", "boruta"), covariates = NULL,
                          impute = c("none", "median"), ...) {
   scaling <- match.arg(scaling)
@@ -267,7 +270,7 @@ parse_custom_features <- function(custom_features) {
 #' \code{time} and \code{event} columns instead of \code{target}).
 #'
 #' The wrapped function takes an extra argument \code{cohort} (cohort of each row of \code{data}), needed for
-#' \code{scaling = "within_cohort"}: \code{train_models()} gives it \code{batch_var}.
+#' \code{scaling = "within_cohort"} and \code{"combat"}: \code{train_models()} gives it \code{batch_var}.
 #'
 #' @param fold_fun Your fold construction function (see \code{custom_features} in \code{train_models()}), run first;
 #'   the processing is applied to the features it builds. \code{NULL} (default): the features are used as they are.
@@ -275,8 +278,11 @@ parse_custom_features <- function(custom_features) {
 #'   samples of each fold, applied to its validation samples (and, for the final model, the mean and SD of all the
 #'   training samples, applied to new samples). \code{"within_cohort"}: each cohort is centred and scaled with its
 #'   own mean and SD; a cohort not seen in training uses its own mean and SD. It needs the cohort of each sample:
-#'   \code{train_models()} gives \code{batch_var}. A feature with an SD of 0 is only centred. \code{"none"}: no
-#'   scaling.
+#'   \code{train_models()} gives \code{batch_var}. A feature with an SD of 0 is only centred. \code{"combat"}: batch effects between the cohorts removed by ComBat (parametric empirical Bayes, as
+#'   \code{sva::ComBat()}), learned on the training samples; a cohort not seen in training gets its own location and
+#'   scale, estimated from its features only. The corrected features are centred and scaled with the mean and SD of
+#'   the training samples.
+#'   \code{"none"}: no scaling.
 #' @param feature_selection \code{"none"}: all the features are kept. \code{"auc"}: the 20 features with the largest univariate
 #'   effect, |AUROC - 0.5| (survival: |C-index - 0.5|), so that features associated in either direction are kept.
 #'   \code{"lasso"}: the features with a non-zero coefficient in a LASSO model (logistic, or Cox for survival) whose
@@ -314,7 +320,7 @@ parse_custom_features <- function(custom_features) {
 #' pred <- compute_prediction(res, X[-train_idx, ], target_var = y[-train_idx])
 #' pred$Performance
 #' @export
-with_fold_processing <- function(fold_fun = NULL, scaling = c("pooled", "within_cohort", "none"),
+with_fold_processing <- function(fold_fun = NULL, scaling = c("pooled", "within_cohort", "combat", "none"),
                                  feature_selection = c("none", "auc", "lasso", "boruta"),
                                  impute = c("none", "median"), covariates = NULL) {
 
@@ -361,8 +367,8 @@ with_fold_processing <- function(fold_fun = NULL, scaling = c("pooled", "within_
     if (feature_selection == "boruta" && !identical(outcome, "target")) {
       stop("feature_selection = \"boruta\" is only available for classification.\n")
     }
-    if (scaling == "within_cohort" && is.null(cohort)) {
-      stop("Within-cohort scaling needs the cohort of each sample: add `cohort` to fold_construction_args_fixed.\n")
+    if (scaling %in% c("within_cohort", "combat") && is.null(cohort)) {
+      stop("Within-cohort scaling and ComBat need the cohort of each sample: add `cohort` to fold_construction_args_fixed.\n")
     }
     # A fold function made by fold_features() receives the cohort too
     fold_args <- list(...)
@@ -454,8 +460,8 @@ prepare_identity_folds <- function(data, folds = NULL, bestune = NULL) {
 #' @param custom_output Custom output of a function made by \code{with_fold_processing()} (\code{Custom_output} of
 #'   \code{train_models()}), with \code{Selected_features}, \code{Scaling} and, if used, \code{Imputation} and
 #'   \code{Covariates}.
-#' @param cohort Cohort of each new sample, for within-cohort scaling. \code{NULL}: the new samples are one new
-#'   cohort, scaled with their own mean and SD.
+#' @param cohort Cohort of each new sample, for within-cohort scaling and ComBat. \code{NULL}: the new samples are
+#'   one new cohort, scaled with their own mean and SD (ComBat: their own location and scale).
 #' @return The selected features and the covariates of the new samples, with missing values filled and scaled.
 #' @examples
 #' data(data_example_classification)
@@ -481,7 +487,7 @@ prepare_test_features <- function(test_data, custom_output, cohort = NULL) {
   if (!is.null(custom_output$Imputation)) test_data <- impute_median(test_data, custom_output$Imputation)
   X <- test_data[, c(custom_output$Selected_features, custom_output$Covariates), drop = FALSE]
   if (!is.null(custom_output$Scaling)) {
-    if (is.null(cohort) && custom_output$Scaling$method == "within_cohort") cohort <- rep(".new_cohort", nrow(X))
+    if (is.null(cohort) && custom_output$Scaling$method != "pooled") cohort <- rep(".new_cohort", nrow(X))
     X <- apply_scaling(X, custom_output$Scaling, cohort)
   }
   X
@@ -491,11 +497,12 @@ prepare_test_features <- function(test_data, custom_output, cohort = NULL) {
 #'
 #' @param X Features of the training samples.
 #' @param method \code{"pooled"}: one mean and SD per feature from all the samples. \code{"within_cohort"}: one mean
-#'   and SD per feature and cohort.
-#' @param cohort Cohort of each sample (needed for \code{"within_cohort"}).
+#'   and SD per feature and cohort. \code{"combat"}: pooled mean and SD, then ComBat's location and scale of each
+#'   cohort (\code{combat_cohort()}).
+#' @param cohort Cohort of each sample (needed for \code{"within_cohort"} and \code{"combat"}).
 #' @return A list with the method and the means and SDs. A feature with SD 0 (or a single sample) is only centred.
 #' @keywords internal
-compute_scaling <- function(X, method = c("pooled", "within_cohort"), cohort = NULL) {
+compute_scaling <- function(X, method = c("pooled", "within_cohort", "combat"), cohort = NULL) {
   method <- match.arg(method)
   mean_sd <- function(M) {
     s <- apply(M, 2, stats::sd)
@@ -505,11 +512,55 @@ compute_scaling <- function(X, method = c("pooled", "within_cohort"), cohort = N
   X <- as.matrix(X)
   if (method == "pooled") return(c(list(method = method), mean_sd(X)))
 
-  if (is.null(cohort)) stop("`cohort` is needed for within-cohort scaling.\n")
+  if (is.null(cohort)) stop("`cohort` is needed for within-cohort scaling and ComBat.\n")
   cohort <- as.character(cohort)
   per_cohort <- list()
+  if (method == "combat") {
+    # as sva::ComBat() without covariates: grand mean, SD of the residuals after removing each cohort's mean
+    residuals <- X - rowsum(X, cohort)[cohort, , drop = FALSE] / as.vector(table(cohort)[cohort])
+    pooled <- list(center = colMeans(X), scale = sqrt(colMeans(residuals^2)))
+    pooled$scale[!is.finite(pooled$scale) | pooled$scale == 0] <- 1
+    S <- sweep(sweep(X, 2, pooled$center, "-"), 2, pooled$scale, "/")
+    for (co in unique(cohort)) per_cohort[[co]] <- combat_cohort(S[cohort == co, , drop = FALSE])
+    return(list(method = method, features = colnames(X), pooled = pooled, per_cohort = per_cohort))
+  }
   for (co in unique(cohort)) per_cohort[[co]] <- mean_sd(X[cohort == co, , drop = FALSE])
   list(method = method, features = colnames(X), per_cohort = per_cohort)
+}
+
+#' ComBat location and scale of one cohort
+#'
+#' Parametric empirical Bayes estimates of \code{sva::ComBat()} (\code{it.sol()}): the mean and variance of each
+#' standardized feature in the cohort, shrunk towards the cohort's average over the features.
+#'
+#' @param S Standardized features of the samples of one cohort (pooled mean and SD).
+#' @return A list with \code{center} (gamma) and \code{scale} (square root of delta), as \code{compute_scaling()}.
+#' @keywords internal
+combat_cohort <- function(S) {
+  n <- nrow(S)
+  g_hat <- colMeans(S)
+  if (n < 2) return(list(center = g_hat, scale = rep(1, ncol(S)))) # one sample: its mean only
+  d_hat <- apply(S, 2, stats::var)
+  g_bar <- mean(g_hat)
+  t2 <- stats::var(g_hat)
+  m <- mean(d_hat)
+  s2 <- stats::var(d_hat)
+  if (ncol(S) < 2 || !is.finite(t2) || !is.finite(s2) || t2 == 0 || s2 == 0) {
+    return(list(center = g_hat, scale = sqrt(pmax(d_hat, 1e-12)))) # no prior: the cohort's own mean and SD
+  }
+  a <- (2 * s2 + m^2) / s2
+  b <- (m * s2 + m^3) / s2
+  g <- g_hat
+  d <- d_hat
+  for (i in seq_len(1000)) {
+    g_new <- (t2 * n * g_hat + d * g_bar) / (t2 * n + d)
+    d_new <- (colSums(sweep(S, 2, g_new, "-")^2) / 2 + b) / (n / 2 + a - 1)
+    change <- max(abs(g_new - g) / abs(g), abs(d_new - d) / d, na.rm = TRUE)
+    g <- g_new
+    d <- d_new
+    if (change < 1e-4) break
+  }
+  list(center = g, scale = sqrt(d))
 }
 
 #' Scale features with the values of \code{compute_scaling()}
@@ -532,13 +583,17 @@ apply_scaling <- function(X, scaling, cohort = NULL) {
     return(as.data.frame(center_scale(M, scaling)))
   }
 
-  if (is.null(cohort)) stop("`cohort` is needed for within-cohort scaling.\n")
+  if (is.null(cohort)) stop("`cohort` is needed for within-cohort scaling and ComBat.\n")
   cohort <- as.character(cohort)
   M <- as.matrix(X[, scaling$features, drop = FALSE])
+  if (scaling$method == "combat") M <- center_scale(M, scaling$pooled)
   for (co in unique(cohort)) {
     rows <- cohort == co
     values <- scaling$per_cohort[[co]]
-    if (is.null(values)) values <- compute_scaling(M[rows, , drop = FALSE], "pooled") # cohort not seen in training
+    if (is.null(values)) { # cohort not seen in training: its own values, from its features only
+      values <- if (scaling$method == "combat") combat_cohort(M[rows, , drop = FALSE]) else
+        compute_scaling(M[rows, , drop = FALSE], "pooled")
+    }
     M[rows, ] <- center_scale(M[rows, , drop = FALSE], values)
   }
   as.data.frame(M)

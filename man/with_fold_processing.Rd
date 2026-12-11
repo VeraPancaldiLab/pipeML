@@ -6,7 +6,7 @@
 \usage{
 with_fold_processing(
   fold_fun = NULL,
-  scaling = c("pooled", "within_cohort", "none"),
+  scaling = c("pooled", "within_cohort", "combat", "none"),
   feature_selection = c("none", "auc", "lasso", "boruta"),
   impute = c("none", "median"),
   covariates = NULL
@@ -20,8 +20,11 @@ the processing is applied to the features it builds. \code{NULL} (default): the 
 samples of each fold, applied to its validation samples (and, for the final model, the mean and SD of all the
 training samples, applied to new samples). \code{"within_cohort"}: each cohort is centred and scaled with its
 own mean and SD; a cohort not seen in training uses its own mean and SD. It needs the cohort of each sample:
-\code{train_models()} gives \code{batch_var}. A feature with an SD of 0 is only centred. \code{"none"}: no
-scaling.}
+\code{train_models()} gives \code{batch_var}. A feature with an SD of 0 is only centred. \code{"combat"}: batch effects between the cohorts removed by ComBat (parametric empirical Bayes, as
+\code{sva::ComBat()}), learned on the training samples; a cohort not seen in training gets its own location and
+scale, estimated from its features only. The corrected features are centred and scaled with the mean and SD of
+the training samples.
+\code{"none"}: no scaling.}
 
 \item{feature_selection}{\code{"none"}: all the features are kept. \code{"auc"}: the 20 features with the largest univariate
 effect, |AUROC - 0.5| (survival: |C-index - 0.5|), so that features associated in either direction are kept.
@@ -56,7 +59,7 @@ with \code{prepare_test_features()}: \code{train_models()} stores this step with
 }
 \details{
 The wrapped function takes an extra argument \code{cohort} (cohort of each row of \code{data}), needed for
-\code{scaling = "within_cohort"}: \code{train_models()} gives it \code{batch_var}.
+\code{scaling = "within_cohort"} and \code{"combat"}: \code{train_models()} gives it \code{batch_var}.
 }
 \examples{
 data(data_example_classification)

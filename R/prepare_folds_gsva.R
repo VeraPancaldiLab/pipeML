@@ -1,6 +1,8 @@
 # Gene set scores of GSVA, ssGSEA, z-score and PLAGE computed inside each fold (added 2026-12-11). The GSVA package
 # scores each sample against the other samples of the matrix it is given; here the reference is the training samples
-# of the fold, so a new sample is scored against them only. Checked against GSVA::gsva() on the training samples.
+# of the fold, so a new sample is scored against them only. method = "gsva" calls GSVA::gsva() (training samples
+# alone, then the training samples plus one new sample at a time; user's decision, 2026-12-11); the other methods are
+# computed here with the training values. Checked against GSVA::gsva() on the training samples.
 
 #' Gene set scores (GSVA, ssGSEA, z-score, PLAGE) computed inside each fold
 #'
@@ -9,15 +11,24 @@
 #' kernel density; ssGSEA: normalization by the range of the scores; z-score and PLAGE: each gene's mean and SD,
 #' and PLAGE's singular vectors), so computed on all the samples at once they use the validation samples. Here they
 #' are learned on the training samples of each fold, and every other sample is scored against the training samples
-#' only. On the training samples the scores are those of \code{GSVA::gsva()} (default arguments, Gaussian kernel;
-#' ssGSEA \code{alpha = 0.25}, normalized); GSVA scores differ by less than 0.002, because the GSVA package reads the
-#' normal distribution from a table.
+#' only:
+#' \itemize{
+#'   \item \code{"gsva"}: \code{GSVA::gsva()} (Gaussian kernel) on the training samples gives their scores; each
+#'     other sample is scored by \code{GSVA::gsva()} on the training samples plus that sample alone, so its score
+#'     does not depend on the other new samples (one GSVA run per new sample). Requires the GSVA package.
+#'   \item \code{"ssgsea"}, \code{"zscore"}, \code{"plage"}: computed here, with the training range of the ssGSEA
+#'     scores, the training mean and SD of each gene, and PLAGE's singular vectors of the training samples. On the
+#'     training samples the scores are those of \code{GSVA::gsva()} (ssGSEA \code{alpha = 0.25}, normalized).
+#' }
 #'
 #' The features are gene expression values on a log scale (e.g. log2(TPM + 1)), samples x genes. Genes constant in
 #' the training samples are left out, as in GSVA; a gene set is scored if it has between \code{min_size} and
-#' \code{max_size} of the remaining genes. The GSVA package is not needed.
+#' \code{max_size} of the remaining genes.
 #'
-#' @param gene_sets Named list of gene sets (gene names as in the features).
+#' @param gene_sets A named list of gene sets (your own; gene names as in the features), or the name of a collection
+#'   of human gene sets with HGNC symbols: \code{"KEGG"}, \code{"REACTOME"} or \code{"Hallmark"} (MSigDB, from the
+#'   msigdbr package; KEGG is MSigDB's KEGG legacy collection) or \code{"PROGENy"} (the 500 top genes of each
+#'   PROGENy pathway, \code{decoupleR::get_progeny()}; their weights are not used).
 #' @param method \code{"gsva"} (default), \code{"ssgsea"}, \code{"zscore"} or \code{"plage"}.
 #' @param min_size,max_size Smallest and largest number of genes of a set. Defaults 5 and 500.
 #' @param tunable Named list of candidate values of \code{method}, \code{min_size} or \code{max_size}, tuned with
@@ -36,10 +47,11 @@
 #'
 #' @export
 prepare_gsva_folds <- function(gene_sets, method = "gsva", min_size = 5, max_size = 500, tunable = list()) {
-  if (!is.list(gene_sets) || is.null(names(gene_sets))) stop("`gene_sets` must be a named list of gene sets.")
+  gene_sets <- load_gene_sets(gene_sets) # a named list, or a collection loaded once, before the folds
   if (!all(unique(c(method, tunable$method)) %in% c("gsva", "ssgsea", "zscore", "plage"))) {
     stop("`method` must be \"gsva\", \"ssgsea\", \"zscore\" or \"plage\".")
   }
+  if ("gsva" %in% c(method, tunable$method)) require_package("GSVA", "GSVA")
   fixed <- list(method = method, min_size = min_size, max_size = max_size)
   fold_features(
     fit = function(x, method, min_size, max_size) {
@@ -49,7 +61,10 @@ prepare_gsva_folds <- function(gene_sets, method = "gsva", min_size = 5, max_siz
       sets <- sets[lengths(sets) >= min_size & lengths(sets) <= max_size]
       if (length(sets) == 0) stop("No gene set has between ", min_size, " and ", max_size, " of the genes.")
       fitted <- list(method = method, genes = colnames(x), sets = sets)
-      if (method == "gsva") fitted$reference <- x
+      if (method == "gsva") {
+        fitted$reference <- x
+        return(c(list(features = run_gsva(x, sets)), fitted)) # GSVA on the training samples alone
+      }
       if (method %in% c("zscore", "plage")) {
         fitted$center <- colMeans(x)
         fitted$scale <- apply(x, 2, stats::sd)
@@ -87,7 +102,7 @@ score_sets <- function(fitted, x) {
   if (length(missing) > 0) stop(length(missing), " genes of the training samples are missing, e.g. ", missing[1], ".")
   x <- as.matrix(x[, fitted$genes, drop = FALSE])
   out <- switch(fitted$method,
-    gsva = gsva_scores(x, fitted$reference, fitted$sets),
+    gsva = gsva_against_reference(x, fitted$reference, fitted$sets),
     ssgsea = ssgsea_scores(x, fitted$sets) / fitted$range,
     zscore = {
       z <- standardize(x, fitted$center, fitted$scale)
@@ -115,11 +130,29 @@ standardize <- function(x, center, scale) {
   sweep(sweep(x[, names(center), drop = FALSE], 2, center), 2, scale, "/")
 }
 
-#' GSVA scores against reference samples
+#' GSVA scores with GSVA::gsva()
 #'
-#' Internal helper of \code{prepare_gsva_folds()}: the method of \code{GSVA::gsva()} (Gaussian kernel, bandwidth =
-#' SD / 4, \code{tau = 1}, \code{mx.diff = TRUE}), with each gene's cumulative distribution estimated on the
-#' reference samples.
+#' Internal helper of \code{prepare_gsva_folds()}: \code{GSVA::gsva()} (Gaussian kernel, other arguments by default)
+#' on the samples given, which are also its reference.
+#'
+#' @param x Matrix (samples x genes).
+#' @param sets Named list of gene names.
+#'
+#' @return Matrix (samples x sets).
+#'
+#' @keywords internal
+run_gsva <- function(x, sets) {
+  param <- GSVA::gsvaParam(t(x), sets, kcdf = "Gaussian")
+  utils::capture.output(out <- suppressMessages(suppressWarnings(GSVA::gsva(param, verbose = FALSE))))
+  out <- t(as.matrix(out))[, names(sets), drop = FALSE] # GSVA 2 adds a geneSets attribute: dropped by as.matrix()/t()
+  attr(out, "geneSets") <- NULL
+  out
+}
+
+#' GSVA scores of new samples against the training samples
+#'
+#' Internal helper of \code{prepare_gsva_folds()}: each sample is scored by \code{GSVA::gsva()} on the training
+#' samples plus that sample alone, so its score does not depend on the other samples scored.
 #'
 #' @param x Matrix (samples x genes) of the samples to score.
 #' @param reference Matrix (samples x genes) of the training samples, same genes.
@@ -128,28 +161,12 @@ standardize <- function(x, center, scale) {
 #' @return Matrix (samples x sets).
 #'
 #' @keywords internal
-gsva_scores <- function(x, reference, sets) {
-  p <- ncol(x)
-  # kernel estimate of each gene's cumulative distribution at each sample, then log odds
-  density <- vapply(seq_len(p), function(g) {
-    ref <- reference[, g]
-    f <- rowMeans(stats::pnorm(outer(x[, g], ref, "-") / (stats::sd(ref) / 4)))
-    log(f / (1 - f))
-  }, numeric(nrow(x)))
-  if (!is.matrix(density)) density <- matrix(density, nrow = nrow(x))
-  set_idx <- lapply(sets, match, colnames(x))
-  rank_score <- abs(p - seq_len(p) + 1 - p / 2) # score of the gene at each position of the decreasing order
+gsva_against_reference <- function(x, reference, sets) {
+  rownames(reference) <- paste0("reference_", seq_len(nrow(reference))) # never the name of the new sample
   out <- t(vapply(seq_len(nrow(x)), function(j) {
-    pos <- integer(p)
-    pos[order(density[j, ], decreasing = TRUE)] <- seq_len(p)
-    vapply(set_idx, function(s) {
-      k <- length(s)
-      step <- rep(-1 / (p - k), p)
-      w <- rank_score[pos[s]]
-      step[pos[s]] <- w / sum(w)
-      walk <- cumsum(step)
-      max(0, walk) + min(0, walk)
-    }, numeric(1))
+    one <- x[j, , drop = FALSE]
+    rownames(one) <- "new_sample"
+    run_gsva(rbind(reference, one), sets)["new_sample", ]
   }, numeric(length(sets))))
   if (length(sets) == 1) out <- t(out)
   out

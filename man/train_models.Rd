@@ -22,7 +22,7 @@ train_models(
   stacking = FALSE,
   random_search = NULL,
   custom_features = NULL,
-  scaling = c("none", "pooled", "within_cohort"),
+  scaling = c("none", "pooled", "within_cohort", "combat"),
   feature_selection = c("none", "auc", "lasso", "boruta"),
   covariates = NULL,
   impute = c("none", "median"),
@@ -184,8 +184,9 @@ samples.}
 
 \item{scaling}{\code{"none"} (default), \code{"pooled"} (each feature centred and scaled with the mean and SD of
 the training samples of each fold, applied to its validation samples and, for the final model, to the test
-samples) or \code{"within_cohort"} (each cohort of \code{batch_var} with its own mean and SD; needs
-\code{batch_var}). Learned inside the folds, after \code{custom_features}. The default is \code{"none"} here
+samples), \code{"within_cohort"} (each cohort of \code{batch_var} with its own mean and SD; needs
+\code{batch_var}) or \code{"combat"} (batch effects between the cohorts of \code{batch_var} removed by ComBat,
+learned on the training samples; a new cohort gets its own location and scale, from its features only). Learned inside the folds, after \code{custom_features}. The default is \code{"none"} here
 but \code{"pooled"} in \code{compute_lodo()} and \code{with_fold_processing()}: in \code{train_models()},
 any scaling makes the classification models train one after another (\code{ncores} is not used), and SHAP
 values, permutation importance and partial dependence are then given on the scaled features. glmnet and the

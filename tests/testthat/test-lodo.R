@@ -29,6 +29,23 @@ test_that("within-cohort scaling centres every cohort, including one not seen in
   expect_error(apply_scaling(d$X, sc), "cohort")
 })
 
+test_that("ComBat: equal to sva::ComBat() on the training samples, a new cohort corrected from its own features", {
+  d <- make_cohorts()
+  X <- d$X
+  X$f2 <- X$f2 * rep(c(1, 3, 0.5), each = 30) # cohort differences of scale too
+  train <- d$cohort != "C"
+  sc <- compute_scaling(X[train, ], "combat", d$cohort[train])
+  Z <- apply_scaling(X, sc, d$cohort)
+  if (requireNamespace("sva", quietly = TRUE)) {
+    ref <- suppressMessages(sva::ComBat(t(as.matrix(X[train, ])), batch = d$cohort[train]))
+    expected <- sweep(sweep(t(ref), 2, sc$pooled$center, "-"), 2, sc$pooled$scale, "/")
+    expect_equal(as.matrix(Z[train, ]), expected, ignore_attr = TRUE, tolerance = 1e-6)
+  }
+  # the cohort shift is removed, also in the cohort not seen in training
+  expect_true(all(abs(tapply(Z$f2, d$cohort, mean)) < 0.3))
+  expect_equal(as.matrix(apply_scaling(X[!train, ], sc, d$cohort[!train])), as.matrix(Z[!train, ]), ignore_attr = TRUE)
+})
+
 test_that("feature selection keeps the informative feature", {
   d <- make_cohorts()
   target <- ifelse(d$y, "yes", "no")
@@ -90,6 +107,11 @@ test_that("compute_lodo(): one held-out prediction per cohort, everything learne
   expect_equal(nrow(out$Models$A$Model$trainingData), sum(d$cohort != "A"))
   expect_setequal(names(out$Models$A$Custom_output$Scaling$per_cohort), c("B", "C"))
   # the informative feature, shifted by cohort, is predictive once each cohort is scaled
+  expect_true(mean(out$Performance$Test_AUROC[out$Performance$Selected]) > 0.7)
+
+  # ComBat learned on the training cohorts, the held-out cohort corrected from its own features
+  out <- run(scaling = "combat")
+  expect_setequal(names(out$Models$A$Custom_output$Scaling$per_cohort), c("B", "C"))
   expect_true(mean(out$Performance$Test_AUROC[out$Performance$Selected]) > 0.7)
 
   # no processing (plain pipeML path)

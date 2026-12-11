@@ -32,7 +32,10 @@ samples of the cohort: chemokines (first principal component of the chemokine ge
 sample among the samples, per gene) and RIR (genes centred on the mean of the cohort; random gene sets matched
 on the expression bins of the cohort). They are learned on the training samples of each fold: a new sample is
 projected on the training principal component, ranked among the training samples, and centred and compared with
-random gene sets drawn on the training samples. On the training samples the scores are those of easier (genes
+random gene sets drawn on the training samples. The scores of one sample alone are computed once on all the
+training samples, before the cross-validation (they are found by computing the scores on a synthetic matrix
+and on half of its samples: a score is of one sample alone if no sample changes); with
+\code{scores} in \code{tunable}, those of all the candidates are always included. On the training samples the scores are those of easier (genes
 matched by name). Requires the easier and easierData packages.
 }
 \details{

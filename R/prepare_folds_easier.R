@@ -1,5 +1,6 @@
 # Immune response scores of easier (Lapuente-Santana et al. 2021) computed inside each fold (added 2026-12-11).
-# Most scores use one sample at a time and are computed by easier; chemokines (PCA), Davoli_IS (ranks across
+# Most scores use one sample at a time and are computed by easier once, before the folds (per_sample of
+# build_fold_features(), found by sample_independent()); chemokines (PCA), Davoli_IS (ranks across
 # samples) and RIR (genes centred on the cohort mean, random gene sets binned by the cohort means) use the other
 # samples, so they are learned on the training samples here.
 
@@ -12,7 +13,10 @@
 #' sample among the samples, per gene) and RIR (genes centred on the mean of the cohort; random gene sets matched
 #' on the expression bins of the cohort). They are learned on the training samples of each fold: a new sample is
 #' projected on the training principal component, ranked among the training samples, and centred and compared with
-#' random gene sets drawn on the training samples. On the training samples the scores are those of easier (genes
+#' random gene sets drawn on the training samples. The scores of one sample alone are computed once on all the
+#' training samples, before the cross-validation (they are found by computing the scores on a synthetic matrix
+#' and on half of its samples: a score is of one sample alone if no sample changes); with
+#' \code{scores} in \code{tunable}, those of all the candidates are always included. On the training samples the scores are those of easier (genes
 #' matched by name). Requires the easier and easierData packages.
 #'
 #' The features are gene expression in TPM (not log-transformed), samples x genes, with HGNC symbols as column
@@ -45,11 +49,18 @@ prepare_easier_folds <- function(scores = c("CYT", "Roh_IS", "chemokines", "Davo
   if (length(unknown) > 0) stop("Unknown easier scores: ", paste(unknown, collapse = ", "), ".")
   signatures <- suppressMessages(easierData::get_scores_signature_genes())
   fixed <- list(scores = scores, num_rounds = num_rounds)
-  fold_features(
+  # scores of one sample alone, found on a synthetic TPM matrix (computed by easier, once, before the folds)
+  all_scores <- if (is.null(tunable$scores)) scores else unique(unlist(tunable$scores))
+  genes <- unique(c(unlist(signatures), paste0("RND", 1:200)))
+  genes <- genes[!grepl("^[0-9.]+$", genes) & genes != ""]
+  synthetic <- withr::with_seed(1, matrix(2^stats::rnorm(10 * length(genes), 3, 2), 10,
+                                          dimnames = list(paste0("S", 1:10), genes)))
+  one_sample <- intersect(all_scores, sample_independent(function(x) run_easier(x, all_scores), synthetic))
+  build_fold_features(
     fit = function(x, scores, num_rounds) {
       tpm <- t(as.matrix(x))
       log_tpm <- log2(tpm + 1)
-      fitted <- list(scores = scores)
+      fitted <- list(scores = setdiff(scores, one_sample))
       if ("chemokines" %in% scores) {
         genes <- intersect(unlist(signatures$chemokines), rownames(tpm))
         pca <- stats::prcomp(t(log_tpm[genes, , drop = FALSE]), center = TRUE, scale. = TRUE)
@@ -63,7 +74,31 @@ prepare_easier_folds <- function(scores = c("CYT", "Roh_IS", "chemokines", "Davo
       c(list(features = easier_scores(fitted, x, training = TRUE)), fitted)
     },
     project = function(fitted, x) easier_scores(fitted, x),
-    fixed = fixed[setdiff(names(fixed), names(tunable))], tunable = tunable)
+    fixed = fixed[setdiff(names(fixed), names(tunable))], tunable = tunable,
+    per_sample = if (length(one_sample) > 0) function(x) run_easier(x, one_sample))
+}
+
+#' easier scores computed by easier
+#'
+#' Internal helper of \code{prepare_easier_folds()}: \code{easier::compute_scores_immune_response()}.
+#'
+#' @param x TPM (samples x genes).
+#' @param scores Names of easier scores.
+#'
+#' @return Data frame (samples x scores).
+#'
+#' @keywords internal
+run_easier <- function(x, scores) {
+  tpm <- t(as.matrix(x))
+  n <- ncol(tpm)
+  if (n == 1) tpm <- cbind(tpm, tpm) # easier's functions need two samples or more (results of the first kept)
+  utils::capture.output(s <- suppressMessages(easier::compute_scores_immune_response(
+    RNA_tpm = tpm, selected_scores = scores, verbose = FALSE)))
+  s <- as.data.frame(s)
+  rownames(s) <- NULL
+  s <- s[seq_len(n), intersect(scores, colnames(s)), drop = FALSE]
+  rownames(s) <- rownames(x)
+  s
 }
 
 #' easier scores of samples with what was learned on the training samples
@@ -83,13 +118,6 @@ easier_scores <- function(fitted, x, training = FALSE) {
   if (n == 1) tpm <- cbind(tpm, tpm) # easier's functions need two samples or more (results of the first kept)
   log_tpm <- log2(tpm + 1)
   out <- list()
-  per_sample <- intersect(fitted$scores, c("CYT", "Roh_IS", "IFNy", "Ayers_expIS", "Tcell_inflamed", "TLS",
-                                           "IMPRES", "MSI"))
-  if (length(per_sample) > 0) {
-    utils::capture.output(s <- suppressMessages(easier::compute_scores_immune_response(
-      RNA_tpm = tpm, selected_scores = per_sample, verbose = FALSE)))
-    out$per_sample <- s
-  }
   if (!is.null(fitted$chemokines)) {
     p <- fitted$chemokines
     z <- sweep(sweep(t(log_tpm[names(p$center), , drop = FALSE]), 2, p$center), 2, p$scale, "/")
@@ -109,6 +137,7 @@ easier_scores <- function(fitted, x, training = FALSE) {
     out$davoli <- data.frame(Davoli_IS = rowMeans(matrix(rank_norm, nrow = nrow(v))))
   }
   if (!is.null(fitted$rir)) out$rir <- score_rir(fitted$rir, log_tpm)
+  if (length(out) == 0) return(data.frame(row.names = rownames(x)))
   out <- do.call(cbind, unname(lapply(out, function(d) { rownames(d) <- NULL; d })))
   out <- out[seq_len(n), intersect(c(fitted$scores, "resF_down", "resF_up", "resF"), colnames(out)), drop = FALSE]
   rownames(out) <- rownames(x)

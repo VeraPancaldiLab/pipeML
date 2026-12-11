@@ -12,7 +12,7 @@ compute_lodo(
   time_var = NULL,
   event_var = NULL,
   custom_features = NULL,
-  scaling = c("pooled", "within_cohort", "none"),
+  scaling = c("pooled", "within_cohort", "combat", "none"),
   feature_selection = c("none", "auc", "lasso", "boruta"),
   covariates = NULL,
   impute = c("none", "median"),
@@ -51,7 +51,10 @@ training samples, and these values are applied to the validation samples of each
 cohort. \code{"within_cohort"}: each cohort is centred and scaled with its own mean and SD, so that differences
 of scale between cohorts are removed; a cohort not seen in training (the held-out cohort, or the validation
 cohort of leave-one-cohort-out) uses its own mean and SD (computed from its features only, never its outcome).
-A feature with an SD of 0 is only centred. \code{"none"}: no scaling. Learned inside each fold, after
+A feature with an SD of 0 is only centred. \code{"combat"}: batch effects between the cohorts removed by ComBat (parametric empirical Bayes, as
+\code{sva::ComBat()}), learned on the training samples; a cohort not seen in training gets its own location and
+scale, estimated from its features only. The corrected features are centred and scaled with the mean and SD of
+the training samples. \code{"none"}: no scaling. Learned inside each fold, after
 \code{custom_features}.}
 
 \item{feature_selection}{Feature selection learned on the training samples of each fold (and, for the model

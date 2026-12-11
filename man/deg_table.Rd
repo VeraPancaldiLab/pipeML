@@ -11,7 +11,7 @@ deg_table(x, y, method)
 
 \item{y}{Factor with levels \code{"no"}, \code{"yes"}.}
 
-\item{method}{\code{"limma"}, \code{"edgeR"} or \code{"DESeq2"}.}
+\item{method}{\code{"limma"}, \code{"voom"}, \code{"edgeR"} or \code{"DESeq2"}.}
 }
 \value{
 Data frame with \code{gene}, \code{logFC}, \code{stat} (signed statistic), \code{pvalue}, sorted by

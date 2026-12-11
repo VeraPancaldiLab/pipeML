@@ -15,8 +15,8 @@ built for the new samples (for example by the \code{test} function of \code{cust
 \code{train_models()}), with \code{Selected_features}, \code{Scaling} and, if used, \code{Imputation} and
 \code{Covariates}.}
 
-\item{cohort}{Cohort of each new sample, for within-cohort scaling. \code{NULL}: the new samples are one new
-cohort, scaled with their own mean and SD.}
+\item{cohort}{Cohort of each new sample, for within-cohort scaling and ComBat. \code{NULL}: the new samples are
+one new cohort, scaled with their own mean and SD (ComBat: their own location and scale).}
 }
 \value{
 The selected features and the covariates of the new samples, with missing values filled and scaled.

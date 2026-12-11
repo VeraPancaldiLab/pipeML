@@ -183,13 +183,19 @@ with version 0.0.2, install it with `pak::pkg_install("VeraPancaldiLab/pipeML@v0
   the final model, writes the fold files, checks the features returned, and stops with the fold's name if a step
   fails. Features are given to `fit()` and `project()` with their own names (e.g. HLA-A), and to the models with
   syntactic names.
+* `scaling = "combat"` in `train_models()` (needs `batch_var`), `compute_lodo()` and `with_fold_processing()`:
+  batch effects between cohorts removed by ComBat (parametric empirical Bayes, as `sva::ComBat()`, without
+  depending on sva), learned on the training samples of each fold; a cohort not seen in training is corrected
+  with its own location and scale, from its features only.
 * Ready-made fold functions, made with `fold_features()`, for analyses that use the other samples or the outcome:
   `prepare_pca_folds()`, `prepare_nmf_folds()`, `prepare_wgcna_folds()`, `prepare_wtcna_folds()` (CellTFusion's TF
   modules), `prepare_mofa_folds()`, `prepare_gsva_folds()` (GSVA, ssGSEA, z-score and PLAGE scored against the
-  training samples; the scores of `GSVA::gsva()` on the training samples), `prepare_deg_folds()` (limma, edgeR or
-  DESeq2, optionally summarized by ORA or GSEA gene sets), `prepare_msviper_folds()`, `prepare_moon_folds()`
-  (COSMOS/MOON), `prepare_aracne_folds()` (ARACNe-AP), `prepare_easier_folds()` (easier's immune response scores;
-  chemokines, Davoli_IS and RIR learned on the training samples), `prepare_racing_folds()` (RaCInG), and
+  training samples, on your own gene sets or on KEGG, REACTOME, Hallmark or PROGENy by name; GSVA by `GSVA::gsva()` on the training samples plus one new sample at a time), `prepare_deg_folds()` (limma, limma-voom, edgeR or
+  DESeq2, optionally summarized by ORA or GSEA gene sets: your own, or KEGG, REACTOME, Hallmark or PROGENy by name), `prepare_differential_TFs_folds()` (differentially active TFs: a decoupleR statistic on the DE signature, permutation p-values, as BioinfoTools' `compute.TFs.activity.DEG()`; CollecTRI by default), `prepare_moon_folds()`
+  (COSMOS/MOON: differentially active TFs, found as in `prepare_differential_TFs_folds()`, are the anchors; each
+  sample's MOON scores of the anchors and of the upstream nodes are its features), `prepare_easier_folds()` (easier's immune response scores;
+  chemokines, Davoli_IS and RIR learned on the training samples; the scores of one sample alone computed once, before the folds),
+  `prepare_racing_folds()` (RaCInG), and
   `prepare_multideconv_folds()` and `prepare_celltfusion_folds()` (moved from multideconv and CellTFusion). Their
   packages are suggested, not required.
 

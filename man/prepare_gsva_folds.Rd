@@ -13,7 +13,10 @@ prepare_gsva_folds(
 )
 }
 \arguments{
-\item{gene_sets}{Named list of gene sets (gene names as in the features).}
+\item{gene_sets}{A named list of gene sets (your own; gene names as in the features), or the name of a collection
+of human gene sets with HGNC symbols: \code{"KEGG"}, \code{"REACTOME"} or \code{"Hallmark"} (MSigDB, from the
+msigdbr package; KEGG is MSigDB's KEGG legacy collection) or \code{"PROGENy"} (the 500 top genes of each
+PROGENy pathway, \code{decoupleR::get_progeny()}; their weights are not used).}
 
 \item{method}{\code{"gsva"} (default), \code{"ssgsea"}, \code{"zscore"} or \code{"plage"}.}
 
@@ -34,14 +37,20 @@ sample, with the methods of the GSVA package. These scores use the other samples
 kernel density; ssGSEA: normalization by the range of the scores; z-score and PLAGE: each gene's mean and SD,
 and PLAGE's singular vectors), so computed on all the samples at once they use the validation samples. Here they
 are learned on the training samples of each fold, and every other sample is scored against the training samples
-only. On the training samples the scores are those of \code{GSVA::gsva()} (default arguments, Gaussian kernel;
-ssGSEA \code{alpha = 0.25}, normalized); GSVA scores differ by less than 0.002, because the GSVA package reads the
-normal distribution from a table.
+only:
+\itemize{
+\item \code{"gsva"}: \code{GSVA::gsva()} (Gaussian kernel) on the training samples gives their scores; each
+other sample is scored by \code{GSVA::gsva()} on the training samples plus that sample alone, so its score
+does not depend on the other new samples (one GSVA run per new sample). Requires the GSVA package.
+\item \code{"ssgsea"}, \code{"zscore"}, \code{"plage"}: computed here, with the training range of the ssGSEA
+scores, the training mean and SD of each gene, and PLAGE's singular vectors of the training samples. On the
+training samples the scores are those of \code{GSVA::gsva()} (ssGSEA \code{alpha = 0.25}, normalized).
+}
 }
 \details{
 The features are gene expression values on a log scale (e.g. log2(TPM + 1)), samples x genes. Genes constant in
 the training samples are left out, as in GSVA; a gene set is scored if it has between \code{min_size} and
-\code{max_size} of the remaining genes. The GSVA package is not needed.
+\code{max_size} of the remaining genes.
 }
 \examples{
 \dontrun{

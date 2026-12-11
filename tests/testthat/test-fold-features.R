@@ -42,6 +42,45 @@ test_that("fold_features(): fit() on the training samples of each fold, project(
   expect_equal(unname(as.matrix(cf$test(res$Custom_output, d$X[71:90, ]))), unname(expected))
 })
 
+test_that("build_fold_features(): per-sample features computed once and added to the fold features", {
+  skip_on_cran()
+  local_temp_wd()
+  d <- sim_classification(n = 90)
+  calls <- 0
+  cf <- pipeML:::build_fold_features(
+    fit = function(x) {
+      pca <- stats::prcomp(x, center = TRUE, scale. = TRUE)
+      list(features = pca$x[, 1:2], pca = pca)
+    },
+    project = function(fitted, x) stats::predict(fitted$pca, x)[, 1:2, drop = FALSE],
+    per_sample = function(x) {
+      calls <<- calls + 1
+      data.frame(total = rowSums(x))
+    })
+  set.seed(1)
+  res <- suppressWarnings(suppressMessages(train_models(d$X[1:70, ], target_var = d$y[1:70], task_type = "classification",
+                                                        positive_class = "R", methods = "LASSO",
+                                                        k_folds = 3, n_rep = 1, custom_features = cf)))
+  expect_equal(calls, 1) # once for the folds and the final model
+  expect_equal(setdiff(colnames(res$Model$trainingData), ".outcome"), c("PC1", "PC2", "total"))
+  new <- cf$test(res$Custom_output, d$X[71:90, ])
+  expect_equal(new$total, unname(rowSums(d$X[71:90, ])))
+  expect_length(predict(res, d$X[71:90, ]), 20)
+  # only per-sample features: fit() may build none
+  cf <- pipeML:::build_fold_features(fit = function(x) list(features = data.frame(row.names = rownames(x))),
+                      project = function(fitted, x) data.frame(row.names = rownames(x)),
+                      per_sample = function(x) data.frame(total = rowSums(x), first = x[[1]]))
+  res <- suppressWarnings(suppressMessages(train_models(d$X[1:70, ], target_var = d$y[1:70], task_type = "classification",
+                                                        positive_class = "R", methods = "LASSO",
+                                                        k_folds = 3, n_rep = 1, custom_features = cf)))
+  expect_length(predict(res, d$X[71:90, ]), 20)
+  expect_error(pipeML:::build_fold_features(function(x) x, function(fitted, x) x, per_sample = 1), "per_sample")
+  # sample_independent(): a per-sample score is found, a score centred on the samples is not
+  x <- d$X[1:10, ]
+  found <- pipeML:::sample_independent(function(x) data.frame(own = rowSums(x), centred = rowSums(scale(x))), x)
+  expect_equal(found, "own")
+})
+
 test_that("fold_features(): outcome, cohort and per-sample data are given to fit() for its samples only", {
   skip_on_cran()
   local_temp_wd()
@@ -176,11 +215,11 @@ sim_deg <- function() {
   list(X = as.data.frame(X), C = as.data.frame(C), y = y, sets = sets, net = net, tr = c(1:40, 51:90), te = c(41:50, 91:100))
 }
 
-test_that("prepare_deg_folds() and prepare_msviper_folds(): chosen on the training samples, scored on new ones", {
+test_that("prepare_deg_folds() and prepare_differential_TFs_folds(): chosen on the training samples, scored on new ones", {
   skip_on_cran()
   skip_if_not_installed("limma")
   skip_if_not_installed("edgeR")
-  skip_if_not_installed("viper")
+  skip_if_not_installed("decoupleR")
   local_temp_wd()
   set.seed(5)
   d <- sim_deg()
@@ -203,11 +242,18 @@ test_that("prepare_deg_folds() and prepare_msviper_folds(): chosen on the traini
   scores <- predict_features(res, d$X[d$te, ])
   expect_true(all(colMeans(scores[d$y[d$te] == "R", ]) > colMeans(scores[d$y[d$te] == "NR", ])))
   expect_error(prepare_deg_folds(enrichment = "ORA"), "gene_sets")
-  # msVIPER: TF1 (activates the up genes) and TF2 (represses the down genes) are the master regulators
-  res <- train(d$X, prepare_msviper_folds(d$net, n_tfs = 2, n_perm = 100))
-  expect_setequal(names(res$Custom_output$regulon), c("TF1", "TF2"))
+  # differentially active TFs: TF1 (activates the up genes) and TF2 (represses the down genes)
+  res <- train(d$X, prepare_differential_TFs_folds(d$net, statistic = "ulm", n_tfs = 2, n_perm = 100))
+  expect_setequal(res$Custom_output$tfs, c("TF1", "TF2"))
+  expect_equal(res$Custom_output$tf_deg$TF[1:2], res$Custom_output$tfs)
   act <- predict_features(res, d$X[d$te, ])
   expect_true(all(colMeans(act[d$y[d$te] == "R", ]) > colMeans(act[d$y[d$te] == "NR", ])))
+  # a new sample is scored alone: same activity whatever the other new samples
+  expect_equal(as.matrix(predict_features(res, d$X[d$te[1:2], ])), as.matrix(act[1:2, ]))
+  # limma-voom on counts
+  res <- train(d$C, prepare_differential_TFs_folds(d$net, method = "voom", statistic = "ulm", n_tfs = 2, n_perm = 100))
+  expect_setequal(res$Custom_output$tfs, c("TF1", "TF2"))
+  expect_error(prepare_differential_TFs_folds(d$net, statistic = "gsva"), "statistic")
 })
 
 test_that("prepare_deg_folds(): DESeq2 and GSEA", {
@@ -227,27 +273,69 @@ test_that("prepare_deg_folds(): DESeq2 and GSEA", {
   expect_setequal(names(res$Custom_output$sets), c("UP", "DOWN"))
 })
 
+test_that("prepare_deg_folds(): gene sets given by the name of a collection", {
+  skip_on_cran()
+  skip_on_ci() # msigdbr >= 10 and PROGENy download their data
+  skip_if_not_installed("msigdbr")
+  skip_if_not_installed("limma")
+  local_temp_wd()
+  expect_error(load_gene_sets("GO"), "one of")
+  expect_error(load_gene_sets(list(c("A", "B"))), "named list")
+  custom <- list(SET = c("A", "B"))
+  expect_identical(load_gene_sets(custom), custom)
+  hallmark <- load_gene_sets("Hallmark")
+  expect_length(hallmark, 50)
+  expect_true("HALLMARK_INTERFERON_GAMMA_RESPONSE" %in% names(hallmark))
+  expect_true(all(startsWith(names(load_gene_sets("KEGG")), "KEGG_")))
+  expect_true(all(startsWith(names(load_gene_sets("REACTOME")), "REACTOME_")))
+  progeny <- if (requireNamespace("decoupleR", quietly = TRUE)) tryCatch(load_gene_sets("PROGENy"), error = function(e) NULL)
+  if (!is.null(progeny)) { # NULL offline (PROGENy is downloaded from OmniPath)
+    expect_length(progeny, 14)
+    expect_true(all(lengths(progeny) == 500))
+  }
+  # end to end on the Gide cohort (HGNC symbols), Hallmark sets chosen by ORA in each fold
+  X <- t(counts_example[, rownames(coldata_example)])
+  set.seed(1)
+  res <- suppressWarnings(suppressMessages(
+    train_models(X, target_var = coldata_example$Response, task_type = "classification", positive_class = "R",
+                 methods = "LASSO", k_folds = 3, n_rep = 1,
+                 custom_features = prepare_deg_folds(n_genes = 200, enrichment = "ORA", gene_sets = "Hallmark",
+                                                     n_sets = 5))))
+  expect_true(all(startsWith(names(res$Custom_output$sets), "HALLMARK_")))
+  expect_length(predict(res, X[1:3, ]), 3)
+  # prepare_gsva_folds() takes the same names
+  set.seed(1)
+  res <- suppressWarnings(suppressMessages(
+    train_models(X, target_var = coldata_example$Response, task_type = "classification", positive_class = "R",
+                 methods = "LASSO", k_folds = 3, n_rep = 1,
+                 custom_features = prepare_gsva_folds("Hallmark", method = "zscore"))))
+  expect_true(all(startsWith(colnames(res$Custom_output$features), "HALLMARK_")))
+  expect_error(prepare_gsva_folds("GO"), "one of")
+})
+
 test_that("prepare_gsva_folds(): the scores of GSVA::gsva() on the training samples, new samples against them", {
   skip_on_cran()
+  skip_if_not_installed("GSVA")
   local_temp_wd()
   set.seed(7)
   d <- sim_deg()
   fit <- function(m, x) environment(prepare_gsva_folds(d$sets, method = m)$build)$fit(x = x, method = m, min_size = 5, max_size = 500)
   x <- as.matrix(d$X[d$tr, 1:400])
-  if (requireNamespace("GSVA", quietly = TRUE)) {
-    for (m in c("gsva", "ssgsea", "zscore", "plage")) {
-      # GSVA >= 1.50 interface (parameter objects; GSVA 2 removed gsva(matrix, sets, method = ))
-      param <- switch(m, gsva = GSVA::gsvaParam(t(x), d$sets, kcdf = "Gaussian"), ssgsea = GSVA::ssgseaParam(t(x), d$sets),
-                      zscore = GSVA::zscoreParam(t(x), d$sets), plage = GSVA::plageParam(t(x), d$sets))
-      ref <- suppressWarnings(utils::capture.output(r <- GSVA::gsva(param, verbose = FALSE)))
-      attr(r, "geneSets") <- NULL # GSVA 2 attaches the gene sets to the scores
-      expect_equal(unname(t(fit(m, x)$features)[rownames(r), ]), unname(r), tolerance = if (m == "gsva") 0.01 else 1e-8)
-    }
+  for (m in c("gsva", "ssgsea", "zscore", "plage")) {
+    # GSVA >= 1.50 interface (parameter objects; GSVA 2 removed gsva(matrix, sets, method = ))
+    param <- switch(m, gsva = GSVA::gsvaParam(t(x), d$sets, kcdf = "Gaussian"), ssgsea = GSVA::ssgseaParam(t(x), d$sets),
+                    zscore = GSVA::zscoreParam(t(x), d$sets), plage = GSVA::plageParam(t(x), d$sets))
+    ref <- suppressWarnings(utils::capture.output(r <- GSVA::gsva(param, verbose = FALSE)))
+    attr(r, "geneSets") <- NULL # GSVA 2 attaches the gene sets to the scores
+    expect_equal(unname(t(fit(m, x)$features)[rownames(r), ]), unname(r), tolerance = 1e-8)
   }
   # a new sample is scored against the training samples only: its score does not depend on the other new samples
   fitted <- fit("gsva", x)
   new <- as.matrix(d$X[d$te, 1:400])
   expect_equal(score_sets(fitted, new)[1:3, ], score_sets(fitted, new[1:3, ]))
+  # gsva: a new sample is scored by GSVA::gsva() on the training samples plus that sample
+  one <- GSVA::gsva(GSVA::gsvaParam(t(rbind(x, new[1, , drop = FALSE])), fitted$sets, kcdf = "Gaussian"), verbose = FALSE)
+  expect_equal(unname(score_sets(fitted, new)[1, ]), unname(as.matrix(one)[names(fitted$sets), rownames(new)[1]]), tolerance = 1e-8)
   res <- suppressWarnings(suppressMessages(
     train_models(d$X[d$tr, ], target_var = d$y[d$tr], task_type = "classification", positive_class = "R",
                  methods = "LASSO", k_folds = 3, n_rep = 1, custom_features = prepare_gsva_folds(d$sets))))
@@ -273,15 +361,21 @@ test_that("prepare_easier_folds(): easier's scores on the training samples, new 
   utils::capture.output(ref <- suppressMessages(easier::compute_scores_immune_response(t(tpm[1:40, ]), scores, verbose = FALSE)))
   set.seed(1)
   out <- fit(x = as.data.frame(tpm[1:40, ]), scores = scores, num_rounds = 1000)
-  expect_equal(as.matrix(out$features[, colnames(ref)]), as.matrix(ref), ignore_attr = TRUE)
+  # CYT and Tcell_inflamed use each sample alone: found by sample_independent(), computed once, not by fit()
+  per_sample <- environment(prepare_easier_folds(scores)$build)$per_sample
+  expect_setequal(environment(per_sample)$one_sample, c("CYT", "Tcell_inflamed"))
+  expect_setequal(colnames(out$features), c("chemokines", "Davoli_IS", "resF_down", "resF_up", "resF"))
+  features <- cbind(out$features, pipeML:::run_easier(tpm[1:40, ], c("CYT", "Tcell_inflamed")))
+  expect_equal(as.matrix(features[, colnames(ref)]), as.matrix(ref), ignore_attr = TRUE)
   # a new sample's scores do not depend on the other new samples
   new <- as.data.frame(tpm[41:60, ])
   expect_equal(pipeML:::easier_scores(out, new)[1, ], pipeML:::easier_scores(out, new[1, ]), ignore_attr = TRUE)
-  y <- ifelse(out$features$CYT[1:40] > stats::median(out$features$CYT[1:40]), "R", "NR")
+  y <- ifelse(features$CYT > stats::median(features$CYT), "R", "NR")
   res <- suppressWarnings(suppressMessages(
     train_models(as.data.frame(tpm[1:40, ]), target_var = y, task_type = "classification", positive_class = "R",
                  methods = "LASSO", k_folds = 3, n_rep = 1, custom_features = prepare_easier_folds(scores, num_rounds = 50))))
   expect_length(predict(res, new), 20)
+  expect_setequal(colnames(predict_features(res, new)), c(colnames(out$features), "CYT", "Tcell_inflamed"))
 })
 
 test_that("prepare_moon_folds(): TF anchors and upstream nodes chosen on the training samples", {
@@ -304,44 +398,17 @@ test_that("prepare_moon_folds(): TF anchors and upstream nodes chosen on the tra
     x[y == "R", tg] <- x[y == "R", tg] + 0.5
   }
   x <- as.data.frame(x)
-  cf <- prepare_moon_folds(rbind(net, up), tf_network = net, n_tfs = 6, n_nodes = 1, n_steps = 2)
+  cf <- prepare_moon_folds(rbind(net, up), tf_network = net, statistic = "ulm", n_perm = 100, n_tfs = 6, n_nodes = 1,
+                           n_steps = 2)
   res <- suppressWarnings(suppressMessages(
     train_models(x[c(1:25, 31:55), ], target_var = y[c(1:25, 31:55)], task_type = "classification",
                  positive_class = "R", methods = "LASSO", k_folds = 3, n_rep = 1, custom_features = cf)))
   expect_true(all(paste0("TF", 1:5) %in% names(res$Custom_output$anchors)))
+  expect_equal(res$Custom_output$tf_deg$TF[1:5], names(res$Custom_output$anchors)[1:5]) # from the DE signature
   expect_equal(setdiff(res$Custom_output$nodes, names(res$Custom_output$anchors)), "U1") # U1 activates TF1-TF5
   new <- x[c(26:30, 56:60), ]
   expect_equal(predict_features(res, new)[1, ], predict_features(res, new[1, ]), ignore_attr = TRUE)
   expect_length(predict(res, new), 10)
-})
-
-test_that("prepare_aracne_folds(): network and modes of regulation inferred on the training samples", {
-  skip_on_cran()
-  jar <- Sys.getenv("ARACNE_JAR") # path to aracne.jar; the test runs only when it is set
-  skip_if_not(nzchar(jar) && file.exists(jar) && nzchar(Sys.which("java")), "ARACNE_JAR not set")
-  skip_if_not_installed("decoupleR")
-  local_temp_wd()
-  set.seed(3)
-  n <- 80
-  y <- rep(c("R", "NR"), each = n / 2)
-  tfs <- paste0("TF", 1:10)
-  act <- matrix(stats::rnorm(n * 10), n, dimnames = list(NULL, tfs))
-  act[, 1] <- act[, 1] + ifelse(y == "R", 1, -1)
-  x <- matrix(stats::rnorm(n * 300, sd = 0.5), n, dimnames = list(paste0("S", 1:n), paste0("G", 1:300)))
-  for (k in 1:10) {
-    tg <- ((k - 1) * 25 + 1):(k * 25)
-    x[, tg] <- x[, tg] + outer(act[, k], ifelse(tg %% 2 == 0, 1, -1))
-  }
-  x <- as.data.frame(cbind(act, x) + 5)
-  tr <- c(1:30, 41:70)
-  res <- suppressWarnings(suppressMessages(
-    train_models(x[tr, ], target_var = y[tr], task_type = "classification", positive_class = "R", methods = "LASSO",
-                 k_folds = 3, n_rep = 1, custom_features = prepare_aracne_folds(jar, tfs, bootstraps = 5, p_value = 1e-4))))
-  tf1 <- res$Custom_output$network[res$Custom_output$network$source == "TF1", ]
-  g <- as.integer(sub("G", "", tf1$target))
-  expect_true(all(g <= 25))
-  expect_equal(tf1$mor, ifelse(g %% 2 == 0, 1, -1))
-  expect_length(predict(res, x[-tr, ]), 20)
 })
 
 test_that("prepare_racing_folds(): cell type profiles learned on the training samples, each sample scored alone", {

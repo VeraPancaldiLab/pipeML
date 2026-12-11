@@ -1,69 +1,76 @@
-# Upstream regulators found by COSMOS/MOON computed inside each fold (added 2026-12-11), as in CellTBool's
-# MOON_network.qmd: TF anchors chosen with the outcome, the prior knowledge network pruned backward from them, and
-# MOON scores of the upstream nodes. Made with fold_features().
+# Upstream regulators found by COSMOS/MOON computed inside each fold (added 2026-12-11): the differentially active
+# TFs of the training samples (as prepare_differential_TFs_folds()) are the anchors, the prior knowledge network is
+# pruned backward from them as in CellTBool's MOON_network.qmd, and the MOON scores of each sample are the features.
+# Made with fold_features().
 
 #' Upstream regulators (COSMOS/MOON) computed inside each fold
 #'
 #' Features for \code{custom_features} of \code{train_models()} and \code{compute_lodo()} (classification). On the
 #' training samples of each fold:
 #' \enumerate{
-#'   \item the TF activity of each sample is computed with decoupleR's \code{run_ulm()} on its genes standardized
-#'     with the means and SDs of the training samples (a sample at a time);
-#'   \item the \code{n_tfs} TFs whose activity differs most between the two classes (largest absolute Welch t
-#'     statistic) are the anchors;
+#'   \item the differentially active TFs between the two classes are found as in
+#'     \code{prepare_differential_TFs_folds()}: differential expression (\code{method}), the signature scored with
+#'     decoupleR (\code{statistic}) and permutation p-values; the \code{n_tfs} TFs with the smallest p-values that
+#'     are in the network are the anchors, with their scores;
 #'   \item the prior knowledge network is pruned to the genes measured and to the nodes upstream of the anchors
 #'     within \code{n_steps} steps, and compressed (cosmosR's \code{meta_network_cleanup()},
-#'     \code{keep_observable_neighbours()}, \code{compress_same_children()});
-#'   \item \code{cosmosR::moon()} is run with the t statistics of the anchors, and the \code{n_nodes} upstream nodes
-#'     with the largest absolute MOON scores are kept.
+#'     \code{keep_observable_neighbours()}, \code{compress_same_children()}), as CellTBool's MOON analysis;
+#'   \item \code{cosmosR::moon()} is run with the scores of the anchors, and the \code{n_nodes} upstream nodes with
+#'     the largest absolute MOON scores are kept.
 #' }
-#' The features of a sample (training or new) are the MOON scores of the anchors and of these nodes when MOON is run
-#' on this sample's TF activities, in the network learned on the training samples. Requires the cosmosR and
-#' decoupleR packages.
+#' The features of a sample (training or new) are its MOON scores of the anchors and of these nodes: the activities
+#' of the anchors in this sample (decoupleR, \code{statistic}, on its genes standardized with the means and SDs of the
+#' training samples, so relative to the training samples) given to \code{moon()} on the network learned on the
+#' training samples. Requires the cosmosR and decoupleR packages (and limma, edgeR or DESeq2 for \code{method}).
 #'
-#' The features are gene expression values on a log scale (e.g. log2(TPM + 1)), samples x genes.
+#' One \code{moon()} run per sample, in each fold and for new samples; with \code{statistic = "consensus"}, the
+#' permutations take about 90 s per fold for 1000 permutations and 5000 genes (\code{"ulm"}: about 15 s).
 #'
-#' @param network Prior knowledge network: data frame with \code{source}, \code{target} and \code{mor} (or
-#'   \code{interaction}), e.g. \code{decoupleR::get_collectri()}, or a multilayer network of COSMOS.
-#' @param tf_network Regulons used for the TF activities (\code{source}, \code{target}, \code{mor}). Default: \code{network}.
+#' @param network Prior knowledge network: \code{"CollecTRI"} (default) or a data frame with \code{source},
+#'   \code{target} and \code{mor} (or \code{interaction}), e.g. a multilayer network of COSMOS.
+#' @param tf_network Regulons used for the TF activities (\code{"CollecTRI"} or \code{source}, \code{target},
+#'   \code{mor}). Default: \code{network}.
+#' @param method,statistic,n_perm,min_size Differential expression method, decoupleR statistic, number of
+#'   permutations and minimum number of targets: see \code{prepare_differential_TFs_folds()}. \code{"limma"} takes
+#'   log expression (e.g. log2(TPM + 1)); \code{"voom"}, \code{"edgeR"} and \code{"DESeq2"} take raw counts (the
+#'   activities of the samples are then computed on their log-CPM).
 #' @param n_tfs Number of TF anchors. Default 20.
 #' @param n_nodes Number of upstream nodes kept. Default 20.
 #' @param n_steps Number of steps upstream of the anchors (\code{n_layers} of \code{moon()}). Default 7, as CellTBool.
-#' @param tunable Named list of candidate values of \code{n_tfs}, \code{n_nodes} or \code{n_steps}, tuned with the
-#'   models (see \code{fold_features()}).
+#' @param tunable Named list of candidate values of \code{method}, \code{statistic}, \code{n_tfs}, \code{n_nodes},
+#'   \code{n_steps}, \code{n_perm} or \code{min_size}, tuned with the models (see \code{fold_features()}).
 #'
 #' @return The \code{custom_features} argument of \code{train_models()} (see \code{fold_features()}). The custom
-#'   output of the final model has \code{features}, \code{anchors} (t statistics), \code{moon} (MOON scores of the
-#'   contrast on all the training samples) and the compressed network.
+#'   output of the final model has \code{features}, \code{tf_deg} (score and p-value of every TF), \code{anchors}
+#'   (their scores), \code{moon} (MOON scores of the contrast on all the training samples) and the compressed
+#'   network.
 #'
 #' @examples
 #' \dontrun{
 #' res <- train_models(expression, target_var = response, task_type = "classification", positive_class = "R",
-#'                     custom_features = prepare_moon_folds(network = decoupleR::get_collectri()))
+#'                     custom_features = prepare_moon_folds())
 #' }
 #'
 #' @export
-prepare_moon_folds <- function(network, tf_network = network, n_tfs = 20, n_nodes = 20, n_steps = 7,
-                               tunable = list()) {
+prepare_moon_folds <- function(network = "CollecTRI", tf_network = network, method = "limma",
+                               statistic = "consensus", n_tfs = 20, n_nodes = 20, n_steps = 7, n_perm = 1000,
+                               min_size = 5, tunable = list()) {
   require_package("cosmosR", "cosmosR")
   if (!"moon" %in% getNamespaceExports("cosmosR")) {
     stop("prepare_moon_folds() needs cosmosR >= 1.19.1 (Bioconductor >= 3.23, R >= 4.6), which exports moon(). Install ",
          "it with pak::pkg_install(\"saezlab/cosmosR\").\n", call. = FALSE)
   }
-  require_package("decoupleR", "decoupleR")
-  network <- as.data.frame(network)
+  tf_network <- check_tf_options(tf_network, method, statistic, tunable)
+  network <- if (identical(network, "CollecTRI")) tf_network else as.data.frame(network)
   if (is.null(network$interaction)) network$interaction <- network$mor
   if (!all(c("source", "target", "interaction") %in% colnames(network))) {
-    stop("`network` must have columns source, target and mor (or interaction).")
+    stop("`network` must be \"CollecTRI\" or have columns source, target and mor (or interaction).")
   }
   pkn <- network[, c("source", "interaction", "target")]
-  tf_network <- as.data.frame(tf_network)
-  if (!all(c("source", "target", "mor") %in% colnames(tf_network))) {
-    stop("`tf_network` must have columns source, target and mor.")
-  }
-  fixed <- list(n_tfs = n_tfs, n_nodes = n_nodes, n_steps = n_steps)
+  fixed <- list(method = method, statistic = statistic, n_tfs = n_tfs, n_nodes = n_nodes, n_steps = n_steps,
+                n_perm = n_perm, min_size = min_size)
   project <- function(fitted, x) {
-    acts <- tf_activity(fitted, x)
+    acts <- tf_activity(fitted, x, tf_network)
     out <- t(vapply(seq_len(nrow(acts)), function(i) {
       scores <- run_moon(fitted, acts[i, names(fitted$anchors)])
       v <- scores[fitted$nodes]
@@ -75,25 +82,25 @@ prepare_moon_folds <- function(network, tf_network = network, n_tfs = 20, n_node
     out
   }
   fold_features(
-    fit = function(x, y, n_tfs, n_nodes, n_steps) {
+    fit = function(x, y, method, statistic, n_tfs, n_nodes, n_steps, n_perm, min_size) {
       if (inherits(y, "Surv")) stop("prepare_moon_folds() is for classification.")
       x <- as.matrix(x)
-      scale <- apply(x, 2, stats::sd)
+      # 1. differentially active TFs of the training samples (as prepare_differential_TFs_folds())
+      tf_deg <- differential_tfs(x, y, tf_network, method, statistic, n_perm, min_size)
+      # genes standardized with the training means and SDs for the activities of each sample
+      expr <- log_expression(x, colnames(x), method)
+      scale <- apply(expr, 2, stats::sd)
       scale[!is.finite(scale) | scale == 0] <- 1
-      fitted <- list(center = colMeans(x), scale = scale, tf_network = tf_network, n_steps = n_steps)
-      acts <- tf_activity(fitted, x)
-      pos <- acts[y == "yes", , drop = FALSE]
-      neg <- acts[y == "no", , drop = FALSE]
-      t_stat <- (colMeans(pos) - colMeans(neg)) /
-        sqrt(apply(pos, 2, stats::var) / nrow(pos) + apply(neg, 2, stats::var) / nrow(neg))
-      t_stat <- t_stat[is.finite(t_stat)]
-      anchors <- t_stat[order(abs(t_stat), decreasing = TRUE)][seq_len(min(n_tfs, length(t_stat)))]
-      # network pruned backward from the anchors, as CellTBool's MOON_network.qmd
+      fitted <- list(method = method, statistic = statistic, min_size = min_size, center = colMeans(expr),
+                     scale = scale, n_steps = n_steps, tf_deg = tf_deg)
+      # 2. network pruned backward from the anchors, as CellTBool's MOON_network.qmd
       ns <- asNamespace("cosmosR")
       quiet <- function(expr) { utils::capture.output(v <- suppressMessages(suppressWarnings(expr))); v }
       meta <- quiet(cosmosR::meta_network_cleanup(pkn))
       meta <- quiet(get("filter_pkn_expressed_genes", ns)(colnames(x), meta_pkn = meta))
-      anchors <- quiet(get("filter_input_nodes_not_in_pkn", ns)(anchors, meta))
+      candidates <- stats::setNames(tf_deg$score, tf_deg$TF)
+      in_network <- quiet(get("filter_input_nodes_not_in_pkn", ns)(candidates, meta))
+      anchors <- candidates[intersect(names(candidates), names(in_network))][seq_len(min(n_tfs, length(in_network)))]
       meta <- quiet(get("keep_observable_neighbours", ns)(meta, n_steps, names(anchors)))
       anchors <- quiet(get("filter_input_nodes_not_in_pkn", ns)(anchors, meta))
       if (length(anchors) == 0) stop("No TF anchor is in the network.")
@@ -101,6 +108,7 @@ prepare_moon_folds <- function(network, tf_network = network, n_tfs = 20, n_node
       fitted$compressed <- compressed
       fitted$network <- quiet(cosmosR::meta_network_cleanup(compressed$compressed_network))
       fitted$anchors <- anchors
+      # 3. MOON on the contrast: the upstream nodes that explain the anchors
       contrast <- run_moon(fitted, anchors)
       upstream <- setdiff(names(contrast), names(anchors))
       upstream <- upstream[order(abs(contrast[upstream]), decreasing = TRUE)][seq_len(min(n_nodes, length(upstream)))]
@@ -114,25 +122,21 @@ prepare_moon_folds <- function(network, tf_network = network, n_tfs = 20, n_node
 
 #' TF activities of samples with genes standardized with the training means and SDs
 #'
-#' Internal helper of \code{prepare_moon_folds()}: decoupleR's \code{run_ulm()}, a sample at a time.
+#' Internal helper of \code{prepare_moon_folds()}: decoupleR (\code{tf_scores()}), a sample at a time, on the log
+#' expression (\code{log_expression()}) of each sample standardized with the training means and SDs.
 #'
-#' @param fitted List with \code{center}, \code{scale}, \code{tf_network}.
+#' @param fitted List with \code{method}, \code{statistic}, \code{min_size}, \code{center}, \code{scale}.
 #' @param x Matrix or data frame (samples x genes).
+#' @param tf_network Regulons (\code{source}, \code{target}, \code{mor}).
 #'
 #' @return Matrix (samples x TFs).
 #'
 #' @keywords internal
-tf_activity <- function(fitted, x) {
-  genes <- names(fitted$center)
-  missing <- setdiff(genes, colnames(x))
-  if (length(missing) > 0) stop(length(missing), " genes of the training samples are missing, e.g. ", missing[1], ".")
-  z <- sweep(sweep(as.matrix(x[, genes, drop = FALSE]), 2, fitted$center), 2, fitted$scale, "/")
+tf_activity <- function(fitted, x, tf_network) {
+  expr <- log_expression(x, names(fitted$center), fitted$method)
+  z <- sweep(sweep(expr, 2, fitted$center), 2, fitted$scale, "/")
   if (is.null(rownames(z))) rownames(z) <- paste0("Sample", seq_len(nrow(z)))
-  acts <- suppressMessages(decoupleR::run_ulm(t(z), fitted$tf_network, .source = "source", .target = "target",
-                                              .mor = "mor", minsize = 5))
-  out <- matrix(NA_real_, nrow(z), length(unique(acts$source)), dimnames = list(rownames(z), sort(unique(acts$source))))
-  out[cbind(match(acts$condition, rownames(z)), match(acts$source, colnames(out)))] <- acts$score
-  out
+  tf_scores(t(z), tf_network, fitted$statistic, fitted$min_size)
 }
 
 #' MOON scores of the nodes of the network learned on the training samples

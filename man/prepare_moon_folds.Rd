@@ -5,19 +5,29 @@
 \title{Upstream regulators (COSMOS/MOON) computed inside each fold}
 \usage{
 prepare_moon_folds(
-  network,
+  network = "CollecTRI",
   tf_network = network,
+  method = "limma",
+  statistic = "consensus",
   n_tfs = 20,
   n_nodes = 20,
   n_steps = 7,
+  n_perm = 1000,
+  min_size = 5,
   tunable = list()
 )
 }
 \arguments{
-\item{network}{Prior knowledge network: data frame with \code{source}, \code{target} and \code{mor} (or
-\code{interaction}), e.g. \code{decoupleR::get_collectri()}, or a multilayer network of COSMOS.}
+\item{network}{Prior knowledge network: \code{"CollecTRI"} (default) or a data frame with \code{source},
+\code{target} and \code{mor} (or \code{interaction}), e.g. a multilayer network of COSMOS.}
 
-\item{tf_network}{Regulons used for the TF activities (\code{source}, \code{target}, \code{mor}). Default: \code{network}.}
+\item{tf_network}{Regulons used for the TF activities (\code{"CollecTRI"} or \code{source}, \code{target},
+\code{mor}). Default: \code{network}.}
+
+\item{method, statistic, n_perm, min_size}{Differential expression method, decoupleR statistic, number of
+permutations and minimum number of targets: see \code{prepare_differential_TFs_folds()}. \code{"limma"} takes
+log expression (e.g. log2(TPM + 1)); \code{"voom"}, \code{"edgeR"} and \code{"DESeq2"} take raw counts (the
+activities of the samples are then computed on their log-CPM).}
 
 \item{n_tfs}{Number of TF anchors. Default 20.}
 
@@ -25,39 +35,42 @@ prepare_moon_folds(
 
 \item{n_steps}{Number of steps upstream of the anchors (\code{n_layers} of \code{moon()}). Default 7, as CellTBool.}
 
-\item{tunable}{Named list of candidate values of \code{n_tfs}, \code{n_nodes} or \code{n_steps}, tuned with the
-models (see \code{fold_features()}).}
+\item{tunable}{Named list of candidate values of \code{method}, \code{statistic}, \code{n_tfs}, \code{n_nodes},
+\code{n_steps}, \code{n_perm} or \code{min_size}, tuned with the models (see \code{fold_features()}).}
 }
 \value{
 The \code{custom_features} argument of \code{train_models()} (see \code{fold_features()}). The custom
-output of the final model has \code{features}, \code{anchors} (t statistics), \code{moon} (MOON scores of the
-contrast on all the training samples) and the compressed network.
+output of the final model has \code{features}, \code{tf_deg} (score and p-value of every TF), \code{anchors}
+(their scores), \code{moon} (MOON scores of the contrast on all the training samples) and the compressed
+network.
 }
 \description{
 Features for \code{custom_features} of \code{train_models()} and \code{compute_lodo()} (classification). On the
 training samples of each fold:
 \enumerate{
-\item the TF activity of each sample is computed with decoupleR's \code{run_ulm()} on its genes standardized
-with the means and SDs of the training samples (a sample at a time);
-\item the \code{n_tfs} TFs whose activity differs most between the two classes (largest absolute Welch t
-statistic) are the anchors;
+\item the differentially active TFs between the two classes are found as in
+\code{prepare_differential_TFs_folds()}: differential expression (\code{method}), the signature scored with
+decoupleR (\code{statistic}) and permutation p-values; the \code{n_tfs} TFs with the smallest p-values that
+are in the network are the anchors, with their scores;
 \item the prior knowledge network is pruned to the genes measured and to the nodes upstream of the anchors
 within \code{n_steps} steps, and compressed (cosmosR's \code{meta_network_cleanup()},
-\code{keep_observable_neighbours()}, \code{compress_same_children()});
-\item \code{cosmosR::moon()} is run with the t statistics of the anchors, and the \code{n_nodes} upstream nodes
-with the largest absolute MOON scores are kept.
+\code{keep_observable_neighbours()}, \code{compress_same_children()}), as CellTBool's MOON analysis;
+\item \code{cosmosR::moon()} is run with the scores of the anchors, and the \code{n_nodes} upstream nodes with
+the largest absolute MOON scores are kept.
 }
-The features of a sample (training or new) are the MOON scores of the anchors and of these nodes when MOON is run
-on this sample's TF activities, in the network learned on the training samples. Requires the cosmosR and
-decoupleR packages.
+The features of a sample (training or new) are its MOON scores of the anchors and of these nodes: the activities
+of the anchors in this sample (decoupleR, \code{statistic}, on its genes standardized with the means and SDs of the
+training samples, so relative to the training samples) given to \code{moon()} on the network learned on the
+training samples. Requires the cosmosR and decoupleR packages (and limma, edgeR or DESeq2 for \code{method}).
 }
 \details{
-The features are gene expression values on a log scale (e.g. log2(TPM + 1)), samples x genes.
+One \code{moon()} run per sample, in each fold and for new samples; with \code{statistic = "consensus"}, the
+permutations take about 90 s per fold for 1000 permutations and 5000 genes (\code{"ulm"}: about 15 s).
 }
 \examples{
 \dontrun{
 res <- train_models(expression, target_var = response, task_type = "classification", positive_class = "R",
-                    custom_features = prepare_moon_folds(network = decoupleR::get_collectri()))
+                    custom_features = prepare_moon_folds())
 }
 
 }

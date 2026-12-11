@@ -4,17 +4,20 @@
 \alias{tf_activity}
 \title{TF activities of samples with genes standardized with the training means and SDs}
 \usage{
-tf_activity(fitted, x)
+tf_activity(fitted, x, tf_network)
 }
 \arguments{
-\item{fitted}{List with \code{center}, \code{scale}, \code{tf_network}.}
+\item{fitted}{List with \code{method}, \code{statistic}, \code{min_size}, \code{center}, \code{scale}.}
 
 \item{x}{Matrix or data frame (samples x genes).}
+
+\item{tf_network}{Regulons (\code{source}, \code{target}, \code{mor}).}
 }
 \value{
 Matrix (samples x TFs).
 }
 \description{
-Internal helper of \code{prepare_moon_folds()}: decoupleR's \code{run_ulm()}, a sample at a time.
+Internal helper of \code{prepare_moon_folds()}: decoupleR (\code{tf_scores()}), a sample at a time, on the log
+expression (\code{log_expression()}) of each sample standardized with the training means and SDs.
 }
 \keyword{internal}

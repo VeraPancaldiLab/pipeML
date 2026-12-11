@@ -16,3 +16,4 @@
 ^vignettes/pipeML_preview\.html$
 ^man/figures/MLpipeline.*\.png$
 ^man/figures/pipeML\.svg$
+^omnipathr-log$
