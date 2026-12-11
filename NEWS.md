@@ -186,6 +186,9 @@ with version 0.0.2, install it with `pak::pkg_install("VeraPancaldiLab/pipeML@v0
 
 ## Bug fixes
 
+* Survival models predicting a time (bagged trees, conditional inference tree, oblique random forest): with
+  censored >= 0.4.0, a sample whose median survival is not reached got no prediction (NA), which stopped
+  `compute_leaderboard()`. It now gets the longest observed time of the training samples (the lowest risk).
 * `compute_leaderboard()` did not find the selected model when the custom features had a test function.
 * With custom features, the features of the final models (all training samples) are built once, or once per
   combination of tunable feature parameters, instead of once per model (16 times by default). With a fold function

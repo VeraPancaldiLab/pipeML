@@ -416,6 +416,14 @@ predict_and_evaluate_survival <- function(model_fit,
   })
 
   # ---------------------------------------------------------------------------
+  # censored >= 0.4.0 predicts no time (NA) when the survival curve of a sample stays above 0.5 (its median survival
+  # is not reached, e.g. with bagged trees): that sample is expected to survive longer than the follow-up, so it gets
+  # the longest observed time of the training samples (the lowest risk)
+  if (".pred_time" %in% names(preds) && anyNA(preds$.pred_time)) {
+    y <- workflows::extract_mold(model_fit)$outcomes[[1]]
+    preds$.pred_time[is.na(preds$.pred_time)] <- max(y[, "time"])
+  }
+
   # Standardize prediction output into a numeric tibble
   # ---------------------------------------------------------------------------
   # Prediction outputs vary by engine:
