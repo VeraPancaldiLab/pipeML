@@ -240,6 +240,7 @@ test_that("prepare_gsva_folds(): the scores of GSVA::gsva() on the training samp
       param <- switch(m, gsva = GSVA::gsvaParam(t(x), d$sets, kcdf = "Gaussian"), ssgsea = GSVA::ssgseaParam(t(x), d$sets),
                       zscore = GSVA::zscoreParam(t(x), d$sets), plage = GSVA::plageParam(t(x), d$sets))
       ref <- suppressWarnings(utils::capture.output(r <- GSVA::gsva(param, verbose = FALSE)))
+      attr(r, "geneSets") <- NULL # GSVA 2 attaches the gene sets to the scores
       expect_equal(unname(t(fit(m, x)$features)[rownames(r), ]), unname(r), tolerance = if (m == "gsva") 0.01 else 1e-8)
     }
   }
