@@ -75,7 +75,7 @@ Suggests:
 Remotes:
     VeraPancaldiLab/multideconv,
     VeraPancaldiLab/CellTFusion,
-    VeraPancaldiLab/RaCInG_package
+    RaCInG=VeraPancaldiLab/RaCInG_package
 LazyData: true
 LazyDataCompression: bzip2
 VignetteBuilder: knitr

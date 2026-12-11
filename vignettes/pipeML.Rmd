@@ -18,11 +18,11 @@ knitr::opts_chunk$set(
 
 ## Installation
 
-Install `pipeML` 0.0.3 from GitHub, with the packages of all its models:
+Install the latest version of `pipeML` from GitHub, with the packages of all its models:
 
 ```{r, eval=FALSE}
 # install.packages("pak")
-pak::pkg_install("VeraPancaldiLab/pipeML@v0.0.3", dependencies = TRUE)
+pak::pkg_install("VeraPancaldiLab/pipeML", dependencies = TRUE)
 ```
 
 The packages of the models (e.g. `glmnet`, `ranger`, `xgboost`, `censored` for survival) are suggested, not required: `dependencies = TRUE` installs them. Without them, `train_models()` skips the models whose package is missing, with a warning (a model named in `methods` whose package is missing stops with an error). You don't need to load any of them: `pipeML` loads them when needed.
