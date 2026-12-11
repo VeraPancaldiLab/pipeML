@@ -474,11 +474,11 @@ of new samples:</p>
 <code class="sourceCode R"><span><span class="va">res_survival</span></span>
 <span><span class="co">#&gt; pipeML model (survival)</span></span>
 <span><span class="co">#&gt; Selected model: rand_forest_aorsf - trained on 117 samples and 8 features</span></span>
-<span><span class="co">#&gt; Cross-validation C-index (mean over 3 resamples): 0.63 (SD 0.048)</span></span>
+<span><span class="co">#&gt; Cross-validation C-index (mean over 3 resamples): 0.627 (SD 0.077)</span></span>
 <span><span class="co">#&gt; 6 models compared: see summary() and autoplot()</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">res_survival</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                         model Mean_CINDEX  SD_CINDEX</span></span>
-<span><span class="co">#&gt; 1           rand_forest_aorsf   0.6304887 0.04795519</span></span>
+<span><span class="co">#&gt; 1           rand_forest_aorsf   0.6272207 0.07653153</span></span>
 <span><span class="co">#&gt; 2 proportional_hazards_glmnet   0.6102835 0.05812682</span></span>
 <span><span class="co">#&gt; 3            survreg_flexsurv   0.5980181 0.06385587</span></span>
 <span><span class="co">#&gt; 4             cox_ph_survival   0.5972575 0.05762681</span></span>
@@ -486,7 +486,7 @@ of new samples:</p>
 <span><span class="co">#&gt; 6      decision_tree_partykit   0.5000000 0.00000000</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">res_survival</span>, <span class="va">X_test</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, <span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;         2         4         6        15        17 </span></span>
-<span><span class="co">#&gt; -420.2087 -254.6012 -262.8843 -383.7001 -314.9167</span></span></code></pre></div>
+<span><span class="co">#&gt; -425.3994 -275.5262 -295.2564 -390.9571 -319.1389</span></span></code></pre></div>
 <p>The selected model trained on all training samples with the tuned
 hyperparameters (a fitted <code>workflows</code> object), and those
 hyperparameters:</p>
@@ -507,11 +507,11 @@ hyperparameters:</p>
 <span><span class="co">#&gt;                 N events: 81</span></span>
 <span><span class="co">#&gt;                  N trees: 500</span></span>
 <span><span class="co">#&gt;       N predictors total: 8</span></span>
-<span><span class="co">#&gt;    N predictors per node: 2</span></span>
-<span><span class="co">#&gt;  Average leaves per tree: 14.576</span></span>
-<span><span class="co">#&gt; Min observations in leaf: 2</span></span>
+<span><span class="co">#&gt;    N predictors per node: 4</span></span>
+<span><span class="co">#&gt;  Average leaves per tree: 7.368</span></span>
+<span><span class="co">#&gt; Min observations in leaf: 11</span></span>
 <span><span class="co">#&gt;       Min events in leaf: 1</span></span>
-<span><span class="co">#&gt;           OOB stat value: 0.59</span></span>
+<span><span class="co">#&gt;           OOB stat value: 0.58</span></span>
 <span><span class="co">#&gt;            OOB stat type: Harrell's C-index</span></span>
 <span><span class="co">#&gt;      Variable importance: anova</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -520,7 +520,7 @@ hyperparameters:</p>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 3</span></span></span>
 <span><span class="co">#&gt;   trees min_n  mtry</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>   500     2     2</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>   500    11     4</span></span></code></pre></div>
 <p>Cross-validation performance: mean and SD of the C-index of every
 model over the resamples (the selected model first, as
 <code>summary(res_survival)</code>), and the C-index of the selected
@@ -528,7 +528,7 @@ model in each resample:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res_survival</span><span class="op">$</span><span class="va">CV_metrics</span></span>
 <span><span class="co">#&gt;                         model Mean_CINDEX  SD_CINDEX</span></span>
-<span><span class="co">#&gt; 1           rand_forest_aorsf   0.6304887 0.04795519</span></span>
+<span><span class="co">#&gt; 1           rand_forest_aorsf   0.6272207 0.07653153</span></span>
 <span><span class="co">#&gt; 2 proportional_hazards_glmnet   0.6102835 0.05812682</span></span>
 <span><span class="co">#&gt; 3            survreg_flexsurv   0.5980181 0.06385587</span></span>
 <span><span class="co">#&gt; 4             cox_ph_survival   0.5972575 0.05762681</span></span>
@@ -536,9 +536,9 @@ model in each resample:</p>
 <span><span class="co">#&gt; 6      decision_tree_partykit   0.5000000 0.00000000</span></span>
 <span><span class="va">res_survival</span><span class="op">$</span><span class="va">Model</span><span class="op">$</span><span class="va">resample</span></span>
 <span><span class="co">#&gt;      CINDEX   Resample</span></span>
-<span><span class="co">#&gt; 1 0.6559140 Fold1.Rep1</span></span>
-<span><span class="co">#&gt; 2 0.6603774 Fold2.Rep1</span></span>
-<span><span class="co">#&gt; 3 0.5751748 Fold3.Rep1</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 0.6308244 Fold1.Rep1</span></span>
+<span><span class="co">#&gt; 2 0.7018868 Fold2.Rep1</span></span>
+<span><span class="co">#&gt; 3 0.5489510 Fold3.Rep1</span></span></code></pre></div>
 <p><code>ggplot2::autoplot(res_survival)</code> plots the C-index of all
 models across resamples (Figure 1); with <code>output_dir</code>, the
 plot is also saved there (<code>CINDEX_CV_methods.pdf</code>).</p>
@@ -576,8 +576,8 @@ useful model beats its baseline, and <code>Chance_pvalue</code> tests it
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pred_survival</span><span class="op">$</span><span class="va">Performance</span></span>
 <span><span class="co">#&gt;   Metric  Estimate     Lower     Upper  Baseline Chance_pvalue</span></span>
-<span><span class="co">#&gt; 1 CINDEX 0.6302187 0.5097393 0.7374271 0.5000000    0.00999001</span></span>
-<span><span class="co">#&gt; 2    IBS 0.1644841 0.1355780 0.1929926 0.1725375    0.29070929</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 CINDEX 0.6590457 0.5515964 0.7589148 0.5000000   0.002997003</span></span>
+<span><span class="co">#&gt; 2    IBS 0.1569721 0.1316797 0.1849458 0.1725375   0.127872128</span></span></code></pre></div>
 <p>The C-index summarizes the ranking of the samples over the whole
 follow-up. <code><a href="../reference/compute_prediction.html">compute_prediction()</a></code> also evaluates the
 predicted survival probabilities at given follow-up times
@@ -602,9 +602,9 @@ time.</li>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pred_survival</span><span class="op">$</span><span class="va">Time_metrics</span></span>
 <span><span class="co">#&gt;   Time       AUC AUC_lower AUC_upper     Brier Brier_lower Brier_upper</span></span>
-<span><span class="co">#&gt; 1  135 0.7310518 0.4312560 0.9673518 0.1111858  0.06910085   0.1633158</span></span>
-<span><span class="co">#&gt; 2  218 0.7740670 0.6015633 0.9197486 0.1958500  0.15155166   0.2391218</span></span>
-<span><span class="co">#&gt; 3  361 0.6020656 0.4274500 0.7694106 0.3266343  0.24235341   0.4167017</span></span></code></pre></div>
+<span><span class="co">#&gt; 1  135 0.7444569 0.4136667 0.9955712 0.1077744  0.06323128   0.1618506</span></span>
+<span><span class="co">#&gt; 2  218 0.7701145 0.5985840 0.9212701 0.1844098  0.14282291   0.2303723</span></span>
+<span><span class="co">#&gt; 3  361 0.6102456 0.4355344 0.7811460 0.3126204  0.23421919   0.3960517</span></span></code></pre></div>
 <p><code><a href="../reference/plot_survival_performance.html">plot_survival_performance()</a></code> draws the plots of survival
 predictions: the time-dependent AUC with its confidence intervals
 (<code>$AUC</code>, Figure 2; the dashed line is a random prediction)
@@ -632,12 +632,12 @@ observed <code>time</code> and <code>event</code>:</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">pred_survival</span><span class="op">$</span><span class="va">Predictions</span><span class="op">)</span></span>
 <span><span class="co">#&gt;         risk     group time event</span></span>
-<span><span class="co">#&gt; 2  -420.2087  Low risk  455     1</span></span>
-<span><span class="co">#&gt; 4  -254.6012 High risk  210     1</span></span>
-<span><span class="co">#&gt; 6  -262.8843 High risk 1022     0</span></span>
-<span><span class="co">#&gt; 15 -383.7001  Low risk  567     1</span></span>
-<span><span class="co">#&gt; 17 -314.9167 High risk  613     1</span></span>
-<span><span class="co">#&gt; 24 -426.5415  Low risk  371     1</span></span></code></pre></div>
+<span><span class="co">#&gt; 2  -425.3994  Low risk  455     1</span></span>
+<span><span class="co">#&gt; 4  -275.5262 High risk  210     1</span></span>
+<span><span class="co">#&gt; 6  -295.2564 High risk 1022     0</span></span>
+<span><span class="co">#&gt; 15 -390.9571  Low risk  567     1</span></span>
+<span><span class="co">#&gt; 17 -319.1389 High risk  613     1</span></span>
+<span><span class="co">#&gt; 24 -465.1366  Low risk  371     1</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="what-the-risk-score-means">
 <strong>What the risk score means</strong><a class="anchor" aria-label="anchor" href="#what-the-risk-score-means"></a>
@@ -717,8 +717,8 @@ samples with the highest predicted risk scores, so its curve is expected
 to drop faster.</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pred_survival</span><span class="op">$</span><span class="va">Threshold_metrics</span></span>
-<span><span class="co">#&gt;   Threshold N_low N_high       HR  HR_lower HR_upper Logrank_pvalue</span></span>
-<span><span class="co">#&gt; 1 -357.9034    23     27 1.407305 0.7402496  2.67546      0.2965467</span></span></code></pre></div>
+<span><span class="co">#&gt;   Threshold N_low N_high       HR HR_lower HR_upper Logrank_pvalue</span></span>
+<span><span class="co">#&gt; 1  -356.433    24     26 1.859536 0.969743 3.565765     0.05845221</span></span></code></pre></div>
 <p><code><a href="../reference/plot_survival_performance.html">plot_survival_performance()</a></code> draws the Kaplan-Meier
 curves of these two groups (<code>$KM</code>, Figure 3), with the number
 of samples at risk below:</p>
@@ -758,28 +758,28 @@ every model (or those named in <code>models</code>) to the test set, and
 <div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/compute_leaderboard.html">compute_leaderboard</a></span><span class="op">(</span><span class="va">res_survival</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                         Model Mean_CINDEX  SD_CINDEX Difference_pvalue</span></span>
-<span><span class="co">#&gt; 1           rand_forest_aorsf   0.6304887 0.04795519                NA</span></span>
-<span><span class="co">#&gt; 2 proportional_hazards_glmnet   0.6102835 0.05812682        0.18248647</span></span>
-<span><span class="co">#&gt; 3            survreg_flexsurv   0.5980181 0.06385587        0.40132173</span></span>
-<span><span class="co">#&gt; 4             cox_ph_survival   0.5972575 0.05762681        0.47181813</span></span>
-<span><span class="co">#&gt; 5              bag_tree_rpart   0.5830992 0.05837702        0.03812770</span></span>
-<span><span class="co">#&gt; 6      decision_tree_partykit   0.5000000 0.00000000        0.09652871</span></span>
+<span><span class="co">#&gt; 1           rand_forest_aorsf   0.6272207 0.07653153                NA</span></span>
+<span><span class="co">#&gt; 2 proportional_hazards_glmnet   0.6102835 0.05812682         0.5984800</span></span>
+<span><span class="co">#&gt; 3            survreg_flexsurv   0.5980181 0.06385587         0.1613691</span></span>
+<span><span class="co">#&gt; 4             cox_ph_survival   0.5972575 0.05762681         0.3858853</span></span>
+<span><span class="co">#&gt; 5              bag_tree_rpart   0.5830992 0.05837702         0.2988292</span></span>
+<span><span class="co">#&gt; 6      decision_tree_partykit   0.5000000 0.00000000         0.2102037</span></span>
 <span><span class="co">#&gt;   Chance_pvalue</span></span>
-<span><span class="co">#&gt; 1   0.001998002</span></span>
+<span><span class="co">#&gt; 1   0.002997003</span></span>
 <span><span class="co">#&gt; 2   0.000999001</span></span>
-<span><span class="co">#&gt; 3   0.009990010</span></span>
+<span><span class="co">#&gt; 3   0.008991009</span></span>
 <span><span class="co">#&gt; 4   0.030969031</span></span>
-<span><span class="co">#&gt; 5   0.013986014</span></span>
+<span><span class="co">#&gt; 5   0.012987013</span></span>
 <span><span class="co">#&gt; 6   0.999000999</span></span>
 <span><span class="va">pred_models</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction_models.html">compute_prediction_models</a></span><span class="op">(</span><span class="va">res_survival</span>, <span class="va">X_test</span>, time_var <span class="op">=</span> <span class="va">time_test</span>, event_var <span class="op">=</span> <span class="va">event_test</span>,</span>
 <span>                                         models <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">res_survival</span><span class="op">)</span><span class="op">$</span><span class="va">model</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">pred_models</span><span class="op">$</span><span class="va">Summary</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Model"</span>, <span class="st">"Selected"</span>, <span class="st">"CV_CINDEX"</span>, <span class="st">"Test_CINDEX"</span>, <span class="st">"Chance_pvalue"</span>, <span class="st">"Test_HR"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;                         Model Selected CV_CINDEX Test_CINDEX Chance_pvalue</span></span>
-<span><span class="co">#&gt; 1           rand_forest_aorsf     TRUE 0.6304887   0.6302187   0.007992008</span></span>
-<span><span class="co">#&gt; 2 proportional_hazards_glmnet    FALSE 0.6102835   0.6312127   0.006993007</span></span>
-<span><span class="co">#&gt; 3            survreg_flexsurv    FALSE 0.5980181   0.6371769   0.001998002</span></span>
+<span><span class="co">#&gt; 1           rand_forest_aorsf     TRUE 0.6272207   0.6590457   0.000999001</span></span>
+<span><span class="co">#&gt; 2 proportional_hazards_glmnet    FALSE 0.6102835   0.6312127   0.005994006</span></span>
+<span><span class="co">#&gt; 3            survreg_flexsurv    FALSE 0.5980181   0.6371769   0.003996004</span></span>
 <span><span class="co">#&gt;    Test_HR</span></span>
-<span><span class="co">#&gt; 1 1.407305</span></span>
+<span><span class="co">#&gt; 1 1.859536</span></span>
 <span><span class="co">#&gt; 2 1.767655</span></span>
 <span><span class="co">#&gt; 3 1.649583</span></span>
 <span><span class="fu"><a href="../reference/plot_survival_performance.html">plot_survival_performance</a></span><span class="op">(</span><span class="va">pred_models</span><span class="op">)</span><span class="op">$</span><span class="va">AUC</span> <span class="co"># time-dependent AUC of the three models (one line each)</span></span></code></pre></div>
@@ -1011,20 +1011,20 @@ push the prediction towards a higher risk.</p>
 <span><span class="co">#&gt; Computing SHAP values of the final model on 117 training samples and 8 features...</span></span>
 <span><span class="co">#&gt; SHAP analysis finished!</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">shap_survival</span><span class="op">)</span></span>
-<span><span class="co">#&gt;          inst         age        sex   ph.ecog  ph.karno pat.karno   meal.cal</span></span>
-<span><span class="co">#&gt; 7    6.906410   0.5514625 -19.817311 42.231094  8.479815 49.301819   6.169151</span></span>
-<span><span class="co">#&gt; 8   -3.752945  12.1419316 -25.242320 60.545295 18.081786 -6.442580   8.389506</span></span>
-<span><span class="co">#&gt; 9   27.356972  -4.0249743  20.267501 -2.696904 27.464713 -5.042170   1.356682</span></span>
-<span><span class="co">#&gt; 10   8.257150  -4.1409409   8.611215 51.071753 17.112685  9.927697  21.019920</span></span>
-<span><span class="co">#&gt; 11   8.895706  -6.4680840  16.896403 -1.178233  7.604271 -8.220514   1.652049</span></span>
-<span><span class="co">#&gt; 18 -27.691710 -16.9586686   6.429536 36.732261  6.669526 -1.924548 -12.645057</span></span>
+<span><span class="co">#&gt;          inst         age       sex   ph.ecog    ph.karno  pat.karno  meal.cal</span></span>
+<span><span class="co">#&gt; 7    8.579394  10.8721727 -25.73528 60.152269   1.9725411 53.1080945 10.755336</span></span>
+<span><span class="co">#&gt; 8   -1.634929  19.6418880 -29.43554 79.884368  -0.1970442  1.5901850 11.136161</span></span>
+<span><span class="co">#&gt; 9   28.885676 -15.4833965  24.18720  2.112866   4.2725832  0.9204739  6.334262</span></span>
+<span><span class="co">#&gt; 10  10.219053  -0.5111529  14.40047 59.436372   2.8731978 18.8311592 16.421068</span></span>
+<span><span class="co">#&gt; 11   8.840750  -8.3961695  21.92946  3.920041   3.2245906  1.7860434 -1.650319</span></span>
+<span><span class="co">#&gt; 18 -20.674728  -2.6086318  14.45290 52.496234 -14.1928090 11.9296308 -4.558725</span></span>
 <span><span class="co">#&gt;       wt.loss</span></span>
-<span><span class="co">#&gt; 7    4.939714</span></span>
-<span><span class="co">#&gt; 8    7.133844</span></span>
-<span><span class="co">#&gt; 9   -1.422879</span></span>
-<span><span class="co">#&gt; 10 -44.562094</span></span>
-<span><span class="co">#&gt; 11 -15.486155</span></span>
-<span><span class="co">#&gt; 18 -36.214389</span></span></code></pre></div>
+<span><span class="co">#&gt; 7    1.914427</span></span>
+<span><span class="co">#&gt; 8   19.784342</span></span>
+<span><span class="co">#&gt; 9  -12.015566</span></span>
+<span><span class="co">#&gt; 10 -58.089137</span></span>
+<span><span class="co">#&gt; 11 -29.350148</span></span>
+<span><span class="co">#&gt; 18 -43.327428</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

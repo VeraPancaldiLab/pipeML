@@ -24,6 +24,14 @@ The packages of the models (e.g. `glmnet`, `ranger`, `xgboost`,
 [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
 skips the models whose package is missing, with a warning.
 
+On R 4.3, add `rsvd@1.0.5` to the same command: the latest `rsvd`,
+needed by some of the suggested packages, requires R 4.4.
+
+``` r
+
+pak::pkg_install(c("VeraPancaldiLab/pipeML", "rsvd@1.0.5"), dependencies = TRUE)
+```
+
 ## Description
 
 `pipeML` is a flexible and leakage-aware machine learning framework for

@@ -376,7 +376,13 @@ are suggested, the install instructions (README, `pipeML.Rmd`) use
 removed from `pipeML.Rmd` (it was for the GitHub-only dependencies, gone
 since 2026-12-08).
 
-**R version (R \>= 4.3.1, R 4.3.0 not tested):** DESCRIPTION must keep
+**R version (R \>= 4.3.1, R 4.3.0 not tested):** rsvd 1.0.6 (CRAN,
+2026-11-02) requires R \>= 4.4 and is needed by GSVA (BiocSingular) and
+multideconv/CellTFusion (ADImpute): on R 4.3 the README and Get started
+tell users to add `"rsvd@1.0.5"` to the
+[`pak::pkg_install()`](https://pak.r-lib.org/reference/pkg_install.html)
+call (user kept R 4.3 on 2026-12-11; requiring R 4.3.3 would not help,
+and patchlevel != 0 in DESCRIPTION warns). DESCRIPTION must keep
 `R (>= 4.3)`: R CMD check warns “Dependence on R version ‘4.3.1’ not
 with patchlevel 0” and CI fails on warnings, so 4.3.1 is stated in the
 README only. verified on 2026-10-19 by installing with pak into empty

@@ -79,6 +79,9 @@
 <code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
 <span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pkg_install.html" class="external-link">pkg_install</a></span><span class="op">(</span><span class="st">"VeraPancaldiLab/pipeML"</span>, dependencies <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p>The packages of the models (e.g. <code>glmnet</code>, <code>ranger</code>, <code>xgboost</code>, <code>censored</code> for survival) are suggested, not required: <code>dependencies = TRUE</code> installs them. Without them, <code><a href="reference/train_models.html">train_models()</a></code> skips the models whose package is missing, with a warning.</p>
+<p>On R 4.3, add <code>rsvd@1.0.5</code> to the same command: the latest <code>rsvd</code>, needed by some of the suggested packages, requires R 4.4.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pkg_install.html" class="external-link">pkg_install</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"VeraPancaldiLab/pipeML"</span>, <span class="st">"rsvd@1.0.5"</span><span class="op">)</span>, dependencies <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="description">Description<a class="anchor" aria-label="anchor" href="#description"></a>
@@ -211,7 +214,7 @@
 </h2>
 <p>Below are basic examples showing how to use <code>pipeML</code>. For detailed tutorials, see <a href="https://VeraPancaldiLab.github.io/pipeML/articles/pipeML.html" class="external-link">Get started</a> and the <a href="https://VeraPancaldiLab.github.io/pipeML/articles/index.html" class="external-link">Articles</a>.</p>
 <p>Nothing is written to the working directory unless asked: the plots are saved only in the folder given in <code>output_dir</code>. The fold files of custom workflows are written to a temporary folder and removed once read.</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://verapancaldilab.github.io/pipeML/">pipeML</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">data</span> <span class="op">&lt;-</span> <span class="va">data_example_classification</span></span>
@@ -228,7 +231,7 @@
 <h3 id="training-models">Training models<a class="anchor" aria-label="anchor" href="#training-models"></a>
 </h3>
 <p>pipeML draws the folds and the random parts of the models from the random numbers of the R session: call <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> first to reproduce the results.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span>
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X_train</span>, </span>
 <span>                    target_var <span class="op">=</span> <span class="va">y_train</span>,</span>
@@ -245,13 +248,13 @@
 <div class="section level3">
 <h3 id="comparing-the-models">Comparing the models<a class="anchor" aria-label="anchor" href="#comparing-the-models"></a>
 </h3>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/compute_leaderboard.html">compute_leaderboard</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="predicting-on-new-data">Predicting on new data<a class="anchor" aria-label="anchor" href="#predicting-on-new-data"></a>
 </h3>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">res</span>,</span>
 <span>                           test_data <span class="op">=</span> <span class="va">X_test</span>,</span>
 <span>                           target_var <span class="op">=</span> <span class="va">y_test</span><span class="op">)</span></span>
@@ -261,7 +264,7 @@
 <div class="section level3">
 <h3 id="explaining-the-model">Explaining the model<a class="anchor" aria-label="anchor" href="#explaining-the-model"></a>
 </h3>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">shap</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/compute_shap_values.html">compute_shap_values</a></span><span class="op">(</span>model_trained <span class="op">=</span> <span class="va">res</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/plot_shap_summary.html">plot_shap_summary</a></span><span class="op">(</span><span class="va">shap</span><span class="op">)</span></span></code></pre></div>
 </div>

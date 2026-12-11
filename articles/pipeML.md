@@ -28,6 +28,14 @@ skips the models whose package is missing, with a warning (a model named
 in `methods` whose package is missing stops with an error). You don’t
 need to load any of them: `pipeML` loads them when needed.
 
+On R 4.3, add `rsvd@1.0.5` to the same command: the latest `rsvd`,
+needed by some of the suggested packages, requires R 4.4.
+
+``` r
+
+pak::pkg_install(c("VeraPancaldiLab/pipeML", "rsvd@1.0.5"), dependencies = TRUE)
+```
+
 ## Core functions
 
 Train and test:
