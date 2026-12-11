@@ -31,8 +31,9 @@ prepare_test_features(test_data, custom_output, cohort = NULL)
 
 - cohort:
 
-  Cohort of each new sample, for within-cohort scaling. `NULL`: the new
-  samples are one new cohort, scaled with their own mean and SD.
+  Cohort of each new sample, for within-cohort scaling and ComBat.
+  `NULL`: the new samples are one new cohort, scaled with their own mean
+  and SD (ComBat: their own location and scale).
 
 ## Value
 

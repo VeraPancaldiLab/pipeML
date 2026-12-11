@@ -22,7 +22,7 @@ deg_table(x, y, method)
 
 - method:
 
-  `"limma"`, `"edgeR"` or `"DESeq2"`.
+  `"limma"`, `"voom"`, `"edgeR"` or `"DESeq2"`.
 
 ## Value
 

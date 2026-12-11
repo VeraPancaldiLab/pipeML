@@ -35,6 +35,7 @@ Predict new samples with compute_prediction()."><meta property="og:image" conten
     <li><a class="dropdown-item" href="../articles/a3_shap.html">Interpreting models with SHAP values</a></li>
     <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation (LODO)</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
+    <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Fold functions for omics</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -82,7 +83,7 @@ depend on the other samples do not leak information from the validation samples.
 <span>  stacking <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  random_search <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  custom_features <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"pooled"</span>, <span class="st">"within_cohort"</span><span class="op">)</span>,</span>
+<span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"pooled"</span>, <span class="st">"within_cohort"</span>, <span class="st">"combat"</span><span class="op">)</span>,</span>
 <span>  feature_selection <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"auc"</span>, <span class="st">"lasso"</span>, <span class="st">"boruta"</span><span class="op">)</span>,</span>
 <span>  covariates <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  impute <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"median"</span><span class="op">)</span>,</span>
@@ -266,8 +267,9 @@ samples.</p></dd>
 <dt id="arg-scaling">scaling<a class="anchor" aria-label="anchor" href="#arg-scaling"></a></dt>
 <dd><p><code>"none"</code> (default), <code>"pooled"</code> (each feature centred and scaled with the mean and SD of
 the training samples of each fold, applied to its validation samples and, for the final model, to the test
-samples) or <code>"within_cohort"</code> (each cohort of <code>batch_var</code> with its own mean and SD; needs
-<code>batch_var</code>). Learned inside the folds, after <code>custom_features</code>. The default is <code>"none"</code> here
+samples), <code>"within_cohort"</code> (each cohort of <code>batch_var</code> with its own mean and SD; needs
+<code>batch_var</code>) or <code>"combat"</code> (batch effects between the cohorts of <code>batch_var</code> removed by ComBat,
+learned on the training samples; a new cohort gets its own location and scale, from its features only). Learned inside the folds, after <code>custom_features</code>. The default is <code>"none"</code> here
 but <code>"pooled"</code> in <code><a href="compute_lodo.html">compute_lodo()</a></code> and <code><a href="with_fold_processing.html">with_fold_processing()</a></code>: in <code>train_models()</code>,
 any scaling makes the classification models train one after another (<code>ncores</code> is not used), and SHAP
 values, permutation importance and partial dependence are then given on the scaled features. glmnet and the
@@ -281,7 +283,7 @@ very different ranges for it.</p></dd>
 the same features in the test samples. <code>"none"</code>: all the features are kept. <code>"auc"</code>: the 20 features with the largest univariate
 effect, |AUROC - 0.5| (survival: |C-index - 0.5|), so that features associated in either direction are kept.
 <code>"lasso"</code>: the features with a non-zero coefficient in a LASSO model (logistic, or Cox for survival) whose
-penalty is chosen by 5-fold cross-validation (<code><a href="https://glmnet.stanford.edu/reference/cv.glmnet.html" class="external-link">glmnet::cv.glmnet()</a></code>, <code>lambda.min</code>).
+penalty is chosen by 5-fold cross-validation (<code><a href="https://rdrr.io/pkg/glmnet/man/cv.glmnet.html" class="external-link">glmnet::cv.glmnet()</a></code>, <code>lambda.min</code>).
 <code>"boruta"</code> (classification only, needs the <span class="pkg">Boruta</span> package): the features confirmed or tentative in
 <code><a href="https://rdrr.io/pkg/Boruta/man/Boruta.html" class="external-link">Boruta::Boruta()</a></code>. If fewer than 2 features are kept, the 2 with the largest univariate effect are used,
 with a warning. Covariates are never removed.

@@ -738,13 +738,19 @@ the other, and SHAP values are computed on the scaled features. With
 and SD of the training samples of each fold, and the same values are
 applied to its validation samples (and, for the final model, to the test
 samples). `"within_cohort"` (needs `batch_var`) scales each cohort of
-`batch_var` with its own mean and SD. With `feature_selection`, the
-features are selected on the training samples of each fold: `"auc"`
-keeps the 20 features with the largest univariate effect, `"lasso"`
-those with a non-zero LASSO coefficient, `"boruta"` those confirmed by
-Boruta. Selecting features on all the samples before the
-cross-validation would let the validation samples choose them, and give
-an optimistic performance.
+`batch_var` with its own mean and SD. `"combat"` (needs `batch_var`)
+removes the batch effects between the cohorts with ComBat, learned on
+the training samples of each fold; a cohort not seen in training is
+corrected from its own features. Don’t correct batch effects (or scale)
+on all the samples before
+[`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md):
+the validation and test samples would then shape the correction. With
+`feature_selection`, the features are selected on the training samples
+of each fold: `"auc"` keeps the 20 features with the largest univariate
+effect, `"lasso"` those with a non-zero LASSO coefficient, `"boruta"`
+those confirmed by Boruta. Selecting features on all the samples before
+the cross-validation would let the validation samples choose them, and
+give an optimistic performance.
 
 ``` r
 

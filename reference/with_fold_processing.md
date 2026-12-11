@@ -17,7 +17,7 @@ then has `time` and `event` columns instead of `target`).
 ``` r
 with_fold_processing(
   fold_fun = NULL,
-  scaling = c("pooled", "within_cohort", "none"),
+  scaling = c("pooled", "within_cohort", "combat", "none"),
   feature_selection = c("none", "auc", "lasso", "boruta"),
   impute = c("none", "median"),
   covariates = NULL
@@ -43,7 +43,13 @@ with_fold_processing(
   training uses its own mean and SD. It needs the cohort of each sample:
   [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
   gives `batch_var`. A feature with an SD of 0 is only centred.
-  `"none"`: no scaling.
+  `"combat"`: batch effects between the cohorts removed by ComBat
+  (parametric empirical Bayes, as
+  [`sva::ComBat()`](https://rdrr.io/pkg/sva/man/ComBat.html)), learned
+  on the training samples; a cohort not seen in training gets its own
+  location and scale, estimated from its features only. The corrected
+  features are centred and scaled with the mean and SD of the training
+  samples. `"none"`: no scaling.
 
 - feature_selection:
 
@@ -53,7 +59,7 @@ with_fold_processing(
   `"lasso"`: the features with a non-zero coefficient in a LASSO model
   (logistic, or Cox for survival) whose penalty is chosen by 5-fold
   cross-validation
-  ([`glmnet::cv.glmnet()`](https://glmnet.stanford.edu/reference/cv.glmnet.html),
+  ([`glmnet::cv.glmnet()`](https://rdrr.io/pkg/glmnet/man/cv.glmnet.html),
   `lambda.min`). `"boruta"` (classification only, needs the Boruta
   package): the features confirmed or tentative in
   [`Boruta::Boruta()`](https://rdrr.io/pkg/Boruta/man/Boruta.html). If
@@ -87,7 +93,7 @@ output of `fold_fun`), `Selected_features`, `Scaling`, `Imputation`
 ## Details
 
 The wrapped function takes an extra argument `cohort` (cohort of each
-row of `data`), needed for `scaling = "within_cohort"`:
+row of `data`), needed for `scaling = "within_cohort"` and `"combat"`:
 [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
 gives it `batch_var`.
 

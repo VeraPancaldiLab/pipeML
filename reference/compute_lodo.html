@@ -33,6 +33,7 @@ event_var)."><meta property="og:image" content="https://verapancaldilab.github.i
     <li><a class="dropdown-item" href="../articles/a3_shap.html">Interpreting models with SHAP values</a></li>
     <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation (LODO)</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
+    <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Fold functions for omics</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -70,7 +71,7 @@ Classification (give <code>target_var</code> and <code>positive_class</code>) or
 <span>  time_var <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  event_var <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  custom_features <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pooled"</span>, <span class="st">"within_cohort"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
+<span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pooled"</span>, <span class="st">"within_cohort"</span>, <span class="st">"combat"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
 <span>  feature_selection <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"auc"</span>, <span class="st">"lasso"</span>, <span class="st">"boruta"</span><span class="op">)</span>,</span>
 <span>  covariates <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  impute <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"median"</span><span class="op">)</span>,</span>
@@ -126,7 +127,10 @@ training samples, and these values are applied to the validation samples of each
 cohort. <code>"within_cohort"</code>: each cohort is centred and scaled with its own mean and SD, so that differences
 of scale between cohorts are removed; a cohort not seen in training (the held-out cohort, or the validation
 cohort of leave-one-cohort-out) uses its own mean and SD (computed from its features only, never its outcome).
-A feature with an SD of 0 is only centred. <code>"none"</code>: no scaling. Learned inside each fold, after
+A feature with an SD of 0 is only centred. <code>"combat"</code>: batch effects between the cohorts removed by ComBat (parametric empirical Bayes, as
+<code><a href="https://rdrr.io/pkg/sva/man/ComBat.html" class="external-link">sva::ComBat()</a></code>), learned on the training samples; a cohort not seen in training gets its own location and
+scale, estimated from its features only. The corrected features are centred and scaled with the mean and SD of
+the training samples. <code>"none"</code>: no scaling. Learned inside each fold, after
 <code>custom_features</code>.</p></dd>
 
 
@@ -135,7 +139,7 @@ A feature with an SD of 0 is only centred. <code>"none"</code>: no scaling. Lear
 that predicts a held-out cohort, on all its training cohorts). <code>"none"</code>: all the features are kept. <code>"auc"</code>: the 20 features with the largest univariate
 effect, |AUROC - 0.5| (survival: |C-index - 0.5|), so that features associated in either direction are kept.
 <code>"lasso"</code>: the features with a non-zero coefficient in a LASSO model (logistic, or Cox for survival) whose
-penalty is chosen by 5-fold cross-validation (<code><a href="https://glmnet.stanford.edu/reference/cv.glmnet.html" class="external-link">glmnet::cv.glmnet()</a></code>, <code>lambda.min</code>).
+penalty is chosen by 5-fold cross-validation (<code><a href="https://rdrr.io/pkg/glmnet/man/cv.glmnet.html" class="external-link">glmnet::cv.glmnet()</a></code>, <code>lambda.min</code>).
 <code>"boruta"</code> (classification only, needs the <span class="pkg">Boruta</span> package): the features confirmed or tentative in
 <code><a href="https://rdrr.io/pkg/Boruta/man/Boruta.html" class="external-link">Boruta::Boruta()</a></code>. If fewer than 2 features are kept, the 2 with the largest univariate effect are used,
 with a warning. Covariates are never removed.

@@ -515,21 +515,72 @@ follow the contract.
   smallest p (ORA hypergeometric on the top genes, GSEA fgsea on the DE
   statistic) scored as mean of sign(logFC) x z (training mean/SD) over
   the set’s DE / leading-edge genes.
-  `prepare_msviper_folds(network, n_tfs, n_perm, min_size)`:
-  [`viper::msviper()`](https://rdrr.io/pkg/viper/man/msviper.html) on
-  the training t statistics with `ttestNull()`, top `n_tfs` by p;
-  activity per sample by `viper(method = "none")` on genes standardized
-  with training stats; `network` = source/target/mor (e.g. CollecTRI).
-  Fixed number of genes/sets/TFs (not a p-value cutoff) so a fold never
-  ends with no feature.
+  `prepare_differential_TFs_folds(network = "CollecTRI", method, statistic = "consensus", n_tfs, n_perm, min_size)`
+  (rewritten 2026-12-11 without viper, user: “do the differential active
+  TFs the way Bioinfo_tools does it”; renamed from
+  `prepare_msviper_folds()` at the user’s request): DE signature (t of
+  [`deg_table()`](https://verapancaldilab.github.io/pipeML/reference/deg_table.md),
+  which gained `method = "voom"` = filterByExpr + TMM + voom as
+  BioinfoTools’ `run_deg_analysis()`) scored as one column by
+  [`decoupleR::decouple()`](https://saezlab.github.io/decoupleR/reference/decouple.html)
+  ([`tf_scores()`](https://verapancaldilab.github.io/pipeML/reference/tf_scores.md)),
+  null = signature shuffled among genes `n_perm` times (batches of 100),
+  two-sided empirical p `(#|null| >= |obs| + 1)/(n + 1)`, top `n_tfs` by
+  p then \|score\|; activity per sample = same statistic on the sample’s
+  own log expression / log-CPM (no gene standardization, as
+  BioinfoTools), scored with the full network then the selected columns
+  (mlm is joint). `gsva` statistic refused (cross-sample). consensus ~90
+  s per fold for 1000 perms at 5000 genes (ulm ~15 s); its norm_wsum is
+  random, so test activities vary slightly without
+  [`set.seed()`](https://rdrr.io/r/base/Random.html). With 100 perms
+  many TFs tie at p = 1/101. viper dropped from Suggests. Fixed number
+  of genes/sets/TFs (not a p-value cutoff) so a fold never ends with no
+  feature. `gene_sets` (2026-12-11, user’s request) = a named list or
+  `"KEGG"`/`"REACTOME"`/`"Hallmark"` (msigdbr, added to Suggests;
+  msigdbr \>= 10 uses `collection`/`subcollection` and `CP:KEGG_LEGACY`,
+  older `category`/`subcategory` and `CP:KEGG`, both handled) or
+  `"PROGENy"` (`decoupleR::get_progeny(top = 500)`, membership only,
+  weights ignored; downloads from OmniPath, which warns about deprecated
+  OmnipathR functions), loaded once by
+  [`load_gene_sets()`](https://verapancaldilab.github.io/pipeML/reference/load_gene_sets.md)
+  before the folds.
 - `prepare_gsva_folds(gene_sets, method = gsva/ssgsea/zscore/plage)`
-  (`R/prepare_folds_gsva.R`): own implementation with the training
-  samples as reference (GSVA’s kernel CDF on the training values; ssGSEA
-  normalized by the training range; z-score/PLAGE with training mean/SD
-  and training SVD). Equal to
-  [`GSVA::gsva()`](https://rdrr.io/pkg/GSVA/man/gsva.html) 1.50 on the
-  training samples (ssgsea/zscore/plage exact; gsva within 0.002: GSVA’s
-  C code tabulates the normal CDF). GSVA package not needed.
+  (`R/prepare_folds_gsva.R`): the training samples are the reference.
+  `gene_sets` also accepts the collection names of
+  [`prepare_deg_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_deg_folds.md)
+  ([`load_gene_sets()`](https://verapancaldilab.github.io/pipeML/reference/load_gene_sets.md),
+  2026-12-11). `gsva` (since 2026-12-11, user’s decision, was an own
+  kernel implementation):
+  [`GSVA::gsva()`](https://rdrr.io/pkg/GSVA/man/gsva.html) (`gsvaParam`,
+  Gaussian) on the training samples for their scores, and on the
+  training samples plus one new sample at a time for any other sample
+  ([`gsva_against_reference()`](https://verapancaldilab.github.io/pipeML/reference/gsva_against_reference.md);
+  GSVA has no reference argument, and scoring all new samples together
+  would make each depend on the others). Exact equality with GSVA on
+  training; ~0.45 s per new sample at 5,000 genes (own kernel: 0.3 s for
+  15 samples; max difference 0.0025). Needs GSVA
+  ([`require_package()`](https://verapancaldilab.github.io/pipeML/reference/require_package.md)
+  when `gsva` is in `method` or `tunable$method`). `ssgsea` (normalized
+  by the training range), `zscore` and `plage` (training mean/SD,
+  training SVD `u / d`) stay own code, equal to GSVA 1.50 on training.
+- Per-sample features (2026-12-11, user: mix of leaky features rebuilt
+  per fold + per-sample ones; “do not add more arguments for the user”):
+  internal `build_fold_features(..., per_sample)` (exported
+  [`fold_features()`](https://verapancaldilab.github.io/pipeML/reference/fold_features.md)
+  is a thin wrapper without it). `per_sample(x)` runs once on the
+  training samples (cached by `identical(x)` for the final-mode call),
+  its columns are appended to fit()/project() features in each fold and
+  computed on new samples by `test`; fit() may then return zero columns.
+  `sample_independent(fun, x)` decides: computes `fun` on x and on its
+  first half (`withr::with_seed(1)`), keeps columns where each sample is
+  unchanged.
+  [`prepare_easier_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_easier_folds.md)
+  runs it on a synthetic 10-sample TPM (~18 s at call time, RIR is slow)
+  and finds CYT, Roh_IS, IFNy, Ayers_expIS, Tcell_inflamed, TLS, IMPRES,
+  MSI
+  ([`run_easier()`](https://verapancaldilab.github.io/pipeML/reference/run_easier.md));
+  fit() only learns chemokines/Davoli_IS/RIR. With tunable `scores`, the
+  per-sample scores of all candidates are always included.
 - `prepare_easier_folds(scores, num_rounds)`
   (`R/prepare_folds_easier.R`): per-sample scores by
   [`easier::compute_scores_immune_response()`](https://rdrr.io/pkg/easier/man/compute_scores_immune_response.html);
@@ -539,15 +590,34 @@ follow the contract.
   (same seed). easier’s TF activity (TCGA reference) and LR/CC pairs are
   per sample; its pathway activity uses a cohort VST (leaky) but is not
   offered: `project()` only gets the TPM.
-- `prepare_moon_folds(network, tf_network, n_tfs, n_nodes, n_steps)`
-  (`R/prepare_folds_moon.R`, as CellTBool’s MOON_network.qmd; user asked
-  2026-12-11): ulm TF activity on genes standardized with training
-  stats, anchors = top Welch t (R vs NR), backward pruning +
-  compression, contrast MOON -\> top upstream nodes; features =
-  per-sample MOON scores. cosmosR’s `decompress_moon_result()` keeps
-  only leaves when nothing was compressed (`-which()` of no match):
-  [`run_moon()`](https://verapancaldilab.github.io/pipeML/reference/run_moon.md)
-  skips it then.
+- `prepare_moon_folds(network = "CollecTRI", tf_network, method, statistic, n_tfs, n_nodes, n_steps, n_perm, min_size)`
+  (`R/prepare_folds_moon.R`; rewritten 2026-12-11, user asked for
+  DEG-based anchors): anchors =
+  [`differential_tfs()`](https://verapancaldilab.github.io/pipeML/reference/differential_tfs.md)
+  (shared with
+  [`prepare_differential_TFs_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_differential_TFs_folds.md):
+  [`deg_table()`](https://verapancaldilab.github.io/pipeML/reference/deg_table.md)
+  signature,
+  [`tf_scores()`](https://verapancaldilab.github.io/pipeML/reference/tf_scores.md),
+  permutation p) top `n_tfs` that are in the pruned PKN, values =
+  signature scores; pruning/compression as CellTBool’s MOON_network.qmd;
+  contrast MOON picks the `n_nodes` upstream nodes; features =
+  per-sample MOON on the training network with the sample’s anchor
+  activities
+  ([`tf_activity()`](https://verapancaldilab.github.io/pipeML/reference/tf_activity.md):
+  [`log_expression()`](https://verapancaldilab.github.io/pipeML/reference/log_expression.md)
+  standardized with training mean/SD, then
+  [`tf_scores()`](https://verapancaldilab.github.io/pipeML/reference/tf_scores.md)).
+  CellTBool itself chose anchors unsupervised (\|ulm\| \> 2 in \>= 20%
+  of samples, mean activity as input). Shared helpers in
+  `R/prepare_folds_deg.R`:
+  [`check_tf_options()`](https://verapancaldilab.github.io/pipeML/reference/check_tf_options.md),
+  [`differential_tfs()`](https://verapancaldilab.github.io/pipeML/reference/differential_tfs.md),
+  [`log_expression()`](https://verapancaldilab.github.io/pipeML/reference/log_expression.md).
+  Gide (5000 genes, ulm, 100 perms, CollecTRI as PKN): 46 s, anchors
+  IRF1/STAT1/SPI1/CIITA…, test AUROC 0.78. With CollecTRI as PKN the
+  upstream nodes are TFs only; a COSMOS multilayer network gives
+  kinases/receptors.
 - cosmosR exports `moon()`/`decompress_moon_result()` only from 1.19.1
   (GitHub) / 1.20.0 (Bioconductor 3.23, R 4.6); Bioc \<= 3.22 (CI
   oldrel) does not: they are called through
@@ -558,12 +628,8 @@ follow the contract.
   parameter-object API (`gsvaParam()` …), available in GSVA 1.50 and the
   only one in GSVA 2 (CI failed on `gsva(matrix, sets, method = )`,
   2026-12-11).
-- `prepare_aracne_folds(aracne_jar, tfs, ...)`
-  (`R/prepare_folds_aracne.R`): ARACNe-AP via `system2("java")` in a
-  temp dir (threshold, bootstraps with seeds from the session,
-  consolidate); mor = sign of training Spearman (as Bioinfo-tools);
-  decoupleR `run_<statistic>` per sample. Test runs only with env var
-  `ARACNE_JAR`.
+- `prepare_aracne_folds()` (ARACNe-AP via java) was removed on
+  2026-12-11 at the user’s request (not needed).
 - `prepare_racing_folds(deconv, cc_network, expr_threshold, zero_threshold)`
   (`R/prepare_folds_racing.R`): NNLS cell-type profiles on training,
   passed as `cell_expr_profile` to
@@ -773,6 +839,19 @@ follow the contract.
   Takes an extra `cohort` argument (via `fold_construction_args_fixed`;
   [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
   sets it).
+- ComBat (`scaling = "combat"`, 2026-12-11, user asked batch-effect
+  removal per fold with simple code; a value of `scaling`, not a new
+  argument): `compute_scaling(method = "combat")` = pooled center (grand
+  mean) and SD of residuals after cohort means (as sva), then
+  [`combat_cohort()`](https://verapancaldilab.github.io/pipeML/reference/combat_cohort.md)
+  (sva’s `it.sol` parametric EB gamma/delta) per training cohort; output
+  = (S - gamma)/sqrt(delta) = sva::ComBat’s output centred/scaled by the
+  pooled values (test equal to sva 3.48 at 1e-6; sva not a dependency).
+  New cohort:
+  [`combat_cohort()`](https://verapancaldilab.github.io/pipeML/reference/combat_cohort.md)
+  on its own standardized features (features only, as within_cohort).
+  One-sample cohort: mean only; no prior (1 feature, var 0): own
+  mean/SD.
 - Scaling
   ([`compute_scaling()`](https://verapancaldilab.github.io/pipeML/reference/compute_scaling.md),
   [`apply_scaling()`](https://verapancaldilab.github.io/pipeML/reference/apply_scaling.md)):
@@ -787,7 +866,7 @@ follow the contract.
   `auc` = top 20 (`n_features` of the internal
   [`select_features()`](https://verapancaldilab.github.io/pipeML/reference/select_features.md))
   by \|univariate AUROC - 0.5\|; `lasso` = non-zero coefficients of
-  [`glmnet::cv.glmnet`](https://glmnet.stanford.edu/reference/cv.glmnet.html)
+  [`glmnet::cv.glmnet`](https://rdrr.io/pkg/glmnet/man/cv.glmnet.html)
   (binomial, 5-fold, `lambda.min`); `boruta` = Confirmed + Tentative.
   Fewer than 2 kept: the top 2 by `auc`, with a warning. In the paper,
   Boruta inside the folds lowered the held-out AUROC (0.588 vs 0.599)

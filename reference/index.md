@@ -81,12 +81,11 @@ custom_features for analyses that use the other samples or the outcome
   fold
 - [`prepare_deg_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_deg_folds.md)
   : Differentially expressed genes computed inside each fold
-- [`prepare_msviper_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_msviper_folds.md)
-  : Master regulators (msVIPER) computed inside each fold
+- [`prepare_differential_TFs_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_differential_TFs_folds.md)
+  : Differentially active transcription factors computed inside each
+  fold
 - [`prepare_moon_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_moon_folds.md)
   : Upstream regulators (COSMOS/MOON) computed inside each fold
-- [`prepare_aracne_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_aracne_folds.md)
-  : TF activity from an ARACNe network inferred inside each fold
 - [`prepare_easier_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_easier_folds.md)
   : easier immune response scores computed inside each fold
 - [`prepare_racing_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_racing_folds.md)

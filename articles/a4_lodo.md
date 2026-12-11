@@ -370,7 +370,9 @@ Arguments of
   the training cohorts for the held-out cohort); `"within_cohort"`
   scales each cohort with its own mean and SD, so a held-out cohort is
   scaled with its own values (features only, the outcome is not used);
-  `"none"` keeps the features as given;
+  `"combat"` removes the batch effects between the training cohorts with
+  ComBat, and corrects the held-out cohort with its own location and
+  scale (features only); `"none"` keeps the features as given;
 - **feature_selection**, **covariates**, **impute**: as in
   [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md),
   learned on the training samples of each fold and of each split;

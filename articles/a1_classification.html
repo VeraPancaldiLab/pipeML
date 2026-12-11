@@ -42,6 +42,7 @@
     <li><a class="dropdown-item" href="../articles/a3_shap.html">Interpreting models with SHAP values</a></li>
     <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation (LODO)</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
+    <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Fold functions for omics</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -808,10 +809,16 @@ the mean and SD of the training samples of each fold, and the same
 values are applied to its validation samples (and, for the final model,
 to the test samples). <code>"within_cohort"</code> (needs
 <code>batch_var</code>) scales each cohort of <code>batch_var</code>
-with its own mean and SD. With <code>feature_selection</code>, the
-features are selected on the training samples of each fold:
-<code>"auc"</code> keeps the 20 features with the largest univariate
-effect, <code>"lasso"</code> those with a non-zero LASSO coefficient,
+with its own mean and SD. <code>"combat"</code> (needs
+<code>batch_var</code>) removes the batch effects between the cohorts
+with ComBat, learned on the training samples of each fold; a cohort not
+seen in training is corrected from its own features. Don’t correct batch
+effects (or scale) on all the samples before
+<code><a href="../reference/train_models.html">train_models()</a></code>: the validation and test samples would then
+shape the correction. With <code>feature_selection</code>, the features
+are selected on the training samples of each fold: <code>"auc"</code>
+keeps the 20 features with the largest univariate effect,
+<code>"lasso"</code> those with a non-zero LASSO coefficient,
 <code>"boruta"</code> those confirmed by Boruta. Selecting features on
 all the samples before the cross-validation would let the validation
 samples choose them, and give an optimistic performance.</p>

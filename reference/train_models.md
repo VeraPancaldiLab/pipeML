@@ -38,7 +38,7 @@ train_models(
   stacking = FALSE,
   random_search = NULL,
   custom_features = NULL,
-  scaling = c("none", "pooled", "within_cohort"),
+  scaling = c("none", "pooled", "within_cohort", "combat"),
   feature_selection = c("none", "auc", "lasso", "boruta"),
   covariates = NULL,
   impute = c("none", "median"),
@@ -309,10 +309,13 @@ train_models(
 
   `"none"` (default), `"pooled"` (each feature centred and scaled with
   the mean and SD of the training samples of each fold, applied to its
-  validation samples and, for the final model, to the test samples) or
+  validation samples and, for the final model, to the test samples),
   `"within_cohort"` (each cohort of `batch_var` with its own mean and
-  SD; needs `batch_var`). Learned inside the folds, after
-  `custom_features`. The default is `"none"` here but `"pooled"` in
+  SD; needs `batch_var`) or `"combat"` (batch effects between the
+  cohorts of `batch_var` removed by ComBat, learned on the training
+  samples; a new cohort gets its own location and scale, from its
+  features only). Learned inside the folds, after `custom_features`. The
+  default is `"none"` here but `"pooled"` in
   [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
   and
   [`with_fold_processing()`](https://verapancaldilab.github.io/pipeML/reference/with_fold_processing.md):
@@ -335,7 +338,7 @@ train_models(
   that features associated in either direction are kept. `"lasso"`: the
   features with a non-zero coefficient in a LASSO model (logistic, or
   Cox for survival) whose penalty is chosen by 5-fold cross-validation
-  ([`glmnet::cv.glmnet()`](https://glmnet.stanford.edu/reference/cv.glmnet.html),
+  ([`glmnet::cv.glmnet()`](https://rdrr.io/pkg/glmnet/man/cv.glmnet.html),
   `lambda.min`). `"boruta"` (classification only, needs the Boruta
   package): the features confirmed or tentative in
   [`Boruta::Boruta()`](https://rdrr.io/pkg/Boruta/man/Boruta.html). If

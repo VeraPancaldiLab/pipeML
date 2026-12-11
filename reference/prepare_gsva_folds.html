@@ -4,16 +4,28 @@ sample, with the methods of the GSVA package. These scores use the other samples
 kernel density; ssGSEA: normalization by the range of the scores; z-score and PLAGE: each gene's mean and SD,
 and PLAGE's singular vectors), so computed on all the samples at once they use the validation samples. Here they
 are learned on the training samples of each fold, and every other sample is scored against the training samples
-only. On the training samples the scores are those of GSVA::gsva() (default arguments, Gaussian kernel;
-ssGSEA alpha = 0.25, normalized); GSVA scores differ by less than 0.002, because the GSVA package reads the
-normal distribution from a table."><meta property="og:description" content="Features for custom_features of train_models() and compute_lodo(): one score per gene set and
+only:
+&quot;gsva&quot;: GSVA::gsva() (Gaussian kernel) on the training samples gives their scores; each
+other sample is scored by GSVA::gsva() on the training samples plus that sample alone, so its score
+does not depend on the other new samples (one GSVA run per new sample). Requires the GSVA package.
+&quot;ssgsea&quot;, &quot;zscore&quot;, &quot;plage&quot;: computed here, with the training range of the ssGSEA
+scores, the training mean and SD of each gene, and PLAGE's singular vectors of the training samples. On the
+training samples the scores are those of GSVA::gsva() (ssGSEA alpha = 0.25, normalized).
+
+"><meta property="og:description" content="Features for custom_features of train_models() and compute_lodo(): one score per gene set and
 sample, with the methods of the GSVA package. These scores use the other samples of the matrix (GSVA: each gene's
 kernel density; ssGSEA: normalization by the range of the scores; z-score and PLAGE: each gene's mean and SD,
 and PLAGE's singular vectors), so computed on all the samples at once they use the validation samples. Here they
 are learned on the training samples of each fold, and every other sample is scored against the training samples
-only. On the training samples the scores are those of GSVA::gsva() (default arguments, Gaussian kernel;
-ssGSEA alpha = 0.25, normalized); GSVA scores differ by less than 0.002, because the GSVA package reads the
-normal distribution from a table."><meta property="og:image" content="https://verapancaldilab.github.io/pipeML/logo.png"></head><body>
+only:
+&quot;gsva&quot;: GSVA::gsva() (Gaussian kernel) on the training samples gives their scores; each
+other sample is scored by GSVA::gsva() on the training samples plus that sample alone, so its score
+does not depend on the other new samples (one GSVA run per new sample). Requires the GSVA package.
+&quot;ssgsea&quot;, &quot;zscore&quot;, &quot;plage&quot;: computed here, with the training range of the ssGSEA
+scores, the training mean and SD of each gene, and PLAGE's singular vectors of the training samples. On the
+training samples the scores are those of GSVA::gsva() (ssGSEA alpha = 0.25, normalized).
+
+"><meta property="og:image" content="https://verapancaldilab.github.io/pipeML/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -37,6 +49,7 @@ normal distribution from a table."><meta property="og:image" content="https://ve
     <li><a class="dropdown-item" href="../articles/a3_shap.html">Interpreting models with SHAP values</a></li>
     <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation (LODO)</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
+    <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Fold functions for omics</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -61,10 +74,13 @@ sample, with the methods of the GSVA package. These scores use the other samples
 kernel density; ssGSEA: normalization by the range of the scores; z-score and PLAGE: each gene's mean and SD,
 and PLAGE's singular vectors), so computed on all the samples at once they use the validation samples. Here they
 are learned on the training samples of each fold, and every other sample is scored against the training samples
-only. On the training samples the scores are those of <code><a href="https://rdrr.io/pkg/GSVA/man/gsva.html" class="external-link">GSVA::gsva()</a></code> (default arguments, Gaussian kernel;
-ssGSEA <code>alpha = 0.25</code>, normalized); GSVA scores differ by less than 0.002, because the GSVA package reads the
-normal distribution from a table.</p>
-    </div>
+only:</p><ul><li><p><code>"gsva"</code>: <code><a href="https://rdrr.io/pkg/GSVA/man/gsva.html" class="external-link">GSVA::gsva()</a></code> (Gaussian kernel) on the training samples gives their scores; each
+other sample is scored by <code><a href="https://rdrr.io/pkg/GSVA/man/gsva.html" class="external-link">GSVA::gsva()</a></code> on the training samples plus that sample alone, so its score
+does not depend on the other new samples (one GSVA run per new sample). Requires the GSVA package.</p></li>
+<li><p><code>"ssgsea"</code>, <code>"zscore"</code>, <code>"plage"</code>: computed here, with the training range of the ssGSEA
+scores, the training mean and SD of each gene, and PLAGE's singular vectors of the training samples. On the
+training samples the scores are those of <code><a href="https://rdrr.io/pkg/GSVA/man/gsva.html" class="external-link">GSVA::gsva()</a></code> (ssGSEA <code>alpha = 0.25</code>, normalized).</p></li>
+</ul></div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
@@ -82,7 +98,10 @@ normal distribution from a table.</p>
 
 
 <dl><dt id="arg-gene-sets">gene_sets<a class="anchor" aria-label="anchor" href="#arg-gene-sets"></a></dt>
-<dd><p>Named list of gene sets (gene names as in the features).</p></dd>
+<dd><p>A named list of gene sets (your own; gene names as in the features), or the name of a collection
+of human gene sets with HGNC symbols: <code>"KEGG"</code>, <code>"REACTOME"</code> or <code>"Hallmark"</code> (MSigDB, from the
+msigdbr package; KEGG is MSigDB's KEGG legacy collection) or <code>"PROGENy"</code> (the 500 top genes of each
+PROGENy pathway, <code><a href="https://saezlab.github.io/decoupleR/reference/get_progeny.html" class="external-link">decoupleR::get_progeny()</a></code>; their weights are not used).</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
@@ -109,7 +128,7 @@ training expression for GSVA; <code>range</code> for ssGSEA; <code>center</code>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The features are gene expression values on a log scale (e.g. log2(TPM + 1)), samples x genes. Genes constant in
 the training samples are left out, as in GSVA; a gene set is scored if it has between <code>min_size</code> and
-<code>max_size</code> of the remaining genes. The GSVA package is not needed.</p>
+<code>max_size</code> of the remaining genes.</p>
     </div>
 
     <div class="section level2">

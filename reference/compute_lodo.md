@@ -23,7 +23,7 @@ compute_lodo(
   time_var = NULL,
   event_var = NULL,
   custom_features = NULL,
-  scaling = c("pooled", "within_cohort", "none"),
+  scaling = c("pooled", "within_cohort", "combat", "none"),
   feature_selection = c("none", "auc", "lasso", "boruta"),
   covariates = NULL,
   impute = c("none", "median"),
@@ -88,7 +88,13 @@ compute_lodo(
   cohort not seen in training (the held-out cohort, or the validation
   cohort of leave-one-cohort-out) uses its own mean and SD (computed
   from its features only, never its outcome). A feature with an SD of 0
-  is only centred. `"none"`: no scaling. Learned inside each fold, after
+  is only centred. `"combat"`: batch effects between the cohorts removed
+  by ComBat (parametric empirical Bayes, as
+  [`sva::ComBat()`](https://rdrr.io/pkg/sva/man/ComBat.html)), learned
+  on the training samples; a cohort not seen in training gets its own
+  location and scale, estimated from its features only. The corrected
+  features are centred and scaled with the mean and SD of the training
+  samples. `"none"`: no scaling. Learned inside each fold, after
   `custom_features`.
 
 - feature_selection:
@@ -101,7 +107,7 @@ compute_lodo(
   direction are kept. `"lasso"`: the features with a non-zero
   coefficient in a LASSO model (logistic, or Cox for survival) whose
   penalty is chosen by 5-fold cross-validation
-  ([`glmnet::cv.glmnet()`](https://glmnet.stanford.edu/reference/cv.glmnet.html),
+  ([`glmnet::cv.glmnet()`](https://rdrr.io/pkg/glmnet/man/cv.glmnet.html),
   `lambda.min`). `"boruta"` (classification only, needs the Boruta
   package): the features confirmed or tentative in
   [`Boruta::Boruta()`](https://rdrr.io/pkg/Boruta/man/Boruta.html). If

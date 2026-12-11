@@ -5,7 +5,11 @@ Mean and SD used to scale the features
 ## Usage
 
 ``` r
-compute_scaling(X, method = c("pooled", "within_cohort"), cohort = NULL)
+compute_scaling(
+  X,
+  method = c("pooled", "within_cohort", "combat"),
+  cohort = NULL
+)
 ```
 
 ## Arguments
@@ -17,11 +21,13 @@ compute_scaling(X, method = c("pooled", "within_cohort"), cohort = NULL)
 - method:
 
   `"pooled"`: one mean and SD per feature from all the samples.
-  `"within_cohort"`: one mean and SD per feature and cohort.
+  `"within_cohort"`: one mean and SD per feature and cohort. `"combat"`:
+  pooled mean and SD, then ComBat's location and scale of each cohort
+  ([`combat_cohort()`](https://verapancaldilab.github.io/pipeML/reference/combat_cohort.md)).
 
 - cohort:
 
-  Cohort of each sample (needed for `"within_cohort"`).
+  Cohort of each sample (needed for `"within_cohort"` and `"combat"`).
 
 ## Value
 

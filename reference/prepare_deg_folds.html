@@ -31,6 +31,7 @@ performance optimistic."><meta property="og:image" content="https://verapancaldi
     <li><a class="dropdown-item" href="../articles/a3_shap.html">Interpreting models with SHAP values</a></li>
     <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation (LODO)</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
+    <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Fold functions for omics</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -74,7 +75,8 @@ performance optimistic.</p>
 
 
 <dl><dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
-<dd><p><code>"limma"</code> (default), <code>"edgeR"</code> or <code>"DESeq2"</code> (packages of the same names).</p></dd>
+<dd><p><code>"limma"</code> (default), <code>"voom"</code> (limma-voom with TMM factors; limma and edgeR packages),
+<code>"edgeR"</code> or <code>"DESeq2"</code> (packages of the same names).</p></dd>
 
 
 <dt id="arg-n-genes">n_genes<a class="anchor" aria-label="anchor" href="#arg-n-genes"></a></dt>
@@ -86,8 +88,12 @@ performance optimistic.</p>
 
 
 <dt id="arg-gene-sets">gene_sets<a class="anchor" aria-label="anchor" href="#arg-gene-sets"></a></dt>
-<dd><p>Named list of gene sets (gene names as in the features), required with <code>enrichment</code>, e.g.
-from msigdbr. Sets with fewer than 5 of the tested genes are ignored.</p></dd>
+<dd><p>Gene sets, required with <code>enrichment</code>: a named list of gene sets (your own; gene names as
+in the features), or the name of a collection of human gene sets with HGNC symbols: <code>"KEGG"</code>,
+<code>"REACTOME"</code> or <code>"Hallmark"</code> (MSigDB, from the msigdbr package; KEGG is MSigDB's KEGG legacy
+collection) or <code>"PROGENy"</code> (the 500 top genes of each PROGENy pathway, <code><a href="https://saezlab.github.io/decoupleR/reference/get_progeny.html" class="external-link">decoupleR::get_progeny()</a></code>;
+their weights are not used, only which genes belong to each pathway). Sets with fewer than 5 of the tested genes
+are ignored.</p></dd>
 
 
 <dt id="arg-n-sets">n_sets<a class="anchor" aria-label="anchor" href="#arg-n-sets"></a></dt>
@@ -107,7 +113,7 @@ output of the final model has <code>features</code>, <code>de</code> (the DE tab
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><code>method = "limma"</code> takes expression on a log scale (e.g. log2(TPM + 1)); <code>"edgeR"</code> and
+    <p><code>method = "limma"</code> takes expression on a log scale (e.g. log2(TPM + 1)); <code>"voom"</code>, <code>"edgeR"</code> and
 <code>"DESeq2"</code> take raw counts (samples x genes, all the genes: the library size of each sample is the sum of its
 counts). With counts, the features are the log-CPM of each sample, <code>log2((count + 0.5) / (library size + 1) *
 1e6)</code>, computed from that sample only.</p>

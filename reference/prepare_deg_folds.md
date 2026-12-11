@@ -28,8 +28,8 @@ prepare_deg_folds(
 
 - method:
 
-  `"limma"` (default), `"edgeR"` or `"DESeq2"` (packages of the same
-  names).
+  `"limma"` (default), `"voom"` (limma-voom with TMM factors; limma and
+  edgeR packages), `"edgeR"` or `"DESeq2"` (packages of the same names).
 
 - n_genes:
 
@@ -42,9 +42,15 @@ prepare_deg_folds(
 
 - gene_sets:
 
-  Named list of gene sets (gene names as in the features), required with
-  `enrichment`, e.g. from msigdbr. Sets with fewer than 5 of the tested
-  genes are ignored.
+  Gene sets, required with `enrichment`: a named list of gene sets (your
+  own; gene names as in the features), or the name of a collection of
+  human gene sets with HGNC symbols: `"KEGG"`, `"REACTOME"` or
+  `"Hallmark"` (MSigDB, from the msigdbr package; KEGG is MSigDB's KEGG
+  legacy collection) or `"PROGENy"` (the 500 top genes of each PROGENy
+  pathway,
+  [`decoupleR::get_progeny()`](https://saezlab.github.io/decoupleR/reference/get_progeny.html);
+  their weights are not used, only which genes belong to each pathway).
+  Sets with fewer than 5 of the tested genes are ignored.
 
 - n_sets:
 
@@ -69,9 +75,9 @@ and their signs).
 ## Details
 
 `method = "limma"` takes expression on a log scale (e.g. log2(TPM + 1));
-`"edgeR"` and `"DESeq2"` take raw counts (samples x genes, all the
-genes: the library size of each sample is the sum of its counts). With
-counts, the features are the log-CPM of each sample,
+`"voom"`, `"edgeR"` and `"DESeq2"` take raw counts (samples x genes, all
+the genes: the library size of each sample is the sum of its counts).
+With counts, the features are the log-CPM of each sample,
 `log2((count + 0.5) / (library size + 1) * 1e6)`, computed from that
 sample only.
 

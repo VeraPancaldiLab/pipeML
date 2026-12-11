@@ -6,7 +6,10 @@ samples of the cohort: chemokines (first principal component of the chemokine ge
 sample among the samples, per gene) and RIR (genes centred on the mean of the cohort; random gene sets matched
 on the expression bins of the cohort). They are learned on the training samples of each fold: a new sample is
 projected on the training principal component, ranked among the training samples, and centred and compared with
-random gene sets drawn on the training samples. On the training samples the scores are those of easier (genes
+random gene sets drawn on the training samples. The scores of one sample alone are computed once on all the
+training samples, before the cross-validation (they are found by computing the scores on a synthetic matrix
+and on half of its samples: a score is of one sample alone if no sample changes); with
+scores in tunable, those of all the candidates are always included. On the training samples the scores are those of easier (genes
 matched by name). Requires the easier and easierData packages."><meta property="og:description" content="Features for custom_features of train_models() and compute_lodo(): the hallmarks of the
 immune response of easier (easier::compute_scores_immune_response()). CYT, Roh_IS, IFNy, Ayers_expIS,
 Tcell_inflamed, TLS, IMPRES and MSI use each sample alone and are computed by easier. Three scores use the other
@@ -14,7 +17,10 @@ samples of the cohort: chemokines (first principal component of the chemokine ge
 sample among the samples, per gene) and RIR (genes centred on the mean of the cohort; random gene sets matched
 on the expression bins of the cohort). They are learned on the training samples of each fold: a new sample is
 projected on the training principal component, ranked among the training samples, and centred and compared with
-random gene sets drawn on the training samples. On the training samples the scores are those of easier (genes
+random gene sets drawn on the training samples. The scores of one sample alone are computed once on all the
+training samples, before the cross-validation (they are found by computing the scores on a synthetic matrix
+and on half of its samples: a score is of one sample alone if no sample changes); with
+scores in tunable, those of all the candidates are always included. On the training samples the scores are those of easier (genes
 matched by name). Requires the easier and easierData packages."><meta property="og:image" content="https://verapancaldilab.github.io/pipeML/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -39,6 +45,7 @@ matched by name). Requires the easier and easierData packages."><meta property="
     <li><a class="dropdown-item" href="../articles/a3_shap.html">Interpreting models with SHAP values</a></li>
     <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation (LODO)</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
+    <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Fold functions for omics</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -65,7 +72,10 @@ samples of the cohort: chemokines (first principal component of the chemokine ge
 sample among the samples, per gene) and RIR (genes centred on the mean of the cohort; random gene sets matched
 on the expression bins of the cohort). They are learned on the training samples of each fold: a new sample is
 projected on the training principal component, ranked among the training samples, and centred and compared with
-random gene sets drawn on the training samples. On the training samples the scores are those of easier (genes
+random gene sets drawn on the training samples. The scores of one sample alone are computed once on all the
+training samples, before the cross-validation (they are found by computing the scores on a synthetic matrix
+and on half of its samples: a score is of one sample alone if no sample changes); with
+<code>scores</code> in <code>tunable</code>, those of all the candidates are always included. On the training samples the scores are those of easier (genes
 matched by name). Requires the easier and easierData packages.</p>
     </div>
 

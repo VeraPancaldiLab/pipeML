@@ -42,6 +42,7 @@
     <li><a class="dropdown-item" href="../articles/a3_shap.html">Interpreting models with SHAP values</a></li>
     <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation (LODO)</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
+    <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Fold functions for omics</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -426,8 +427,10 @@ and scales each feature with the mean and SD of the training samples
 (inside each fold, then of all the training cohorts for the held-out
 cohort); <code>"within_cohort"</code> scales each cohort with its own
 mean and SD, so a held-out cohort is scaled with its own values
-(features only, the outcome is not used); <code>"none"</code> keeps the
-features as given;</li>
+(features only, the outcome is not used); <code>"combat"</code> removes
+the batch effects between the training cohorts with ComBat, and corrects
+the held-out cohort with its own location and scale (features only);
+<code>"none"</code> keeps the features as given;</li>
 <li>
 <strong>feature_selection</strong>, <strong>covariates</strong>,
 <strong>impute</strong>: as in <code><a href="../reference/train_models.html">train_models()</a></code>, learned on

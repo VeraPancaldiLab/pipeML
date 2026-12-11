@@ -11,3 +11,5 @@
   (LODO)](https://verapancaldilab.github.io/pipeML/articles/a4_lodo.md):
 - [Leakage-aware custom
   cross-validation](https://verapancaldilab.github.io/pipeML/articles/a5_custom_folds.md):
+- [Fold functions for
+  omics](https://verapancaldilab.github.io/pipeML/articles/a6_omics_folds.md):

@@ -10,12 +10,22 @@ kernel density; ssGSEA: normalization by the range of the scores;
 z-score and PLAGE: each gene's mean and SD, and PLAGE's singular
 vectors), so computed on all the samples at once they use the validation
 samples. Here they are learned on the training samples of each fold, and
-every other sample is scored against the training samples only. On the
-training samples the scores are those of
-[`GSVA::gsva()`](https://rdrr.io/pkg/GSVA/man/gsva.html) (default
-arguments, Gaussian kernel; ssGSEA `alpha = 0.25`, normalized); GSVA
-scores differ by less than 0.002, because the GSVA package reads the
-normal distribution from a table.
+every other sample is scored against the training samples only:
+
+- `"gsva"`: [`GSVA::gsva()`](https://rdrr.io/pkg/GSVA/man/gsva.html)
+  (Gaussian kernel) on the training samples gives their scores; each
+  other sample is scored by
+  [`GSVA::gsva()`](https://rdrr.io/pkg/GSVA/man/gsva.html) on the
+  training samples plus that sample alone, so its score does not depend
+  on the other new samples (one GSVA run per new sample). Requires the
+  GSVA package.
+
+- `"ssgsea"`, `"zscore"`, `"plage"`: computed here, with the training
+  range of the ssGSEA scores, the training mean and SD of each gene, and
+  PLAGE's singular vectors of the training samples. On the training
+  samples the scores are those of
+  [`GSVA::gsva()`](https://rdrr.io/pkg/GSVA/man/gsva.html) (ssGSEA
+  `alpha = 0.25`, normalized).
 
 ## Usage
 
@@ -33,7 +43,13 @@ prepare_gsva_folds(
 
 - gene_sets:
 
-  Named list of gene sets (gene names as in the features).
+  A named list of gene sets (your own; gene names as in the features),
+  or the name of a collection of human gene sets with HGNC symbols:
+  `"KEGG"`, `"REACTOME"` or `"Hallmark"` (MSigDB, from the msigdbr
+  package; KEGG is MSigDB's KEGG legacy collection) or `"PROGENy"` (the
+  500 top genes of each PROGENy pathway,
+  [`decoupleR::get_progeny()`](https://saezlab.github.io/decoupleR/reference/get_progeny.html);
+  their weights are not used).
 
 - method:
 
@@ -65,7 +81,7 @@ for PLAGE).
 The features are gene expression values on a log scale (e.g. log2(TPM +
 1)), samples x genes. Genes constant in the training samples are left
 out, as in GSVA; a gene set is scored if it has between `min_size` and
-`max_size` of the remaining genes. The GSVA package is not needed.
+`max_size` of the remaining genes.
 
 ## Examples
 

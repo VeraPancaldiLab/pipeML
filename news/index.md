@@ -379,6 +379,17 @@ analysis run with version 0.0.2, install it with
   the features returned, and stops with the fold’s name if a step fails.
   Features are given to `fit()` and `project()` with their own names
   (e.g. HLA-A), and to the models with syntactic names.
+- `scaling = "combat"` in
+  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+  (needs `batch_var`),
+  [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
+  and
+  [`with_fold_processing()`](https://verapancaldilab.github.io/pipeML/reference/with_fold_processing.md):
+  batch effects between cohorts removed by ComBat (parametric empirical
+  Bayes, as [`sva::ComBat()`](https://rdrr.io/pkg/sva/man/ComBat.html),
+  without depending on sva), learned on the training samples of each
+  fold; a cohort not seen in training is corrected with its own location
+  and scale, from its features only.
 - Ready-made fold functions, made with
   [`fold_features()`](https://verapancaldilab.github.io/pipeML/reference/fold_features.md),
   for analyses that use the other samples or the outcome:
@@ -389,20 +400,27 @@ analysis run with version 0.0.2, install it with
   (CellTFusion’s TF modules),
   [`prepare_mofa_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_mofa_folds.md),
   [`prepare_gsva_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_gsva_folds.md)
-  (GSVA, ssGSEA, z-score and PLAGE scored against the training samples;
-  the scores of [`GSVA::gsva()`](https://rdrr.io/pkg/GSVA/man/gsva.html)
-  on the training samples),
+  (GSVA, ssGSEA, z-score and PLAGE scored against the training samples,
+  on your own gene sets or on KEGG, REACTOME, Hallmark or PROGENy by
+  name; GSVA by [`GSVA::gsva()`](https://rdrr.io/pkg/GSVA/man/gsva.html)
+  on the training samples plus one new sample at a time),
   [`prepare_deg_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_deg_folds.md)
-  (limma, edgeR or DESeq2, optionally summarized by ORA or GSEA gene
-  sets),
-  [`prepare_msviper_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_msviper_folds.md),
+  (limma, limma-voom, edgeR or DESeq2, optionally summarized by ORA or
+  GSEA gene sets: your own, or KEGG, REACTOME, Hallmark or PROGENy by
+  name),
+  [`prepare_differential_TFs_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_differential_TFs_folds.md)
+  (differentially active TFs: a decoupleR statistic on the DE signature,
+  permutation p-values, as BioinfoTools’ `compute.TFs.activity.DEG()`;
+  CollecTRI by default),
   [`prepare_moon_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_moon_folds.md)
-  (COSMOS/MOON),
-  [`prepare_aracne_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_aracne_folds.md)
-  (ARACNe-AP),
+  (COSMOS/MOON: differentially active TFs, found as in
+  [`prepare_differential_TFs_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_differential_TFs_folds.md),
+  are the anchors; each sample’s MOON scores of the anchors and of the
+  upstream nodes are its features),
   [`prepare_easier_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_easier_folds.md)
   (easier’s immune response scores; chemokines, Davoli_IS and RIR
-  learned on the training samples),
+  learned on the training samples; the scores of one sample alone
+  computed once, before the folds),
   [`prepare_racing_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_racing_folds.md)
   (RaCInG), and
   [`prepare_multideconv_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_multideconv_folds.md)
