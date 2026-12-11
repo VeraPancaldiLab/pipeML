@@ -548,6 +548,16 @@ follow the contract.
   only leaves when nothing was compressed (`-which()` of no match):
   [`run_moon()`](https://verapancaldilab.github.io/pipeML/reference/run_moon.md)
   skips it then.
+- cosmosR exports `moon()`/`decompress_moon_result()` only from 1.19.1
+  (GitHub) / 1.20.0 (Bioconductor 3.23, R 4.6); Bioc \<= 3.22 (CI
+  oldrel) does not: they are called through
+  [`getExportedValue()`](https://rdrr.io/r/base/ns-reflect.html) (else R
+  CMD check WARNING) and
+  [`prepare_moon_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_moon_folds.md)
+  stops with a message; the MOON test skips. The GSVA test uses the
+  parameter-object API (`gsvaParam()` …), available in GSVA 1.50 and the
+  only one in GSVA 2 (CI failed on `gsva(matrix, sets, method = )`,
+  2026-12-11).
 - `prepare_aracne_folds(aracne_jar, tfs, ...)`
   (`R/prepare_folds_aracne.R`): ARACNe-AP via `system2("java")` in a
   temp dir (threshold, bootstraps with seeds from the session,

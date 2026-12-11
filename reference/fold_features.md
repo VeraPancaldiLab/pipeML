@@ -105,7 +105,9 @@ pca_folds <- fold_features(
     pca <- stats::prcomp(x, center = TRUE, scale. = TRUE)
     list(features = pca$x[, seq_len(n_pc), drop = FALSE], pca = pca)
   },
-  project = function(fitted, x) stats::predict(fitted$pca, x)[, colnames(fitted$features), drop = FALSE],
+  project = function(fitted, x) {
+    stats::predict(fitted$pca, x)[, colnames(fitted$features), drop = FALSE]
+  },
   tunable = list(n_pc = c(2, 4)))
 
 # \donttest{
@@ -113,7 +115,8 @@ data <- pipeML::data_example_classification
 X <- data[, setdiff(colnames(data), "target")]
 set.seed(123)
 res <- train_models(X, target_var = data$target, task_type = "classification", positive_class = "1",
-                    methods = c("LASSO", "KNN"), k_folds = 3, n_rep = 1, custom_features = pca_folds)
+                    methods = c("LASSO", "KNN"), k_folds = 3, n_rep = 1,
+                    custom_features = pca_folds)
 #> 
 #> Running ML models with fold 1 
 #> 
