@@ -30,6 +30,7 @@ time-dependent AUC and Brier scores, and compares the low-risk and high-risk gro
     <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation (LODO)</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
     <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Fold functions for omics</a></li>
+    <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Model checks: shuffled labels and baselines</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -158,6 +159,17 @@ with its 95% confidence interval and the log-rank p-value (<code>Logrank_pvalue<
 AUC (<code>AUC</code>: samples with an event by that time against those still event-free; 0.5 is random) and the
 Brier score of the predicted survival probabilities (<code>Brier</code>: 0 is perfect), with their 95% bootstrap
 confidence intervals (<code>_lower</code>, <code>_upper</code>).</p></dd>
+
+<dt><code>Baseline_comparison</code></dt>
+<dd><p>Only for models trained with <code>train_models(baselines = )</code>: one row for
+the main model (<code>Model = "Main"</code>) and one per baseline, with the model selected for each
+(<code>Selected_model</code>), the test AUROC (survival: C-index) with its 95% bootstrap interval (<code>Estimate</code>,
+<code>Lower</code>, <code>Upper</code>), and the difference between the main model and the baseline (<code>Difference</code>:
+positive when the main model is better), with its 95% interval (<code>Difference_lower</code>,
+<code>Difference_upper</code>) and two-sided p-value (<code>Difference_pvalue</code>, twice the share of resamples on the
+other side of 0). All come from the same 1000 bootstrap resamples of the test samples for all the models
+(paired), stratified by class (survival: by event), drawn after the other results. The test data must contain
+the variables of the baselines. Draw it with <code><a href="plot_baselines.html">plot_baselines()</a></code>.</p></dd>
 
 
 </dl><p>For classification, the points of the ROC and precision-recall curves (attribute <code>"metrics"</code>) and their 95%

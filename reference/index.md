@@ -23,7 +23,8 @@ test data
 ## Model comparison
 
 Uncertainty of the cross-validation performance, performance of all the
-models on new data, and choice of another model
+models on new data, choice of another model, and comparison with
+shuffled labels and baseline models
 
 - [`compute_leaderboard()`](https://verapancaldilab.github.io/pipeML/reference/compute_leaderboard.md)
   : Compare the cross-validation performance of the trained models
@@ -31,6 +32,12 @@ models on new data, and choice of another model
   : Predict test samples with several of the trained models
 - [`select_model()`](https://verapancaldilab.github.io/pipeML/reference/select_model.md)
   : Use another of the trained models
+- [`compute_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/compute_label_shuffle.md)
+  : Performance of the whole pipeline with shuffled training labels
+- [`plot_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/plot_label_shuffle.md)
+  : Plot the performance with shuffled training labels
+- [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md)
+  : Plot the comparison with the baseline models
 
 ## Variable importance
 

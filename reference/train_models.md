@@ -45,7 +45,8 @@ train_models(
   calibrate = FALSE,
   threshold = NULL,
   ncores = NULL,
-  output_dir = NULL
+  output_dir = NULL,
+  baselines = NULL
 )
 ```
 
@@ -338,7 +339,7 @@ train_models(
   that features associated in either direction are kept. `"lasso"`: the
   features with a non-zero coefficient in a LASSO model (logistic, or
   Cox for survival) whose penalty is chosen by 5-fold cross-validation
-  ([`glmnet::cv.glmnet()`](https://rdrr.io/pkg/glmnet/man/cv.glmnet.html),
+  ([`glmnet::cv.glmnet()`](https://glmnet.stanford.edu/reference/cv.glmnet.html),
   `lambda.min`). `"boruta"` (classification only, needs the Boruta
   package): the features confirmed or tentative in
   [`Boruta::Boruta()`](https://rdrr.io/pkg/Boruta/man/Boruta.html). If
@@ -446,6 +447,29 @@ train_models(
   Character. Folder where the cross-validation performance plots are
   saved (created if needed). `NULL` (default): nothing is written.
 
+- baselines:
+
+  Named list of baseline models, each trained on its own variables, to
+  show what the main model adds to them. Each element is either column
+  names of `features_train` (e.g. a published signature, or the clinical
+  covariates of the main model: `list(clinical = c("age", "stage"))`),
+  or a data frame of other variables of the training samples, in the
+  same order, that the main model does not use (e.g.
+  `list(clinical = clinical_train)`; the test data given to
+  [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+  must then contain these columns too). Each baseline is trained with
+  the same arguments as the main model (same folds, models, tuning and
+  selection rule), without `custom_features` or `feature_selection`;
+  categorical variables are coded as 0/1 columns, as covariates. They
+  are stored in `$Baselines`, and
+  [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+  and
+  [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
+  compare them with the main model on the same test samples
+  (`Baseline_comparison`,
+  [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md)).
+  `NULL` (default): no baseline.
+
 ## Value
 
 A named list of class `pipeml_fit` (see
@@ -500,8 +524,16 @@ methods):
   for each model (used by
   [`select_model()`](https://verapancaldilab.github.io/pipeML/reference/select_model.md)).
 
-With a `test` function in `custom_features`, or with covariates,
-imputation or
+- Baselines:
+
+  Only with `baselines`: the output of `train_models()` for each
+  baseline.
+
+The arguments of the call (except `features_train` and `baselines`) are
+kept in `attr(res, "arguments")`, so that
+[`compute_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/compute_label_shuffle.md)
+can train the models again. With a `test` function in `custom_features`,
+or with covariates, imputation or
 [`with_fold_processing()`](https://verapancaldilab.github.io/pipeML/reference/with_fold_processing.md),
 `Model$Test_features` holds the function building the test features and
 the custom output of the selected model.

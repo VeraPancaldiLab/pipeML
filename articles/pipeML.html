@@ -43,6 +43,7 @@
     <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation (LODO)</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
     <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Fold functions for omics</a></li>
+    <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Model checks: shuffled labels and baselines</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -139,6 +140,14 @@ set.</li>
 <li>
 <code><a href="../reference/select_model.html">select_model()</a></code>: make another trained model the selected
 one.</li>
+<li>
+<code><a href="../reference/compute_label_shuffle.html">compute_label_shuffle()</a></code> and
+<code><a href="../reference/plot_label_shuffle.html">plot_label_shuffle()</a></code>: the whole pipeline rerun on shuffled
+training labels (chance level).</li>
+<li>
+<code>train_models(baselines = )</code> and
+<code><a href="../reference/plot_baselines.html">plot_baselines()</a></code>: baseline models (clinical variables, a
+signature) compared with the main model on the same test samples.</li>
 </ul>
 <p>Explain the model:</p>
 <ul>
@@ -235,6 +244,9 @@ leave-one-dataset-out validation across cohorts</li>
 <strong>Leakage-aware custom cross-validation</strong> — recompute
 sample-dependent features inside each fold, with or without tunable
 parameters</li>
+<li>
+<strong>Model checks</strong> — the pipeline on shuffled labels, and
+comparison with baseline models</li>
 </ul>
 </div>
 <div class="section level2">

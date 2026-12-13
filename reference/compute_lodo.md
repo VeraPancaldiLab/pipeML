@@ -107,7 +107,7 @@ compute_lodo(
   direction are kept. `"lasso"`: the features with a non-zero
   coefficient in a LASSO model (logistic, or Cox for survival) whose
   penalty is chosen by 5-fold cross-validation
-  ([`glmnet::cv.glmnet()`](https://rdrr.io/pkg/glmnet/man/cv.glmnet.html),
+  ([`glmnet::cv.glmnet()`](https://glmnet.stanford.edu/reference/cv.glmnet.html),
   `lambda.min`). `"boruta"` (classification only, needs the Boruta
   package): the features confirmed or tentative in
   [`Boruta::Boruta()`](https://rdrr.io/pkg/Boruta/man/Boruta.html). If
@@ -185,6 +185,18 @@ threshold of the model trained without it; `Threshold` is `NA` if they
 differ), with 95% bootstrap confidence intervals. Survival: hazard ratio
 of its high-risk group over all held-out cohorts (Cox model stratified
 by cohort) and stratified log-rank p-value.
+
+`Baseline_comparison`: only with `baselines` (passed to
+[`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+through `...`; give categorical covariates by their names, and data
+frames for all the samples): the columns of
+`compute_prediction()$Baseline_comparison` with `Cohort` first, for the
+model selected in each held-out cohort and each baseline, and
+`Cohort = "Pooled"`: the mean over the cohorts (each cohort weighs the
+same), with intervals and p-values from the means of the bootstrap
+resamples of the cohorts. Draw it with
+[`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md).
+The baselines are trained without the scaling of `compute_lodo()`.
 
 ## Examples
 

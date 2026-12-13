@@ -1,5 +1,47 @@
 # Changelog
 
+## pipeML (development version)
+
+### New features
+
+- [`compute_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/compute_label_shuffle.md)
+  reruns the whole pipeline (all models, tuning and selection) on
+  shuffled training labels (within each cohort with `batch_var`), and
+  gives the cross-validation and test AUROC (C-index) with shuffled
+  labels: mean, SD, percentiles and the p-value of the real model.
+  Always 100 shuffles (smallest p-value 1/101).
+  [`plot_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/plot_label_shuffle.md)
+  draws them.
+  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+  keeps its arguments in `attr(res, "arguments")` for it.
+- `train_models(baselines = )`: baseline models (column names of the
+  features, e.g. a signature or the clinical covariates, or a data frame
+  of other variables) trained with the same folds, models, tuning and
+  selection rule as the main model.
+  [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+  and
+  [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
+  return `Baseline_comparison`: the test AUROC (C-index) of each model
+  and the paired bootstrap difference with the main model, with its 95%
+  interval and p-value (per held-out cohort and pooled for
+  [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)).
+  [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md)
+  draws it. Without `baselines`, nothing changes.
+- New article “Model checks: shuffled labels and baselines”; the
+  classification article is shorter, with more figures, and advice on
+  choosing a model among several
+  ([`select_model()`](https://verapancaldilab.github.io/pipeML/reference/select_model.md)).
+
+### Bug fixes
+
+- [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+  with `custom_features`: `mtry` of the random forests (`RF`, `RANGER`)
+  is chosen on the features of the folds; when the features built on all
+  training samples are fewer, it is now capped at their number for the
+  final model (ranger stopped with “mtry can not be larger than number
+  of variables”). `bestTune` keeps the value selected in
+  cross-validation.
+
 ## pipeML 0.0.3
 
 Results of this version can differ from those of version 0.0.2, even

@@ -24,6 +24,7 @@
     <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation (LODO)</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
     <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Fold functions for omics</a></li>
+    <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Model checks: shuffled labels and baselines</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -87,7 +88,7 @@
       </dl></div><div class="section level2">
       <h2 id="model-comparison">Model comparison<a class="anchor" aria-label="anchor" href="#model-comparison"></a></h2>
 
-      <div class="section-desc"><p>Uncertainty of the cross-validation performance, performance of all the models on new data, and choice of another model</p></div>
+      <div class="section-desc"><p>Uncertainty of the cross-validation performance, performance of all the models on new data, choice of another model, and comparison with shuffled labels and baseline models</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -114,6 +115,27 @@
 
         </dt>
         <dd>Use another of the trained models</dd>
+
+        <dt>
+
+          <code><a href="compute_label_shuffle.html">compute_label_shuffle()</a></code>
+
+        </dt>
+        <dd>Performance of the whole pipeline with shuffled training labels</dd>
+
+        <dt>
+
+          <code><a href="plot_label_shuffle.html">plot_label_shuffle()</a></code>
+
+        </dt>
+        <dd>Plot the performance with shuffled training labels</dd>
+
+        <dt>
+
+          <code><a href="plot_baselines.html">plot_baselines()</a></code>
+
+        </dt>
+        <dd>Plot the comparison with the baseline models</dd>
       </dl></div><div class="section level2">
       <h2 id="variable-importance">Variable importance<a class="anchor" aria-label="anchor" href="#variable-importance"></a></h2>
 

@@ -148,6 +148,22 @@ more for each):
   predicted survival probabilities (`Brier`: 0 is perfect), with their
   95% bootstrap confidence intervals (`_lower`, `_upper`).
 
+- `Baseline_comparison`:
+
+  Only for models trained with `train_models(baselines = )`: one row for
+  the main model (`Model = "Main"`) and one per baseline, with the model
+  selected for each (`Selected_model`), the test AUROC (survival:
+  C-index) with its 95% bootstrap interval (`Estimate`, `Lower`,
+  `Upper`), and the difference between the main model and the baseline
+  (`Difference`: positive when the main model is better), with its 95%
+  interval (`Difference_lower`, `Difference_upper`) and two-sided
+  p-value (`Difference_pvalue`, twice the share of resamples on the
+  other side of 0). All come from the same 1000 bootstrap resamples of
+  the test samples for all the models (paired), stratified by class
+  (survival: by event), drawn after the other results. The test data
+  must contain the variables of the baselines. Draw it with
+  [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md).
+
 For classification, the points of the ROC and precision-recall curves
 (attribute `"metrics"`) and their 95% bootstrap bands (attribute
 `"curve_bands"`) are kept for

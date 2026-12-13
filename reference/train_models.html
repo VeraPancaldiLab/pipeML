@@ -36,6 +36,7 @@ Predict new samples with compute_prediction()."><meta property="og:image" conten
     <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation (LODO)</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
     <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Fold functions for omics</a></li>
+    <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Model checks: shuffled labels and baselines</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -90,7 +91,8 @@ depend on the other samples do not leak information from the validation samples.
 <span>  calibrate <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  threshold <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ncores <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  output_dir <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  output_dir <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  baselines <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -283,7 +285,7 @@ very different ranges for it.</p></dd>
 the same features in the test samples. <code>"none"</code>: all the features are kept. <code>"auc"</code>: the 20 features with the largest univariate
 effect, |AUROC - 0.5| (survival: |C-index - 0.5|), so that features associated in either direction are kept.
 <code>"lasso"</code>: the features with a non-zero coefficient in a LASSO model (logistic, or Cox for survival) whose
-penalty is chosen by 5-fold cross-validation (<code><a href="https://rdrr.io/pkg/glmnet/man/cv.glmnet.html" class="external-link">glmnet::cv.glmnet()</a></code>, <code>lambda.min</code>).
+penalty is chosen by 5-fold cross-validation (<code><a href="https://glmnet.stanford.edu/reference/cv.glmnet.html" class="external-link">glmnet::cv.glmnet()</a></code>, <code>lambda.min</code>).
 <code>"boruta"</code> (classification only, needs the <span class="pkg">Boruta</span> package): the features confirmed or tentative in
 <code><a href="https://rdrr.io/pkg/Boruta/man/Boruta.html" class="external-link">Boruta::Boruta()</a></code>. If fewer than 2 features are kept, the 2 with the largest univariate effect are used,
 with a warning. Covariates are never removed.
@@ -356,6 +358,19 @@ models are trained sequentially and <code>ncores</code> is not used.</p></dd>
 <dd><p>Character. Folder where the cross-validation performance plots are saved (created if
 needed). <code>NULL</code> (default): nothing is written.</p></dd>
 
+
+<dt id="arg-baselines">baselines<a class="anchor" aria-label="anchor" href="#arg-baselines"></a></dt>
+<dd><p>Named list of baseline models, each trained on its own variables, to show what the main model adds
+to them. Each element is either column names of <code>features_train</code> (e.g. a published signature, or the
+clinical covariates of the main model: <code>list(clinical = c("age", "stage"))</code>), or a data frame of other
+variables of the training samples, in the same order, that the main model does not use (e.g.
+<code>list(clinical = clinical_train)</code>; the test data given to <code><a href="compute_prediction.html">compute_prediction()</a></code> must then contain
+these columns too). Each baseline is trained with the same arguments as the main model (same folds, models,
+tuning and selection rule), without <code>custom_features</code> or <code>feature_selection</code>; categorical variables
+are coded as 0/1 columns, as covariates. They are stored in <code>$Baselines</code>, and <code><a href="compute_prediction.html">compute_prediction()</a></code>
+and <code><a href="compute_lodo.html">compute_lodo()</a></code> compare them with the main model on the same test samples (<code>Baseline_comparison</code>,
+<code><a href="plot_baselines.html">plot_baselines()</a></code>). <code>NULL</code> (default): no baseline.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -391,8 +406,13 @@ training samples and, with tunable arguments, the selected feature parameters in
 <dd><p>Only with tunable arguments of <code>custom_features</code>: its custom output for each model
 (used by <code><a href="select_model.html">select_model()</a></code>).</p></dd>
 
+<dt>Baselines</dt>
+<dd><p>Only with <code>baselines</code>: the output of <code>train_models()</code> for each baseline.</p></dd>
 
-</dl><p>With a <code>test</code> function in <code>custom_features</code>, or with covariates, imputation or
+
+</dl><p>The arguments of the call (except <code>features_train</code> and <code>baselines</code>) are kept in
+<code>attr(res, "arguments")</code>, so that <code><a href="compute_label_shuffle.html">compute_label_shuffle()</a></code> can train the models again.
+With a <code>test</code> function in <code>custom_features</code>, or with covariates, imputation or
 <code><a href="with_fold_processing.html">with_fold_processing()</a></code>, <code>Model$Test_features</code> holds the function building the test features and the
 custom output of the selected model.</p>
     </div>

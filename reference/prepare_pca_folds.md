@@ -6,10 +6,10 @@ and
 [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md):
 the principal components of the features, learned on the training
 samples of each fold
-([`stats::prcomp()`](https://rdrr.io/r/stats/prcomp.html)), and the
-other samples projected on them. Computed on all the samples before the
-cross-validation, the components would be defined with the validation
-samples too.
+([`stats::prcomp()`](https://rdrr.io/r/stats/prcomp.html); features
+constant in these samples are left out), and the other samples projected
+on them. Computed on all the samples before the cross-validation, the
+components would be defined with the validation samples too.
 
 ## Usage
 

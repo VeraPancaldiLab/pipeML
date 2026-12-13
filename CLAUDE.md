@@ -46,6 +46,7 @@ preventing information leakage.
       survival_evaluation.R  # Kaplan-Meier plot, survival prediction, C-index CI
       deprecated.R           # old function names (deprecated aliases, 2026-12-07)
       lodo.R                 # Outer LODO, fold wrapper (feature selection + scaling), permutation chance level (added 2026-12-07)
+      model_checks.R         # compute_label_shuffle(), plot_label_shuffle(), plot_baselines(), baseline training/comparison (added 2026-12-13)
     vignettes/
       pipeML.Rmd             # "Get started" landing page (intro, install, workflow chooser, citation)
       a1_classification.Rmd  # Articles, one per topic (same layout as multideconv)
@@ -53,6 +54,8 @@ preventing information leakage.
       a3_shap.Rmd
       a4_lodo.Rmd
       a5_custom_folds.Rmd
+      a6_omics_folds.Rmd
+      a7_model_checks.Rmd    # shuffled labels and baselines (added 2026-12-13)
       figures/               # Static figure of a3's survival SHAP section (the other figures are drawn by evaluated chunks since 2026-12-09)
     data/                    # Bundled example datasets (.rda)
     man/                     # Auto-generated Roxygen docs (never edit manually)
@@ -295,6 +298,12 @@ takes the selected model from `selected_model_name(res)` (since
 removing `$Test_features`).
 
 ------------------------------------------------------------------------
+
+[`compute_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/compute_label_shuffle.md),
+[`plot_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/plot_label_shuffle.md)
+and
+[`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md)
+are exported since 2026-12-13 (see “Shuffled labels and baselines”).
 
 ## Supported ML Algorithms
 
@@ -866,7 +875,7 @@ follow the contract.
   `auc` = top 20 (`n_features` of the internal
   [`select_features()`](https://verapancaldilab.github.io/pipeML/reference/select_features.md))
   by \|univariate AUROC - 0.5\|; `lasso` = non-zero coefficients of
-  [`glmnet::cv.glmnet`](https://rdrr.io/pkg/glmnet/man/cv.glmnet.html)
+  [`glmnet::cv.glmnet`](https://glmnet.stanford.edu/reference/cv.glmnet.html)
   (binomial, 5-fold, `lambda.min`); `boruta` = Confirmed + Tentative.
   Fewer than 2 kept: the top 2 by `auc`, with a warning. In the paper,
   Boruta inside the folds lowered the held-out AUROC (0.588 vs 0.599)
@@ -1022,6 +1031,14 @@ follow the contract.
   With `NULL`,
   [`calculate_cv_metrics()`](https://verapancaldilab.github.io/pipeML/reference/calculate_cv_metrics.md)
   takes a branch that gives every resample the same AUROC (SD 0).
+- Custom-fold path, final fit (2026-12-13, user’s report): the features
+  rebuilt on all training samples can be fewer than the fold features on
+  which `mtry` was selected (ranger: “mtry can not be larger than number
+  of variables”); the final-fit loop of
+  [`compute_k_fold_CV()`](https://verapancaldilab.github.io/pipeML/reference/compute_k_fold_CV.md)
+  passes `mtry` capped at the number of final features (`final_tune`),
+  while `fit$bestTune` keeps the CV value (needed to find the OOF rows
+  in `$pred`). Test in test-models.R (fails without the fix).
 - Custom-fold path: the `rf` `mtry` grid is sized from `grid_data`, the
   fold training table with the fewest features, read from the fold files
   before the loop. It must be the same in every fold (the sanity check
@@ -1062,6 +1079,90 @@ follow the contract.
   sorts `Prediction_folds` by resample, hyperparameters and decreasing
   `yes` before `bind_cols(metrics)`, because `metrics` comes out in that
   order. `$pred` is therefore sorted that way, not in caret’s order.
+
+### Shuffled labels and baselines (`R/model_checks.R`, 2026-12-13, user’s request, not committed)
+
+- User’s spec: (1) shuffle training labels and rerun the whole pipeline
+  on request, CV + test AUC per shuffle, p-value and null
+  mean/SD/percentiles, 100 shuffles with a message recommending
+  1000; (2) `baselines` argument, same folds/tuning/selection/methods,
+  paired test comparison with CI and p-value, a plot, per cohort and
+  pooled under LODO, nothing when `NULL`; (3) tutorial advice in the
+  [`select_model()`](https://verapancaldilab.github.io/pipeML/reference/select_model.md)
+  section (no code). Minimal code, few arguments.
+- [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+  stores its arguments (after `match.arg`, minus `features_train` and
+  `baselines`) in `attr(res, "arguments")`;
+  `compute_label_shuffle(res, features_train, test_data, target_var/time_var/event_var)`
+  (body in the internal `label_shuffle(..., n_shuffles)`, called with
+  100; the tests call it with 2-3) reruns `do.call(train_models, ...)`
+  with the outcome permuted (within `batch_var` groups; survival
+  time/event together; vectors unnamed so
+  [`check_sample_vectors()`](https://verapancaldilab.github.io/pipeML/reference/check_sample_vectors.md)
+  passes). The number of shuffles is fixed at 100, not an argument
+  (user’s decision, 2026-12-13, after I had made it one); no message
+  about it (user’s decision, 2026-12-13). Its example is in `\dontrun`
+  (100 trainings); a7 runs it on a LASSO-only fit (~3 min). Reported
+  metric: AUROC (classification, whatever `metric` selects) or C-index,
+  CV = `Mean_` of the selected model, test = `auroc_rank()` /
+  `concordancefit(reverse = TRUE)` of
+  [`predict()`](https://rdrr.io/r/stats/predict.html). A shuffle where
+  every model predicts a constant (“No model can be selected”, matched
+  on the message) counts as 0.5 with `Selected_model = "none"` (dropping
+  it would bias the null upward); other failures NA + warning. p = (1 +
+  \#null \>= obs)/(n + 1).
+- `baselines` (last argument of
+  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)):
+  named list of column names of `features_train` (kept in the main
+  model) or data frames of other variables (main never sees them; their
+  names in `attr(res, "baseline_columns")`, removed from test data by
+  [`drop_columns()`](https://verapancaldilab.github.io/pipeML/reference/drop_columns.md)
+  in
+  [`evaluate_test_set()`](https://verapancaldilab.github.io/pipeML/reference/evaluate_test_set.md),
+  [`predict.pipeml_fit()`](https://verapancaldilab.github.io/pipeML/reference/pipeml_fit.md),
+  [`compute_permutation_importance()`](https://verapancaldilab.github.io/pipeML/reference/compute_permutation_importance.md)).
+  [`train_baselines()`](https://verapancaldilab.github.io/pipeML/reference/train_baselines.md)
+  trains each one BEFORE the main model inside
+  [`withr::with_preserve_seed()`](https://withr.r-lib.org/reference/with_seed.html)
+  (RNG initialised with `runif(1)` if the session has no seed), so each
+  baseline gets the same folds (folds are drawn first, from the outcome
+  only) and the main model is identical to a run without baselines
+  (tested). Baseline variables coded by
+  [`encode_covariates()`](https://verapancaldilab.github.io/pipeML/reference/encode_covariates.md)
+  and given as plain features (not covariates: glmnet fails with every
+  penalty factor 0); a single column is duplicated (`<name>_copy`:
+  glmnet needs 2 columns); no
+  `custom_features`/`feature_selection`/`covariates`; a failing baseline
+  is skipped with a warning. Its `Model$Test_features` codes the test
+  variables then applies its own test step.
+- [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+  (not
+  [`evaluate_test_set()`](https://verapancaldilab.github.io/pipeML/reference/evaluate_test_set.md),
+  so
+  [`compute_prediction_models()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction_models.md)
+  does not repeat it) adds `Baseline_comparison` after everything else
+  (RNG):
+  [`compare_baselines()`](https://verapancaldilab.github.io/pipeML/reference/compare_baselines.md)
+  = 1000 paired bootstrap resamples stratified by class/event, AUROC
+  (`auroc_rank`) or C-index of Main and each baseline,
+  `Difference = Main - baseline`, two-sided p =
+  `2 * (1 + min(#d <= 0, #d >= 0)) / (B + 1)`.
+  [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
+  translates categorical covariate names to their 0/1 columns, splits
+  data-frame baselines by cohort, compares the selected model per
+  cohort, and
+  [`pool_baselines()`](https://verapancaldilab.github.io/pipeML/reference/pool_baselines.md)
+  adds `Cohort = "Pooled"` = mean over cohorts (equal weights) with
+  intervals from the mean of the cohorts’ bootstrap replicates;
+  baselines missing in a cohort are left out of the pool. Baselines in
+  LODO are trained without
+  [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)’s
+  scaling.
+- [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md)
+  (point + 95% CI per model, facet per cohort, labels Δ and p; `\u0394`
+  escape in code) and
+  [`plot_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/plot_label_shuffle.md)
+  (histograms, observed line, observed and p in the facet titles).
 
 ### Choosing among the trained models (`R/model_selection.R`, classification, added 2026-12-09)
 
