@@ -88,6 +88,13 @@
 #'   \code{Threshold} is \code{NA} if they differ), with 95% bootstrap confidence intervals. Survival: hazard ratio
 #'   of its high-risk group over all held-out cohorts (Cox model stratified by cohort) and stratified log-rank
 #'   p-value.
+#'
+#'   \code{Baseline_comparison}: only with \code{baselines} (passed to \code{train_models()} through \code{...}; give
+#'   categorical covariates by their names, and data frames for all the samples): the columns of
+#'   \code{compute_prediction()$Baseline_comparison} with \code{Cohort} first, for the model selected in each
+#'   held-out cohort and each baseline, and \code{Cohort = "Pooled"}: the mean over the cohorts (each cohort weighs
+#'   the same), with intervals and p-values from the means of the bootstrap resamples of the cohorts. Draw it with
+#'   \code{plot_baselines()}. The baselines are trained without the scaling of \code{compute_lodo()}.
 #' @examples
 #' data(data_example_classification)
 #' X <- data_example_classification[, setdiff(colnames(data_example_classification), "target")]
@@ -123,6 +130,16 @@ compute_lodo <- function(features, target_var = NULL, positive_class = NULL, coh
   setup <- setup_covariates(features, covariates, impute, NULL, NULL)
   features <- setup$features
   covariates <- setup$covariates
+  # Baselines (train_models(baselines = )): column names of categorical covariates replaced by their 0/1 columns;
+  # data frames of other variables split with the samples
+  baselines <- lapply(dots$baselines, function(b) {
+    if (is.data.frame(b)) return(b)
+    unlist(lapply(b, function(v) {
+      if (length(setup$levels[[v]]) > 0) make.names(paste(v, setup$levels[[v]][-1], sep = "_")) else v
+    }))
+  })
+  baseline_data <- do.call(cbind, c(list(features), unname(Filter(is.data.frame, baselines))))
+  comparisons <- list()
 
   # Imputation, feature selection and scaling are added to the fold construction function (or to a function that
   # keeps the features as they are), so that they are learned inside every fold; train_models() stores the function
@@ -153,6 +170,9 @@ compute_lodo <- function(features, target_var = NULL, positive_class = NULL, coh
                    covariates = covariates, impute = impute),
               dots)
     if (!is.null(dots$output_dir)) args$output_dir <- file.path(dots$output_dir, paste0("out_", make.names(co)))
+    if (length(baselines) > 0) {
+      args$baselines <- lapply(baselines, function(b) if (is.data.frame(b)) b[train, , drop = FALSE] else b)
+    }
     res <- do.call(train_models, args)
 
     # Every model (each with its own custom output if the fold function has tunable arguments). The held-out features
@@ -173,12 +193,19 @@ compute_lodo <- function(features, target_var = NULL, positive_class = NULL, coh
     predictions[[co]] <- preds[[selected]]
     model_predictions[[co]] <- preds
     models[[co]] <- res
+    if (!is.null(res$Baselines)) {
+      comparisons[[co]] <- compare_baselines(res, prediction_scores(preds[[selected]]),
+                                             baseline_data[test, , drop = FALSE], target_var[test], time_var[test],
+                                             event_var[test])
+    }
   }
 
   performance <- do.call(rbind, performance)
   rownames(performance) <- NULL
-  list(Performance = performance, Predictions = predictions, Model_predictions = model_predictions, Models = models,
-       Pooled_metrics = pooled_metrics_by_model(model_predictions))
+  out <- list(Performance = performance, Predictions = predictions, Model_predictions = model_predictions,
+              Models = models, Pooled_metrics = pooled_metrics_by_model(model_predictions))
+  if (length(comparisons) > 0) out$Baseline_comparison <- pool_baselines(comparisons)
+  out
 }
 
 #' Summary of the predictions of several models on the same test samples

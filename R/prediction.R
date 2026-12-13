@@ -62,6 +62,15 @@
 #'     AUC (\code{AUC}: samples with an event by that time against those still event-free; 0.5 is random) and the
 #'     Brier score of the predicted survival probabilities (\code{Brier}: 0 is perfect), with their 95% bootstrap
 #'     confidence intervals (\code{_lower}, \code{_upper}).}
+#'   \item{\code{Baseline_comparison}}{Only for models trained with \code{train_models(baselines = )}: one row for
+#'     the main model (\code{Model = "Main"}) and one per baseline, with the model selected for each
+#'     (\code{Selected_model}), the test AUROC (survival: C-index) with its 95% bootstrap interval (\code{Estimate},
+#'     \code{Lower}, \code{Upper}), and the difference between the main model and the baseline (\code{Difference}:
+#'     positive when the main model is better), with its 95% interval (\code{Difference_lower},
+#'     \code{Difference_upper}) and two-sided p-value (\code{Difference_pvalue}, twice the share of resamples on the
+#'     other side of 0). All come from the same 1000 bootstrap resamples of the test samples for all the models
+#'     (paired), stratified by class (survival: by event), drawn after the other results. The test data must contain
+#'     the variables of the baselines. Draw it with \code{plot_baselines()}.}
 #' }
 #' For classification, the points of the ROC and precision-recall curves (attribute \code{"metrics"}) and their 95%
 #' bootstrap bands (attribute \code{"curve_bands"}) are kept for \code{plot_classification_performance()}.
@@ -112,8 +121,14 @@
 #' @export
 compute_prediction = function(model, test_data, target_var = NULL, time_var = NULL, event_var = NULL,
                               eval_times = NULL, output_dir = NULL){
-  evaluate_test_set(model, test_data, target_var = target_var, time_var = time_var, event_var = event_var,
-                    eval_times = eval_times, output_dir = output_dir, n_perm = 1000)
+  out <- evaluate_test_set(model, test_data, target_var = target_var, time_var = time_var, event_var = event_var,
+                           eval_times = eval_times, output_dir = output_dir, n_perm = 1000)
+  # Baselines (train_models(baselines = )): drawn last, so the other results are the same as without them
+  if (!is.null(model$Baselines)) {
+    out$Baseline_comparison <- compare_baselines(model, prediction_scores(out), test_data, target_var, time_var, event_var)
+    attr(out$Baseline_comparison, "boot") <- NULL
+  }
+  out
 }
 
 #' Evaluate the selected model on test samples
@@ -133,6 +148,7 @@ evaluate_test_set = function(model, test_data, target_var = NULL, time_var = NUL
 
   # The output of train_models() (pipeml_fit): the selected model and its task
   if (!inherits(model, "pipeml_fit")) stop("`model` must be the output of train_models() (e.g. res).\n")
+  test_data <- drop_columns(test_data, attr(model, "baseline_columns")) # variables of the baselines only
   fit <- unwrap_pipeml_fit(model)
   model <- fit$model
   task_type <- fit$task_type

@@ -46,6 +46,8 @@ Compare and choose the models:
 - `compute_leaderboard()`: cross-validation performance of every model compared with the selected one, and its chance level.
 - `compute_prediction_models()`: every model on the test set.
 - `select_model()`: make another trained model the selected one.
+- `compute_label_shuffle()` and `plot_label_shuffle()`: the whole pipeline rerun on shuffled training labels (chance level).
+- `train_models(baselines = )` and `plot_baselines()`: baseline models (clinical variables, a signature) compared with the main model on the same test samples.
 
 Explain the model:
 
@@ -81,6 +83,7 @@ Step-by-step tutorials are available in the **Articles** section of the navigati
 - **Interpreting models** — SHAP values, permutation importance and partial dependence
 - **Multi-cohort validation (LODO)** — leave-one-dataset-out validation across cohorts
 - **Leakage-aware custom cross-validation** — recompute sample-dependent features inside each fold, with or without tunable parameters
+- **Model checks** — the pipeline on shuffled labels, and comparison with baseline models
 
 ## Citation
 

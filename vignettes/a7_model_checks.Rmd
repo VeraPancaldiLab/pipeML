@@ -1,0 +1,123 @@
+---
+title: "Model checks: shuffled labels and baselines"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Model checks: shuffled labels and baselines}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+A good AUROC answers neither of two questions:
+
+1. **Is it better than chance?** With many features, few samples and many models, the best model can reach a high cross-validation AUROC on noise. `compute_label_shuffle()` runs the whole pipeline again on shuffled labels.
+2. **Is it better than something simpler?** Clinical variables or a published signature may predict as well. `train_models(baselines = )` trains them as baselines, and `compute_prediction()` compares them with the main model on the same test samples.
+
+```{r setup}
+library(pipeML)
+data <- pipeML::data_example_classification
+X <- data[, setdiff(colnames(data), "target")]
+y <- data$target
+set.seed(123)
+train_idx <- caret::createDataPartition(y, p = 0.7, list = FALSE)
+```
+
+## **Baselines**
+
+`baselines` is a named list. Each element is either:
+
+- column names of the features (here one or two cell features, as a "signature"), or
+- a data frame of other variables of the same samples (e.g. clinical variables), which the main model does not use.
+
+Each baseline is trained with the same folds, models, tuning and selection rule as the main model:
+
+```{r}
+set.seed(1)
+res <- train_models(features_train = X[train_idx, ],
+                    target_var = y[train_idx],
+                    task_type = "classification",
+                    positive_class = "1",
+                    methods = c("LASSO", "CART", "KNN"),
+                    k_folds = 3,
+                    n_rep = 1,
+                    baselines = list(thickness = "Cl.thickness",
+                                     size = c("Cell.size", "Cell.shape")))
+res$Baselines$size$CV_metrics
+```
+
+`compute_prediction()` then adds `Baseline_comparison`: the test AUROC of the main model and of each baseline with 95% bootstrap intervals, and the paired difference (`Difference`, positive when the main model is better) with its interval and p-value. All the models are evaluated on the same 1000 bootstrap resamples of the test samples.
+
+```{r}
+pred <- compute_prediction(res, X[-train_idx, ], target_var = y[-train_idx])
+pred$Baseline_comparison
+```
+
+```{r fig-baselines, fig.cap="Figure 1. Test AUROC of the main model and of the baselines, with the paired difference.", fig.align='center', out.width='70%'}
+plot_baselines(pred)
+```
+
+With clinical variables that are not features of the main model, give them as a data frame; the test data must contain the same columns:
+
+```{r, eval=FALSE}
+res <- train_models(X_train, task_type = "classification", target_var = y_train, positive_class = "1",
+                    baselines = list(clinical = clinical_train[, c("age", "stage")]))
+pred <- compute_prediction(res, cbind(X_test, clinical_test[, c("age", "stage")]), target_var = y_test)
+```
+
+To test whether the omics features add to the clinical variables, put the clinical variables in the main model as `covariates` and use them as the baseline: `covariates = c("age", "stage"), baselines = list(clinical = c("age", "stage"))`.
+
+## **Baselines in leave-one-dataset-out**
+
+`compute_lodo()` passes `baselines` to `train_models()` in each held-out cohort. `Baseline_comparison` has one block per cohort and the mean over the cohorts (`Pooled`):
+
+```{r}
+cohort <- rep(c("A", "B", "C"), length.out = nrow(X))
+set.seed(2)
+lodo <- compute_lodo(X, target_var = y, positive_class = "1", cohort = cohort,
+                     methods = "LASSO", k_folds = 3, n_rep = 1,
+                     baselines = list(thickness = "Cl.thickness"))
+lodo$Baseline_comparison[, c("Cohort", "Model", "Estimate", "Difference", "Difference_pvalue")]
+```
+
+```{r fig-baselines-lodo, fig.cap="Figure 2. Main model and baseline in each held-out cohort, and their mean.", fig.align='center', out.width='90%', fig.width=9, fig.height=4}
+plot_baselines(lodo)
+```
+
+## **Shuffled training labels**
+
+`compute_label_shuffle()` takes the output of `train_models()` and its training features, shuffles the training labels 100 times (within each cohort when `batch_var` was given), and reruns everything: all models, tuning and selection. It records the cross-validation AUROC of the selected model and, with test data, its test AUROC. The p-value is the share of shuffles at least as good as the real model; with 100 shuffles it cannot be below 1/101. Each shuffle takes the time of one `train_models()`, so here the model is LASSO only:
+
+```{r, message = FALSE}
+set.seed(3)
+res_lasso <- train_models(features_train = X[train_idx, ], target_var = y[train_idx],
+                          task_type = "classification", positive_class = "1",
+                          methods = "LASSO", k_folds = 3, n_rep = 1)
+shuffled <- compute_label_shuffle(res_lasso, X[train_idx, ],
+                                  test_data = X[-train_idx, ], target_var = y[-train_idx])
+shuffled$Summary
+head(shuffled$Null_distribution)
+```
+
+```{r fig-shuffle, fig.cap="Figure 3. AUROC of the pipeline with shuffled training labels (grey) and with the real labels (blue).", fig.align='center', out.width='90%', fig.width=8, fig.height=3.5}
+plot_label_shuffle(shuffled)
+```
+
+Here the cross-validation AUROC with shuffled labels stays close to 0.5: with 9 features and one model, the pipeline barely fits noise (a shuffle where LASSO keeps no feature predicts a constant, AUROC 0.5). With thousands of omics features and 16 models, this distribution can move well above 0.5, and the observed AUROC must be read against it. The test AUROC of the shuffles spreads widely because the two classes of this dataset form two clusters, which a model fitted to noise can follow in either direction.
+
+## **Survival**
+
+Both work the same way for survival, with the C-index:
+
+```{r, eval=FALSE}
+res_survival <- train_models(X_train, task_type = "survival", time_var = time_train, event_var = event_train,
+                             baselines = list(clinical = c("age", "ph.ecog")))
+pred_survival <- compute_prediction(res_survival, X_test, time_var = time_test, event_var = event_test)
+plot_baselines(pred_survival)
+shuffled <- compute_label_shuffle(res_survival, X_train, X_test, time_var = time_test, event_var = event_test)
+```

@@ -265,6 +265,7 @@ compute_permutation_importance <- function(model_trained, test_data = NULL, targ
   if (!is.null(test_data)) {
     check_sample_vectors(test_data, target_var = target_var, time_var = time_var, event_var = event_var,
                          data_name = "`test_data`")
+    test_data <- drop_columns(test_data, attr(model_trained, "baseline_columns")) # variables of the baselines only
   }
   # The output of train_models() (pipeml_fit) or one of its models: the model and its task type
   fit <- unwrap_pipeml_fit(model_trained)

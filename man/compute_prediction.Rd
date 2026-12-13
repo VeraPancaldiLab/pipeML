@@ -79,6 +79,15 @@ with its 95\% confidence interval and the log-rank p-value (\code{Logrank_pvalue
 AUC (\code{AUC}: samples with an event by that time against those still event-free; 0.5 is random) and the
 Brier score of the predicted survival probabilities (\code{Brier}: 0 is perfect), with their 95\% bootstrap
 confidence intervals (\code{_lower}, \code{_upper}).}
+\item{\code{Baseline_comparison}}{Only for models trained with \code{train_models(baselines = )}: one row for
+the main model (\code{Model = "Main"}) and one per baseline, with the model selected for each
+(\code{Selected_model}), the test AUROC (survival: C-index) with its 95\% bootstrap interval (\code{Estimate},
+\code{Lower}, \code{Upper}), and the difference between the main model and the baseline (\code{Difference}:
+positive when the main model is better), with its 95\% interval (\code{Difference_lower},
+\code{Difference_upper}) and two-sided p-value (\code{Difference_pvalue}, twice the share of resamples on the
+other side of 0). All come from the same 1000 bootstrap resamples of the test samples for all the models
+(paired), stratified by class (survival: by event), drawn after the other results. The test data must contain
+the variables of the baselines. Draw it with \code{plot_baselines()}.}
 }
 For classification, the points of the ROC and precision-recall curves (attribute \code{"metrics"}) and their 95\%
 bootstrap bands (attribute \code{"curve_bands"}) are kept for \code{plot_classification_performance()}.

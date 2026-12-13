@@ -21,7 +21,8 @@ output of the final model has \code{features} and \code{pca} (the \code{prcomp} 
 }
 \description{
 Features for \code{custom_features} of \code{train_models()} and \code{compute_lodo()}: the principal components
-of the features, learned on the training samples of each fold (\code{stats::prcomp()}), and the other samples
+of the features, learned on the training samples of each fold (\code{stats::prcomp()}; features constant in these
+samples are left out), and the other samples
 projected on them. Computed on all the samples before the cross-validation, the components would be defined with
 the validation samples too.
 }

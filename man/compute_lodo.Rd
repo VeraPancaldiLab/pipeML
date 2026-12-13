@@ -108,6 +108,13 @@ positives and negatives in the cohorts (each cohort classified at the threshold 
 \code{Threshold} is \code{NA} if they differ), with 95\% bootstrap confidence intervals. Survival: hazard ratio
 of its high-risk group over all held-out cohorts (Cox model stratified by cohort) and stratified log-rank
 p-value.
+
+\code{Baseline_comparison}: only with \code{baselines} (passed to \code{train_models()} through \code{...}; give
+categorical covariates by their names, and data frames for all the samples): the columns of
+\code{compute_prediction()$Baseline_comparison} with \code{Cohort} first, for the model selected in each
+held-out cohort and each baseline, and \code{Cohort = "Pooled"}: the mean over the cohorts (each cohort weighs
+the same), with intervals and p-values from the means of the bootstrap resamples of the cohorts. Draw it with
+\code{plot_baselines()}. The baselines are trained without the scaling of \code{compute_lodo()}.
 }
 \description{
 Outer loop of a nested leave-one-dataset-out validation: each cohort is held out in turn, the models are trained

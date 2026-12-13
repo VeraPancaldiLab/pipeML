@@ -73,6 +73,7 @@ summary.pipeml_fit <- function(object, ...) {
 #' @export
 predict.pipeml_fit <- function(object, newdata, ...) {
   model <- object$Model
+  newdata <- drop_columns(newdata, attr(object, "baseline_columns")) # variables of the baselines only
   # Features of the new samples built from their raw features, as in compute_prediction()
   if (!is.null(model[["Test_features"]])) newdata <- model$Test_features$fun(model$Test_features$custom_output, newdata)
   newdata <- as.data.frame(newdata)

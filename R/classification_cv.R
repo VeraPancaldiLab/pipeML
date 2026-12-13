@@ -420,12 +420,18 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", LODO 
 
       # Train model with bestTune from CV
       temp = models[[name]]
+      # mtry was chosen on the fold feature sets: the features rebuilt on all training samples can be fewer (ranger
+      # then stops), so it is capped at their number for the final fit ($bestTune keeps the value selected in CV)
+      final_tune <- temp$bestTune
+      if ("mtry" %in% names(final_tune)) {
+        final_tune$mtry <- pmin(final_tune$mtry, sum(colnames(training_sets[[name]]) != "target"))
+      }
       fit <- caret_train(
         target ~ .,
         data = training_sets[[name]],
         method = ml_models[[name]]$method,
         trControl = trainControl(method = "none", classProbs = TRUE, allowParallel = ml_models[[name]]$allow_parallel),
-        tuneGrid = temp$bestTune,
+        tuneGrid = final_tune,
         covariates = covariates
       )
 

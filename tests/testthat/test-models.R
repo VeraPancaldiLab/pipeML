@@ -127,6 +127,33 @@ test_that("custom folds: 3 models or fewer with tunable arguments, stacking with
   expect_setequal(setdiff(colnames(res$ML_Models$STACK$trainingData), ".outcome"), c("f_sum", "f_g3"))
 })
 
+test_that("custom folds: mtry chosen on more fold features than the final features is capped for the final fit", {
+  skip_on_cran()
+  skip_if_not_installed("ranger")
+  skip_if_not_installed("randomForest")
+  local_temp_wd()
+  d <- sim_classification()
+
+  # 3 features in every fold, 2 when built on all training samples (e.g. a selection that keeps fewer genes)
+  fold_fun <- function(data, folds, bestune = NULL) {
+    if (!is.null(bestune)) return(list(data[c("g1", "g2", "target")], NULL, bestune))
+    for (nm in names(folds)) {
+      tr <- folds[[nm]]; te <- setdiff(seq_len(nrow(data)), tr)
+      saveRDS(list(train_data = data[tr, c("g1", "g2", "g3", "target")], test_data = data[te, c("g1", "g2", "g3")],
+                   rowIndex = te, fold_name = nm, obs_test = data$target[te]),
+              file.path("Results", paste0("fold_", nm, ".rds")))
+    }
+  }
+  set.seed(1)
+  res <- train_models(features_train = d$X, target_var = d$y, task_type = "classification", positive_class = "R",
+                      k_folds = 2, n_rep = 1, methods = c("RANGER", "RF"), custom_features = fold_fun,
+                      tune_grids = list(RANGER = data.frame(mtry = 3, splitrule = "gini", min.node.size = 1),
+                                        RF = data.frame(mtry = 3)))
+  expect_setequal(names(res$ML_Models), c("RANGER", "RF"))
+  expect_equal(res$ML_Models$RANGER$finalModel$mtry, 2) # capped for the final fit
+  expect_equal(res$ML_Models$RANGER$bestTune$mtry, 3)   # the value selected in cross-validation
+})
+
 test_that("the old functions and arguments still work, with a deprecation warning", {
   skip_on_cran()
   local_temp_wd()

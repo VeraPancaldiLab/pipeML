@@ -213,6 +213,16 @@
 #'   models are trained sequentially and \code{ncores} is not used.
 #' @param output_dir Character. Folder where the cross-validation performance plots are saved (created if
 #'   needed). \code{NULL} (default): nothing is written.
+#' @param baselines Named list of baseline models, each trained on its own variables, to show what the main model adds
+#'   to them. Each element is either column names of \code{features_train} (e.g. a published signature, or the
+#'   clinical covariates of the main model: \code{list(clinical = c("age", "stage"))}), or a data frame of other
+#'   variables of the training samples, in the same order, that the main model does not use (e.g.
+#'   \code{list(clinical = clinical_train)}; the test data given to \code{compute_prediction()} must then contain
+#'   these columns too). Each baseline is trained with the same arguments as the main model (same folds, models,
+#'   tuning and selection rule), without \code{custom_features} or \code{feature_selection}; categorical variables
+#'   are coded as 0/1 columns, as covariates. They are stored in \code{$Baselines}, and \code{compute_prediction()}
+#'   and \code{compute_lodo()} compare them with the main model on the same test samples (\code{Baseline_comparison},
+#'   \code{plot_baselines()}). \code{NULL} (default): no baseline.
 #'
 #' @details
 #' Classification trains and tunes up to 16 algorithms with \pkg{caret}: bagged trees (\code{BAG},
@@ -322,7 +332,10 @@
 #'     training samples and, with tunable arguments, the selected feature parameters in \code{$Parameters}.}
 #'   \item{Custom_output_per_model}{Only with tunable arguments of \code{custom_features}: its custom output for each model
 #'     (used by \code{select_model()}).}
+#'   \item{Baselines}{Only with \code{baselines}: the output of \code{train_models()} for each baseline.}
 #' }
+#' The arguments of the call (except \code{features_train} and \code{baselines}) are kept in
+#' \code{attr(res, "arguments")}, so that \code{compute_label_shuffle()} can train the models again.
 #' With a \code{test} function in \code{custom_features}, or with covariates, imputation or
 #' \code{with_fold_processing()}, \code{Model$Test_features} holds the function building the test features and the
 #' custom output of the selected model.
@@ -370,12 +383,13 @@ train_models = function(features_train, task_type = c("classification", "surviva
                         scaling = c("none", "pooled", "within_cohort", "combat"),
                         feature_selection = c("none", "auc", "lasso", "boruta"), covariates = NULL,
                         impute = c("none", "median"), calibrate = FALSE, threshold = NULL, ncores = NULL,
-                        output_dir = NULL){
+                        output_dir = NULL, baselines = NULL){
 
   inner_cv <- match.arg(inner_cv)
   scaling <- match.arg(scaling)
   feature_selection <- match.arg(feature_selection)
   impute <- match.arg(impute)
+  arguments <- as.list(environment()) # kept for compute_label_shuffle() and the baselines
 
   # ---------------------------------------------------------------------------
   # Validate task_type and required arguments
@@ -427,6 +441,10 @@ train_models = function(features_train, task_type = c("classification", "surviva
   # Survival: the risk groups are always defined at training (median risk score of the training samples)
   if (task_type == "survival" && is.null(threshold)) threshold <- "median"
   search <- check_search(random_search)
+
+  # Baseline models: trained first, each from the random state of the main model, so they get the same folds and the
+  # main model is the same as without them (see train_baselines())
+  if (!is.null(baselines)) baselines <- train_baselines(baselines, features_train, arguments)
 
   # Model names in any case (e.g. "lasso" for "LASSO")
   available <- if (task_type == "classification") c(names(ml_model_registry()), names(custom_models)) else
@@ -539,12 +557,16 @@ train_models = function(features_train, task_type = c("classification", "surviva
 
   # Function building the features of new samples, kept with the selected model for compute_prediction()
   training$Model <- add_test_features(training$Model, setup$test_fun, training$Custom_output)
+  training$Baselines <- baselines
 
   # pipeml_fit object: print(), summary(), predict() and autoplot() methods (see ?pipeml_fit); the list is unchanged
   attr(training, "task_type") <- task_type
   attr(training, "metric") <- metric
   attr(training, "calibrate") <- isTRUE(calibrate) # select_model() calibrates the model it selects
   attr(training, "threshold") <- threshold # and chooses its threshold
+  attr(training, "arguments") <- arguments[setdiff(names(arguments), c("features_train", "baselines"))]
+  # Variables of the data-frame baselines: not used by the main model, removed from its test data
+  attr(training, "baseline_columns") <- unlist(lapply(Filter(is.data.frame, arguments$baselines), colnames))
   class(training) <- c("pipeml_fit", class(training))
 
   return(training)

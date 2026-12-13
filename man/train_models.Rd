@@ -29,7 +29,8 @@ train_models(
   calibrate = FALSE,
   threshold = NULL,
   ncores = NULL,
-  output_dir = NULL
+  output_dir = NULL,
+  baselines = NULL
 )
 }
 \arguments{
@@ -260,6 +261,17 @@ models are trained sequentially and \code{ncores} is not used.}
 
 \item{output_dir}{Character. Folder where the cross-validation performance plots are saved (created if
 needed). \code{NULL} (default): nothing is written.}
+
+\item{baselines}{Named list of baseline models, each trained on its own variables, to show what the main model adds
+to them. Each element is either column names of \code{features_train} (e.g. a published signature, or the
+clinical covariates of the main model: \code{list(clinical = c("age", "stage"))}), or a data frame of other
+variables of the training samples, in the same order, that the main model does not use (e.g.
+\code{list(clinical = clinical_train)}; the test data given to \code{compute_prediction()} must then contain
+these columns too). Each baseline is trained with the same arguments as the main model (same folds, models,
+tuning and selection rule), without \code{custom_features} or \code{feature_selection}; categorical variables
+are coded as 0/1 columns, as covariates. They are stored in \code{$Baselines}, and \code{compute_prediction()}
+and \code{compute_lodo()} compare them with the main model on the same test samples (\code{Baseline_comparison},
+\code{plot_baselines()}). \code{NULL} (default): no baseline.}
 }
 \value{
 A named list of class \code{pipeml_fit} (see \code{?pipeml_fit} for its \code{print()}, \code{summary()},
@@ -286,7 +298,10 @@ the same value for all training samples are excluded.}
 training samples and, with tunable arguments, the selected feature parameters in \code{$Parameters}.}
 \item{Custom_output_per_model}{Only with tunable arguments of \code{custom_features}: its custom output for each model
 (used by \code{select_model()}).}
+\item{Baselines}{Only with \code{baselines}: the output of \code{train_models()} for each baseline.}
 }
+The arguments of the call (except \code{features_train} and \code{baselines}) are kept in
+\code{attr(res, "arguments")}, so that \code{compute_label_shuffle()} can train the models again.
 With a \code{test} function in \code{custom_features}, or with covariates, imputation or
 \code{with_fold_processing()}, \code{Model$Test_features} holds the function building the test features and the
 custom output of the selected model.

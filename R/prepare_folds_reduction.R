@@ -4,7 +4,8 @@
 #' Principal components computed inside each fold
 #'
 #' Features for \code{custom_features} of \code{train_models()} and \code{compute_lodo()}: the principal components
-#' of the features, learned on the training samples of each fold (\code{stats::prcomp()}), and the other samples
+#' of the features, learned on the training samples of each fold (\code{stats::prcomp()}; features constant in these
+#' samples are left out), and the other samples
 #' projected on them. Computed on all the samples before the cross-validation, the components would be defined with
 #' the validation samples too.
 #'
@@ -32,6 +33,8 @@ prepare_pca_folds <- function(n_components = 5, scale = TRUE, tunable = list()) 
   fixed <- list(n_components = n_components, scale = scale)
   fold_features(
     fit = function(x, n_components, scale) {
+      x <- as.matrix(x)
+      x <- x[, apply(x, 2, stats::sd) > 0, drop = FALSE]   # features constant in the training samples left out
       pca <- stats::prcomp(x, center = TRUE, scale. = scale)
       n <- min(n_components, ncol(pca$x))
       list(features = pca$x[, seq_len(n), drop = FALSE], pca = pca)
