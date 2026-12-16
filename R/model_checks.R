@@ -210,7 +210,7 @@ plot_baselines <- function(x) {
   table$Cohort <- factor(table$Cohort, levels = unique(table$Cohort))
   table$Model <- factor(table$Model, levels = unique(table$Model))
   table$label <- ifelse(is.na(table$Difference), "",
-                        paste0("\u0394 ", sprintf("%+.2f", table$Difference), "\np = ", signif(table$Difference_pvalue, 2)))
+                        paste0("Diff. ", sprintf("%+.2f", table$Difference), "\np = ", signif(table$Difference_pvalue, 2)))
   ggplot2::ggplot(table, ggplot2::aes(x = Model, y = Estimate, colour = Model == "Main")) +
     ggplot2::geom_hline(yintercept = 0.5, linetype = "dashed", colour = "grey50") +
     ggplot2::geom_pointrange(ggplot2::aes(ymin = Lower, ymax = Upper)) +
@@ -220,7 +220,7 @@ plot_baselines <- function(x) {
     ggplot2::facet_wrap(~Cohort, nrow = 1) +
     ggplot2::labs(x = NULL, y = paste("Test", table$Metric[1]),
                   title = "Main model against the baseline models",
-                  subtitle = "\u0394: difference with the main model (paired bootstrap)") +
+                  subtitle = "Diff.: difference with the main model (paired bootstrap)") +
     ggplot2::theme_bw()
 }
 

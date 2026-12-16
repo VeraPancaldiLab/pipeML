@@ -104,10 +104,11 @@ racing_direct <- function(x, d, profile, cc_network, expr_threshold) {
   on.exit(unlink(dir, recursive = TRUE), add = TRUE)
   tpm <- t(as.matrix(x))
   utils::capture.output(res <- suppressMessages(suppressWarnings({
-    input <- RaCInG::prepare_input_files(tpm, output_folder = dir, deconv = d, cc_network = cc_network,
-                                         cell_expr_profile = profile, already_normalized = TRUE,
-                                         expr_threshold = expr_threshold)
-    RaCInG::compute_racing_kernel(input_data = input, communication_type = "D", zero_threshold = Inf)
+    # through getExportedValue(): RaCInG is not declared in DESCRIPTION (checked by prepare_racing_folds())
+    input <- getExportedValue("RaCInG", "prepare_input_files")(tpm, output_folder = dir, deconv = d, cc_network = cc_network,
+                                                               cell_expr_profile = profile, already_normalized = TRUE,
+                                                               expr_threshold = expr_threshold)
+    getExportedValue("RaCInG", "compute_racing_kernel")(input_data = input, communication_type = "D", zero_threshold = Inf)
   })))
   out <- as.data.frame(res$features, check.names = FALSE)[seq_len(n), , drop = FALSE]
   rownames(out) <- rownames(x)[seq_len(n)]

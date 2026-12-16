@@ -59,12 +59,12 @@ Suggests:
     DESeq2,
     fgsea,
     GSVA,
+    sva,
     easier,
     easierData,
     cosmosR,
     decoupleR,
     msigdbr,
-    RaCInG,
     MOFA2,
     partykit,
     ipred,
@@ -74,8 +74,7 @@ Suggests:
     CellTFusion
 Remotes:
     VeraPancaldiLab/multideconv,
-    VeraPancaldiLab/CellTFusion,
-    RaCInG=VeraPancaldiLab/RaCInG_package
+    VeraPancaldiLab/CellTFusion
 LazyData: true
 LazyDataCompression: bzip2
 VignetteBuilder: knitr
