@@ -436,3 +436,38 @@ test_that("train_models(): model names in any case, scaling and feature selectio
   expect_error(train_models(X, task_type = "classification", target_var = d$y, positive_class = "R",
                             methods = "lasso2"), "Available models")
 })
+
+test_that("a model that cannot be fitted in a custom fold is excluded instead of stopping the run", {
+  d <- sim_classification()
+  obs <- factor(d$y[61:80], levels = c("NR", "R"))
+  fold <- list(train_data = cbind(d$X[1:60, ], target = factor(d$y[1:60], levels = c("NR", "R"))),
+               test_data = d$X[61:80, ], obs_test = obs, rowIndex = 61:80, fold_name = "Fold1.Rep1")
+  # a grid with a wrong column: caret stops while fitting glmnet
+  expect_warning(out <- pipeML:::compute_custom_k_fold_CV(fold, "glmnet", data.frame(wrong = 1)),
+                 "could not be fitted in Fold1.Rep1")
+  expect_equal(nrow(out[[1]]), 20)
+  expect_true(all(is.na(out[[1]]$R)) && all(is.na(out[[1]]$pred)))
+})
+
+test_that("random models give the same CV and final fit with and without a fold construction function", {
+  d <- sim_classification(n = 80)
+  ident <- fold_features(fit = function(x) list(features = x), project = function(fitted, x) x)
+  fit <- function(custom) {
+    set.seed(123)
+    suppressWarnings(train_models(d$X, task_type = "classification", target_var = d$y, positive_class = "R",
+                                  methods = c("RF", "BAG", "XGboost"), k_folds = 2, n_rep = 1, custom_features = custom))
+  }
+  utils::capture.output(a <- fit(NULL), b <- fit(ident))
+  for (m in names(a$ML_Models)) {
+    expect_equal(a$ML_Models[[m]]$results$Mean_AUROC, b$ML_Models[[m]]$results$Mean_AUROC)
+    expect_equal(predict(a$ML_Models[[m]], d$X, type = "prob"), predict(b$ML_Models[[m]], d$X, type = "prob"))
+  }
+})
+
+test_that("a model without class probabilities in every fold is excluded instead of stopping the run", {
+  pred <- data.frame(obs = factor(c("no", "yes", "no", "yes")), pred = factor(c("no", "yes", "no", "yes")),
+                     no = NA_real_, yes = NA_real_, rowIndex = 1:4, C = 1, Resample = rep(c("F1", "F2"), each = 2))
+  expect_warning(out <- pipeML:::cv_metrics_or_null(list(Prediction_folds = pred), "AUROC", "C", "SVM_radial"),
+                 "SVM_radial is excluded")
+  expect_null(out)
+})

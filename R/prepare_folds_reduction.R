@@ -59,6 +59,8 @@ prepare_pca_folds <- function(n_components = 5, scale = TRUE, tunable = list()) 
 #' @param rank Number of factors. Default 5.
 #' @param method NMF algorithm (\code{method} of \code{NMF::nmf()}). Default \code{"brunet"}.
 #' @param nrun Number of runs of the algorithm (the best fit is kept). Default 1.
+#' @param seed Seed of the random starting point of NMF, the same in every fit, so that the factors do not depend on
+#'   the random numbers of the session. Default 123.
 #' @param tunable Named list of candidate values of \code{rank}, \code{method} or \code{nrun}, tuned with the models
 #'   (see \code{fold_features()}).
 #'
@@ -66,10 +68,10 @@ prepare_pca_folds <- function(n_components = 5, scale = TRUE, tunable = list()) 
 #'   output of the final model has \code{features} and \code{basis} (features x factors).
 #'
 #' @export
-prepare_nmf_folds <- function(rank = 5, method = "brunet", nrun = 1, tunable = list()) {
+prepare_nmf_folds <- function(rank = 5, method = "brunet", nrun = 1, seed = 123, tunable = list()) {
   require_package("NMF", "NMF")
   require_package("nnls", "nnls")
-  fixed <- list(rank = rank, method = method, nrun = nrun)
+  fixed <- list(rank = rank, method = method, nrun = nrun, seed = seed)
   nmf_scores <- function(basis, x) {
     x <- as.matrix(x[, rownames(basis), drop = FALSE])
     if (any(x < 0, na.rm = TRUE)) stop("NMF needs non-negative features.")
@@ -79,11 +81,11 @@ prepare_nmf_folds <- function(rank = 5, method = "brunet", nrun = 1, tunable = l
     scores
   }
   fold_features(
-    fit = function(x, rank, method, nrun) {
+    fit = function(x, rank, method, nrun, seed) {
       x <- as.matrix(x)
       if (any(x < 0, na.rm = TRUE)) stop("NMF needs non-negative features.")
       x <- x[, colSums(x) > 0, drop = FALSE]
-      model <- NMF::nmf(t(x), rank = rank, method = method, nrun = nrun, seed = "random", .options = "-p")
+      model <- NMF::nmf(t(x), rank = rank, method = method, nrun = nrun, seed = seed, .options = "-p")
       basis <- NMF::basis(model)
       colnames(basis) <- paste0("NMF_", seq_len(ncol(basis)))
       list(features = nmf_scores(basis, x), basis = basis)

@@ -94,6 +94,12 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", LODO 
     multifolds = caret::createMultiFolds(train_data[,'target'], k = k_folds, times = n_rep) #repeated folds
   }
 
+  # Base of the seeds of every fit, drawn from the random number state of the session (set.seed() is left to the
+  # user). Each fit has its own seed (fold x hyperparameter setting in the CV, one for the final fits), the same with
+  # and without a fold construction function: the random models do not depend on the random numbers used by the
+  # fold function or by the other models
+  seed <- sample.int(1e8, 1)
+
   if(is.null(fold_construction_fun)){ #No custom function provided, using normal CV
 
     custom_outputs = NULL
@@ -120,8 +126,10 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", LODO 
     models <- lapply(names(ml_models), function(name) {
       fit <- NULL
       invisible(utils::capture.output({
+        ctrl <- if (ml_models[[name]]$allow_parallel) trainControl else trainControl_sequential
+        ctrl$seeds <- caret_seeds(seed, length(multifolds), nrow(grids[[name]]))
         fit <- caret_train(target~., data = train_data, method = ml_models[[name]]$method, metric = "Accuracy",
-                           trControl = if (ml_models[[name]]$allow_parallel) trainControl else trainControl_sequential,
+                           trControl = ctrl,
                            tuneGrid = grids[[name]], covariates = covariates)
       }, type = "output"))
       fit
@@ -186,7 +194,8 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", LODO 
                          list(processed_folds = result[[parameter_i]],
                               ml_method = ml_models[[name]]$method,
                               tuneGrid = grids[[name]],
-                              covariates = covariates))
+                              covariates = covariates,
+                              seed = seed, fold = fold_index(result[[parameter_i]], multifolds, fold_i)))
             }
         )
 
@@ -212,7 +221,8 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", LODO 
                     list(processed_folds = result,
                          ml_method = ml_models[[name]]$method,
                          tuneGrid = grids[[name]],
-                         covariates = covariates))
+                         covariates = covariates,
+                         seed = seed, fold = fold_index(result, multifolds, fold_i)))
           }
         )
 
@@ -265,7 +275,8 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", LODO 
         names(model)[names(model) == "results"] <- "Results_folds"
         names(model)[names(model) == "resample"] <- "Resample_matrix"
 
-        res <- calculate_cv_metrics(model, metric, hyperparams[[name]])
+        res <- cv_metrics_or_null(model, metric, hyperparams[[name]], name) # NULL: model excluded
+        if (is.null(res)) return(NULL)
 
         # Remove transition objects (might change after with better code)
         model$Prediction_folds = NULL
@@ -284,7 +295,7 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", LODO 
           target ~ .,
           data = train_data,
           method = ml_models[[name]]$method,
-          trControl = trainControl(method = "none", classProbs = TRUE, allowParallel = FALSE),
+          trControl = trainControl(method = "none", classProbs = TRUE, allowParallel = FALSE, seeds = list(fit_seed(seed, 0, 0))),
           tuneGrid = temp$bestTune,
           covariates = covariates
         )
@@ -299,6 +310,8 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", LODO 
       })
 
       names(models) <- names(ml_models) # lapply() over names(models) above strips names, restore them
+      models <- Filter(Negate(is.null), models) # models without any valid setting
+      if (length(models) == 0) stop("No model could compute class probabilities in every fold.")
       custom_outputs = NULL
 
     }else{ #### There is custom fold function
@@ -314,7 +327,8 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", LODO 
 
         # Iterate over models and update everything
         updated_results <- lapply(names(models), function(name){
-          res <- calculate_cv_metrics(models[[name]], metric, hyperparams[[name]]) #Re-tuned hyperparams based on a different metric than 'Accuracy'
+          res <- cv_metrics_or_null(models[[name]], metric, hyperparams[[name]], name) # NULL: model excluded
+          if (is.null(res)) return(NULL)
 
           # Re-calculate training set based on new optimized hyperparams (if not built yet for these feature parameters)
           params <- paste(unlist(res$bestTune[names(fold_construction_args_tunable)]), collapse = "_")
@@ -351,6 +365,8 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", LODO 
         })
 
         names(updated_results) <- names(models)
+        updated_results <- Filter(Negate(is.null), updated_results) # models without any valid setting
+        if (length(updated_results) == 0) stop("No model could compute class probabilities in every fold.")
 
         # Split into three lists
         models <- lapply(updated_results, `[[`, "Model")
@@ -366,7 +382,8 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", LODO 
 
         # Iterate over models and update everything
         updated_results <- lapply(names(models), function(name){
-          res <- calculate_cv_metrics(models[[name]], metric, hyperparams[[name]]) #Re-tuned hyperparams based on a different metric than 'Accuracy' (e.g. AUROC)
+          res <- cv_metrics_or_null(models[[name]], metric, hyperparams[[name]], name) # NULL: model excluded
+          if (is.null(res)) return(NULL)
 
           ###### Re-calculate training set
           # Here res$bestTune only has the ML hyperparameters of the model (no feature parameters to tune): it is passed
@@ -395,6 +412,8 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", LODO 
         })
 
         names(updated_results) <- names(models)
+        updated_results <- Filter(Negate(is.null), updated_results) # models without any valid setting
+        if (length(updated_results) == 0) stop("No model could compute class probabilities in every fold.")
 
         # Split into three lists
         models <- lapply(updated_results, `[[`, "Model")
@@ -430,7 +449,8 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", LODO 
         target ~ .,
         data = training_sets[[name]],
         method = ml_models[[name]]$method,
-        trControl = trainControl(method = "none", classProbs = TRUE, allowParallel = ml_models[[name]]$allow_parallel),
+        trControl = trainControl(method = "none", classProbs = TRUE, allowParallel = ml_models[[name]]$allow_parallel,
+                                 seeds = list(fit_seed(seed, 0, 0))), # same seed as the final fit without a fold function
         tuneGrid = final_tune,
         covariates = covariates
       )
@@ -545,41 +565,55 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", LODO 
 #' hyperparameters are selected afterwards (\code{calculate_cv_metrics()}).
 #'
 #' @keywords internal
-compute_custom_k_fold_CV <- function(processed_folds, ml_method, tuneGrid, covariates = NULL) {
+compute_custom_k_fold_CV <- function(processed_folds, ml_method, tuneGrid, covariates = NULL, seed = NULL, fold = 1) {
 
   train_data = processed_folds[["train_data"]]
   test_data = processed_folds[["test_data"]]
 
   all_preds = list()
+  setting <- caret_setting_index(ml_method, tuneGrid) # seed of each grid row: that of its fit in caret's resamples
 
   for (grid_row in seq(nrow(tuneGrid))) {
     # Extract hyperparameters
     hp <- tuneGrid[grid_row, , drop = FALSE]
 
-    # Train model
-    model <- suppressWarnings({caret_train(
-      target ~ .,
-      data = train_data,
-      method = ml_method,
-      trControl = caret::trainControl(method = "none", classProbs = TRUE, allowParallel = !identical(ml_method, "xgbTree")),
-      tuneGrid = hp,
-      metric = "Accuracy",
-      covariates = covariates
-    )})
-
-    # Predict
-    test_data <- test_data[, colnames(test_data) %in% model$coefnames, drop = FALSE]
-    probs <- stats::predict(model, newdata = test_data, type = "prob")
-    preds <- stats::predict(model, newdata = test_data)
+    # Train model and predict. A fit that fails in this fold (e.g. spls with the sparsest eta: "infinite or missing
+    # values in 'x'") gives NA predictions, so this hyperparameter combination is excluded in calculate_cv_metrics()
+    # instead of stopping the run (as caret does for the resamples it runs itself).
+    fitted <- tryCatch({
+      model <- suppressWarnings({caret_train(
+        target ~ .,
+        data = train_data,
+        method = ml_method,
+        # Seed of this fold and setting, set by caret right before the fit, as its resample seeds in the path without
+        # a fold construction function (caret_seeds())
+        trControl = caret::trainControl(method = "none", classProbs = TRUE, allowParallel = !identical(ml_method, "xgbTree"),
+                                        seeds = if (is.null(seed)) NA else list(fit_seed(seed, fold, setting[grid_row]))),
+        tuneGrid = hp,
+        metric = "Accuracy",
+        covariates = covariates
+      )})
+      test_data <- test_data[, colnames(test_data) %in% model$coefnames, drop = FALSE]
+      list(probs = stats::predict(model, newdata = test_data, type = "prob"),
+           preds = stats::predict(model, newdata = test_data))
+    }, error = function(e) {
+      warning(ml_method, " could not be fitted in ", processed_folds$fold_name, " (",
+              paste(names(hp), hp[1, ], sep = " = ", collapse = ", "), "): ", conditionMessage(e),
+              "; this hyperparameter combination is excluded.", call. = FALSE)
+      list(probs = NULL, preds = NULL)
+    })
+    probs <- fitted$probs
+    preds <- fitted$preds
 
     # Guard: when kernlab cannot fit the class probabilities of an SVM ("line search fails"), caret returns an NA
     # matrix with nrow(test_data) * n_classes rows (and the predicted classes may be NA too). Give them one row per
     # test sample, so this hyperparameter combination is excluded in calculate_cv_metrics() instead of stopping the run.
     # Inactive when the predictions have the expected size.
     if (NROW(probs) != nrow(test_data)) {
-      warning(ml_method, ": class probabilities could not be computed in ", processed_folds$fold_name,
-              " (", paste(names(hp), hp[1, ], sep = " = ", collapse = ", "), "); this hyperparameter combination is excluded.",
-              call. = FALSE)
+      if (!is.null(probs)) # NULL: the fit failed, already reported above
+        warning(ml_method, ": class probabilities could not be computed in ", processed_folds$fold_name,
+                " (", paste(names(hp), hp[1, ], sep = " = ", collapse = ", "), "); this hyperparameter combination is excluded.",
+                call. = FALSE)
       probs <- data.frame(matrix(NA_real_, nrow(test_data), length(levels(processed_folds$obs_test)),
                                  dimnames = list(NULL, levels(processed_folds$obs_test))))
     }
@@ -677,7 +711,8 @@ calculate_cv_metrics = function(ml_model, metric, hyperparameters){
     failed = ml_model$Prediction_folds %>%
       dplyr::group_by(dplyr::across(dplyr::all_of(hyperparameters))) %>%
       dplyr::summarise(failed = anyNA(yes), .groups = "drop")
-    if (all(failed$failed)) stop("No hyperparameter combination could compute class probabilities in every fold.")
+    if (all(failed$failed)) stop(structure(class = c("pipeml_no_valid_setting", "error", "condition"),
+      list(message = "No hyperparameter combination could compute class probabilities in every fold.", call = NULL)))
     ml_model$Prediction_folds = ml_model$Prediction_folds %>%
       dplyr::semi_join(failed[!failed$failed, hyperparameters, drop = FALSE], by = hyperparameters)
     warning(sum(failed$failed), " hyperparameter combination(s) excluded: class probabilities missing in at least one fold.", call. = FALSE)
@@ -999,3 +1034,57 @@ get_tune_grid = function(method, train_data){
   stop(paste("No grid defined for method:", method))
 }
 
+
+#' Seeds of the model fits
+#'
+#' \code{fit_seed()}: seed of the fit of one hyperparameter setting in one fold (\code{fold} = position of the fold in
+#' the folds, \code{setting} = row of the grid), or of the final fits (\code{fold = 0, setting = 0}), from the base
+#' seed of the run. \code{caret_seeds()}: the same seeds as caret's \code{trainControl(seeds = )} (one vector per
+#' resample, then the final fit), so that a model gets the same seed with and without a fold construction function.
+#' \code{fold_index()}: position of a fold built by a fold construction function among the folds (by its name, or
+#' its order when it has none). \code{caret_setting_index()}: for each row of a grid, the fit of caret's resamples
+#' that gives its predictions (models with submodels, e.g. xgbTree with fewer \code{nrounds} or glmnet with other
+#' \code{lambda}, are fitted once per combination of their other hyperparameters), whose seed it takes.
+#'
+#' @keywords internal
+fit_seed <- function(seed, fold, setting) as.integer(seed + 10000 * fold + setting)
+
+#' @rdname fit_seed
+#' @keywords internal
+caret_seeds <- function(seed, n_folds, n_settings) {
+  c(lapply(seq_len(n_folds), function(b) fit_seed(seed, b, seq_len(n_settings))), list(fit_seed(seed, 0, 0)))
+}
+
+#' @rdname fit_seed
+#' @keywords internal
+fold_index <- function(fold, folds, default) {
+  b <- match(fold$fold_name, names(folds))
+  if (length(b) == 1 && !is.na(b)) b else default
+}
+
+#' @rdname fit_seed
+#' @keywords internal
+caret_setting_index <- function(method, grid) {
+  model <- if (identical(method, "xgbTree")) xgbtree_model() else if (identical(method, "spls")) spls_model() else
+    caret::getModelInfo(method, regex = FALSE)[[1]]
+  if (!is.function(model$loop) || nrow(grid) < 2) return(seq_len(nrow(grid)))
+  info <- model$loop(grid)
+  keys <- setdiff(names(info$loop), unique(unlist(lapply(info$submodels, names))))
+  if (length(keys) == 0) return(rep(1L, nrow(grid)))
+  id <- function(d) do.call(paste, c(unname(as.list(d[keys])), sep = "\r"))
+  match(id(grid), id(info$loop))
+}
+
+#' CV metrics of a model, or NULL when none of its hyperparameter combinations has class probabilities in every fold
+#'
+#' Such a model (e.g. an SVM whose probabilities cannot be fitted in small folds)
+#' is excluded with a warning instead of stopping the run; any other error still stops it.
+#'
+#' @keywords internal
+cv_metrics_or_null <- function(model, metric, hyperparameters, name) {
+  tryCatch(calculate_cv_metrics(model, metric, hyperparameters), pipeml_no_valid_setting = function(e) {
+    warning(name, " is excluded: no hyperparameter combination could compute class probabilities in every fold.",
+            call. = FALSE)
+    NULL
+  })
+}
