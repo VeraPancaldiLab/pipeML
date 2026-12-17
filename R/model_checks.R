@@ -235,19 +235,24 @@ baseline_plots <- function(table) {
     if (is.null(roc$Cohort)) roc$Cohort <- "Test set"
     roc$Cohort <- factor(roc$Cohort, levels = cohorts)
     roc$Model <- factor(roc$Model, levels = models)
+    # every curve starts at (0, 0)
+    start <- unique(roc[, c("Model", "Cohort")])
+    roc <- rbind(data.frame(start, fpr = 0, tpr = 0, lower = 0, upper = 0),
+                 roc[, c("Model", "Cohort", "fpr", "tpr", "lower", "upper")])
     curves <- ggplot2::ggplot(roc, ggplot2::aes(x = fpr, y = tpr, colour = Model, fill = Model)) +
       ggplot2::geom_ribbon(ggplot2::aes(ymin = lower, ymax = upper), alpha = 0.15, colour = NA) +
       ggplot2::geom_line(linewidth = 0.8) +
       ggplot2::geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "grey40") +
       ggplot2::scale_colour_manual(values = colours, name = NULL) +
       ggplot2::scale_fill_manual(values = colours, name = NULL) +
-      ggplot2::coord_equal() +
+      ggplot2::scale_x_continuous(breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1")) +
+      ggplot2::coord_equal(xlim = c(0, 1), ylim = c(0, 1)) +
       ggplot2::facet_wrap(~Cohort) +
       ggplot2::labs(x = "False positive rate (1 - specificity)", y = "True positive rate (sensitivity)",
-                    title = "ROC curves of the main model and of the baseline models",
+                    title = "ROC curves: main model and baselines",
                     subtitle = "Bands: 95% pointwise bootstrap interval") +
       ggplot2::theme_bw() +
-      ggplot2::theme(legend.position = "bottom")
+      ggplot2::theme(legend.position = "bottom", panel.spacing = ggplot2::unit(1, "lines"))
     return(stats::setNames(list(bars, curves), c(metric, "ROC")))
   }
   if (is.null(groups)) return(stats::setNames(list(bars), metric))
