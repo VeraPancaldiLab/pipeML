@@ -14,7 +14,9 @@ knitr::opts_chunk$set(
 )
 ```
 
-`pipeML` is a leakage-aware machine learning framework for classification and survival tasks on high-dimensional biological data, as described in [Hurtado and Pancaldi, 2026](https://doi.org/10.64898/2026.03.12.711429). Its central feature is custom cross-validation fold construction: features that depend on several samples at once (clusters, co-expression modules, enrichment scores, network features) are recomputed inside each fold, so the test samples never influence the features the model is trained on.
+`pipeML` is a modular framework for leakage-free machine learning on omics data, for classification and survival tasks, as described in [Hurtado and Pancaldi, 2026](https://doi.org/10.64898/2026.03.12.711429).
+
+Many omics features are *global dataset features*: their computation depends on the whole dataset (genes selected by differential expression, pathway or transcription factor activity scores, principal components, co-expression modules, batch-corrected profiles, cell-type groups from deconvolution). Computed before the data are split, they let the held-out samples influence the features the model is trained on. In `pipeML`, each feature construction step is a *fold function* that learns its parameters on the training samples of each cross-validation fold and applies them to the held-out samples. Prebuilt fold functions cover common omics analyses, their parameters can be tuned together with the model hyperparameters, and you can write your own.
 
 ## Installation
 
@@ -51,10 +53,15 @@ Compare and choose the models:
 
 Explain the model:
 
-- `compute_shap_values()` and `plot_shap_summary()`: SHAP values of the selected model.
+- `compute_shap_values()` and `plot_shap_summary()`: SHAP values of the selected model (see the [SHAP article](a3_shap.html)).
 - `compute_permutation_importance()` and `plot_partial_dependence()`: importance of each feature, and the effect of a feature on the prediction.
 
-Several cohorts and fold-aware features:
+Features built inside the folds:
+
+- `prepare_pca_folds()`, `prepare_nmf_folds()`, `prepare_mofa_folds()`, `prepare_wgcna_folds()`, `prepare_wtcna_folds()`, `prepare_gsva_folds()`, `prepare_deg_folds()`, `prepare_differential_TFs_folds()`, `prepare_moon_folds()`, `prepare_easier_folds()`, `prepare_racing_folds()`, `prepare_multideconv_folds()`, `prepare_celltfusion_folds()`: prebuilt fold functions for omics data, given to `train_models(custom_features = )`.
+- `fold_features()`: turn your own analysis into a fold function.
+
+Several cohorts and fold processing:
 
 - `compute_lodo()`: leave-one-dataset-out validation across cohorts in one call.
 - `with_fold_processing()` and `prepare_test_features()`: imputation, feature selection and scaling learned inside each fold, and applied to new samples.
@@ -70,20 +77,21 @@ Nothing is written to the working directory unless asked: the plots are saved on
 |---|---|---|
 | **Standard** | Your features are fixed values per sample (e.g. clinical variables, cell-type proportions computed per sample). | Classification, Survival analysis |
 | **Leave-One-Dataset-Out** | Your samples come from several cohorts and you want to test generalization across them. | Multi-cohort validation (LODO) |
-| **Custom folds** | Your features are computed from several samples at once (e.g. clustering, PCA, co-expression modules), so they must be recomputed inside each fold to avoid leakage. The feature construction can also have parameters to tune. | Leakage-aware custom cross-validation |
+| **Custom folds** | Your features are global dataset features, computed from several samples at once (e.g. differential expression, PCA, co-expression modules, gene set scores), so they must be learned inside each fold to avoid leakage. Use a prebuilt fold function or write your own; its parameters can be tuned. | Leakage-aware custom cross-validation, Prebuilt fold functions for omics data |
 
-All workflows work for classification and survival tasks, and all of them support prediction on a test set and SHAP values.
+All workflows work for classification and survival tasks, and all of them support prediction on a test set and SHAP values (see the [SHAP article](a3_shap.html)).
 
 ## Tutorials
 
 Step-by-step tutorials are available in the **Articles** section of the navigation bar:
 
-- **Classification** — train, tune and select classification models, predict on a test set, compare the models, and the options of `train_models()`
+- **Classification** — train, tune and select classification models, predict on a test set, compare the models, shuffled labels, and the options of `train_models()`
 - **Survival analysis** — the same workflow for time-to-event outcomes, with risk groups and Kaplan-Meier curves
 - **Interpreting models** — SHAP values, permutation importance and partial dependence
-- **Multi-cohort validation (LODO)** — leave-one-dataset-out validation across cohorts
-- **Leakage-aware custom cross-validation** — recompute sample-dependent features inside each fold, with or without tunable parameters
-- **Model checks** — the pipeline on shuffled labels, and comparison with baseline models
+- **Multi-cohort validation** — leave-one-dataset-out validation across cohorts
+- **Leakage-aware custom cross-validation** — recompute sample-dependent features inside each fold, with or without tunable parameters, and write your own fold function
+- **Prebuilt fold functions for omics data** — the prebuilt fold functions: method and an example for each
+- **Baselines comparisons** — comparison of the model with clinical variables or published signatures
 
 ## Citation
 

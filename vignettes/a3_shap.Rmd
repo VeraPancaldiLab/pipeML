@@ -73,17 +73,6 @@ head(shap)
 
 With more than 8 features, SHAP values are Monte Carlo estimates, and with more than 200 training samples the background samples are drawn at random: call `set.seed()` before `compute_shap_values()` to get the same values again.
 
-The average prediction of the model on the training samples is stored in the attribute `baseline`. For each sample, the baseline plus the sum of its SHAP values equals its predicted probability:
-
-```{r}
-baseline <- attr(shap, "baseline")
-baseline
-
-X_model <- res$Model$trainingData[, colnames(shap)]
-head(cbind(prediction = predict(res$Model, X_model, type = "prob")[, "yes"],
-           baseline_plus_shap = baseline + rowSums(shap)))
-```
-
 ## **Feature importance across samples**
 
 The global importance of a feature is its mean absolute SHAP value across samples:
@@ -100,7 +89,7 @@ plot_shap_summary(shap, top_n = 10)
 
 ## **Permutation importance**
 
-`compute_permutation_importance()` shuffles the values of one feature at a time and measures how much the AUROC (C-index for survival) of the final model drops. It works with any model and only needs predictions, so it is much faster than SHAP values.  Without `test_data`, the training samples of the final model are used. If the model builds its features with `custom_features`, give the raw test data: the features are built as in `compute_prediction()`. Each feature is shuffled `n_rep` times (default 10): the importance is the mean drop over the shuffles, with its SD; more shuffles give a more stable estimate, at a proportional cost. Call `set.seed()` before it to get the same values again.
+`compute_permutation_importance()` shuffles the values of one feature at a time and measures how much the AUROC (C-index for survival) of the final model drops. It works with any model and only needs predictions, so it is much faster than SHAP values.  Without `test_data`, the training samples of the final model are used. Each feature is shuffled `n_rep` times (default 10): the importance is the mean drop over the shuffles, with its SD; more shuffles give a more stable estimate, at a proportional cost. Call `set.seed()` before it to get the same values again.
 
 ```{r}
 imp <- compute_permutation_importance(res,
@@ -121,16 +110,12 @@ plot_partial_dependence(res, features = c("Cl.thickness", "Bare.nuclei"))
 
 ## **Survival models**
 
-For survival models, the call is the same. SHAP values and the baseline are in risk-score units, and the feature values for `shapviz` are in `res_survival$Model$trainingData`, without its `time` and `event` columns (see the **Survival analysis** tutorial for `res_survival`; not run here):
+For survival models, the calls are the same, and SHAP values are in risk-score units (see the [survival article](a2_survival.html) for `res_survival`; not run here):
 
 ```{r, eval=FALSE}
+set.seed(123)
 shap_survival <- compute_shap_values(model_trained = res_survival)
-
-X_survival <- res_survival$Model$trainingData[rownames(shap_survival), colnames(shap_survival)]
-sv_survival <- shapviz::shapviz(as.matrix(shap_survival), X = X_survival,
-                                baseline = attr(shap_survival, "baseline"))
-shapviz::sv_importance(sv_survival, kind = "beeswarm") +
-  ggplot2::ggtitle("SHAP values across samples (survival, risk score)")
+plot_shap_summary(shap_survival)
 ```
 
 ```{r fig6, echo = FALSE, fig.cap="Figure 6. SHAP values of a survival model. Positive values push the prediction towards a higher risk.", fig.align='center', out.width='70%'}

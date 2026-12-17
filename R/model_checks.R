@@ -179,13 +179,16 @@ plot_label_shuffle <- function(x) {
 
 #' Plot the comparison with the baseline models
 #'
-#' Test AUROC (survival: C-index) of the main model and of each baseline of \code{train_models(baselines = )}, with
-#' their 95% bootstrap intervals, and the difference between the main model and each baseline with its p-value. For
+#' Bars of the test AUROC (survival: C-index) of the main model and of each baseline of
+#' \code{train_models(baselines = )}, with their 95% bootstrap intervals, and the difference between the main model
+#' and each baseline with its p-value. For survival, also the Kaplan-Meier curves of the low-risk and high-risk test
+#' samples of each model (split at the threshold of each model, as in \code{compute_prediction()}). For
 #' \code{compute_lodo()}, one panel per held-out cohort, and the mean over the cohorts (\code{Pooled}).
 #'
 #' @param x Output of \code{compute_prediction()} or \code{compute_lodo()} for models trained with
 #'   \code{baselines}.
-#' @return A ggplot object.
+#' @return A ggplot object; for survival, a list with \code{CINDEX} (the bars) and \code{KM} (the Kaplan-Meier
+#'   curves, one panel per model).
 #' @examples
 #' data(data_example_classification)
 #' X <- data_example_classification[, setdiff(colnames(data_example_classification), "target")]
@@ -206,22 +209,46 @@ plot_baselines <- function(x) {
     stop("`x` must be the output of compute_prediction() or compute_lodo() for models trained with ",
          "train_models(baselines = ).\n")
   }
+  groups <- attr(table, "risk_groups")
   if (is.null(table$Cohort)) table$Cohort <- "Test set"
   table$Cohort <- factor(table$Cohort, levels = unique(table$Cohort))
   table$Model <- factor(table$Model, levels = unique(table$Model))
   table$label <- ifelse(is.na(table$Difference), "",
                         paste0("Diff. ", sprintf("%+.2f", table$Difference), "\np = ", signif(table$Difference_pvalue, 2)))
-  ggplot2::ggplot(table, ggplot2::aes(x = Model, y = Estimate, colour = Model == "Main")) +
-    ggplot2::geom_hline(yintercept = 0.5, linetype = "dashed", colour = "grey50") +
-    ggplot2::geom_pointrange(ggplot2::aes(ymin = Lower, ymax = Upper)) +
+  bars <- ggplot2::ggplot(table, ggplot2::aes(x = Model, y = Estimate, fill = Model == "Main")) +
+    ggplot2::geom_col(width = 0.6) +
+    ggplot2::geom_errorbar(ggplot2::aes(ymin = Lower, ymax = Upper), width = 0.2, colour = "grey20") +
+    ggplot2::geom_hline(yintercept = 0.5, linetype = "dashed", colour = "grey40") +
     ggplot2::geom_text(ggplot2::aes(y = Upper, label = label), vjust = -0.3, size = 3, colour = "black") +
-    ggplot2::scale_colour_manual(values = c(`TRUE` = "#1f78b4", `FALSE` = "grey35"), guide = "none") +
-    ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0.05, 0.25))) +
+    ggplot2::scale_fill_manual(values = c(`TRUE` = "#1f78b4", `FALSE` = "grey70"), guide = "none") +
+    ggplot2::scale_y_continuous(limits = c(0, NA), expand = ggplot2::expansion(mult = c(0, 0.2))) +
     ggplot2::facet_wrap(~Cohort, nrow = 1) +
     ggplot2::labs(x = NULL, y = paste("Test", table$Metric[1]),
                   title = "Main model against the baseline models",
-                  subtitle = "Diff.: difference with the main model (paired bootstrap)") +
+                  subtitle = "Error bars: 95% bootstrap interval. Diff.: main model minus baseline (paired bootstrap)") +
     ggplot2::theme_bw()
+  if (is.null(groups)) return(bars)
+
+  # Survival: Kaplan-Meier curves of the risk groups of each model
+  if (is.null(groups$Cohort)) groups$Cohort <- "Test set"
+  curves <- do.call(rbind, lapply(split(groups, list(groups$Cohort, groups$Model, groups$group), drop = TRUE), function(g) {
+    fit <- survival::survfit(survival::Surv(time, event) ~ 1, data = g)
+    data.frame(Cohort = g$Cohort[1], Model = g$Model[1], group = g$group[1],
+               time = c(0, fit$time), survival = c(1, fit$surv))
+  }))
+  curves$Model <- factor(curves$Model, levels = levels(table$Model))
+  curves$Cohort <- factor(curves$Cohort, levels = unique(groups$Cohort))
+  curves$group <- factor(curves$group, levels = c("Low risk", "High risk"))
+  km <- ggplot2::ggplot(curves, ggplot2::aes(x = time, y = survival, colour = group)) +
+    ggplot2::geom_step() +
+    ggplot2::scale_colour_manual(values = c(`Low risk` = "#2a78d6", `High risk` = "#d62a2a"), name = NULL) +
+    ggplot2::scale_y_continuous(limits = c(0, 1)) +
+    ggplot2::labs(x = "Time", y = "Survival probability",
+                  title = "Risk groups of the main model and of the baseline models") +
+    ggplot2::theme_bw() +
+    ggplot2::theme(legend.position = "bottom")
+  km <- if (nlevels(curves$Cohort) == 1) km + ggplot2::facet_wrap(~Model) else km + ggplot2::facet_grid(Cohort ~ Model)
+  list(CINDEX = bars, KM = km)
 }
 
 #' Train the baseline models
@@ -347,7 +374,16 @@ compare_baselines <- function(res, main_score, test_data, target_var, time_var, 
   estimate <- vapply(scores, value, numeric(1), i = seq_along(strata))
   boot <- vapply(scores, function(s) vapply(resamples, value, numeric(1), s = s), numeric(B))
   selected <- c(selected_model_name(res), vapply(res$Baselines, selected_model_name, character(1)))
-  comparison_table(estimate, boot, if (survival) "CINDEX" else "AUROC", selected)
+  out <- comparison_table(estimate, boot, if (survival) "CINDEX" else "AUROC", selected)
+  if (survival) { # risk groups of each model, at its own threshold (as compute_prediction()), for plot_baselines()
+    thresholds <- c(list(Main = res$Model$Threshold), lapply(res$Baselines, function(fit) fit$Model$Threshold))
+    attr(out, "risk_groups") <- do.call(rbind, lapply(names(scores), function(m) {
+      cut <- if (is.null(thresholds[[m]])) stats::median(scores[[m]]) else thresholds[[m]]
+      data.frame(Model = m, time = as.numeric(time_var), event = as.numeric(event_var),
+                 group = ifelse(scores[[m]] >= cut, "High risk", "Low risk"))
+    }))
+  }
+  out
 }
 
 #' Table of the comparison with the baselines
@@ -386,7 +422,8 @@ pool_baselines <- function(tables) {
   models <- Reduce(intersect, lapply(tables, `[[`, "Model"))
   tables <- lapply(tables, function(t) {
     keep <- t$Model %in% models
-    structure(t[keep, , drop = FALSE], boot = attr(t, "boot")[, keep, drop = FALSE])
+    structure(t[keep, , drop = FALSE], boot = attr(t, "boot")[, keep, drop = FALSE],
+              risk_groups = attr(t, "risk_groups"))
   })
   estimate <- Reduce(`+`, lapply(tables, function(t) stats::setNames(t$Estimate, t$Model))) / length(tables)
   boot <- Reduce(`+`, lapply(tables, attr, "boot")) / length(tables)
@@ -395,5 +432,10 @@ pool_baselines <- function(tables) {
                           list(cbind(Cohort = "Pooled", pooled))))
   attr(out, "boot") <- NULL
   rownames(out) <- NULL
+  groups <- lapply(names(tables), function(co) {
+    g <- attr(tables[[co]], "risk_groups")
+    if (!is.null(g)) cbind(Cohort = co, g[g$Model %in% models, , drop = FALSE])
+  })
+  if (!all(vapply(groups, is.null, logical(1)))) attr(out, "risk_groups") <- do.call(rbind, groups)
   out
 }

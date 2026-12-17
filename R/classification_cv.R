@@ -543,6 +543,8 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", LODO 
 #' @param tuneGrid A data frame specifying the grid of hyperparameters to evaluate
 #'   (one row per combination), as returned by \code{get_tune_grid()}.
 #' @param covariates Names of the clinical covariate columns, not penalized by glmnet (\code{caret_train()}).
+#' @param seed Base seed of the run (\code{fit_seed()}); \code{NULL}: no seed is set.
+#' @param fold Position of the fold among the folds, for \code{fit_seed()}.
 #'
 #' @return A list with two elements:
 #' \enumerate{

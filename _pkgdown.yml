@@ -22,13 +22,13 @@ navbar:
         href: articles/a2_survival.html
       - text: "Interpreting models with SHAP values"
         href: articles/a3_shap.html
-      - text: "Multi-cohort validation (LODO)"
+      - text: "Multi-cohort validation"
         href: articles/a4_lodo.html
       - text: "Leakage-aware custom cross-validation"
         href: articles/a5_custom_folds.html
-      - text: "Fold functions for omics"
+      - text: "Prebuilt fold functions for omics data"
         href: articles/a6_omics_folds.html
-      - text: "Model checks: shuffled labels and baselines"
+      - text: "Baselines comparisons"
         href: articles/a7_model_checks.html
 
 articles:

@@ -11,8 +11,11 @@
   the main model. `compute_prediction()` and `compute_lodo()` return `Baseline_comparison`: the test AUROC (C-index)
   of each model and the paired bootstrap difference with the main model, with its 95% interval and p-value (per
   held-out cohort and pooled for `compute_lodo()`). `plot_baselines()` draws it. Without `baselines`, nothing changes.
-* New article "Model checks: shuffled labels and baselines"; the classification article is shorter, with more
-  figures, and advice on choosing a model among several (`select_model()`).
+* `plot_baselines()` draws bars with 95% intervals; for survival it returns `list(CINDEX, KM)`, with the Kaplan-Meier
+  curves of the risk groups of every model.
+* Articles: new "Baselines comparisons"; shuffled labels in the classification article; "Prebuilt fold functions for
+  omics data" follows the paper's table; every article is shorter, and the survival article shows each option of
+  `train_models()` with an example.
 
 ## Bug fixes
 

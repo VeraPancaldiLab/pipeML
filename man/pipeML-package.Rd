@@ -4,11 +4,11 @@
 \name{pipeML-package}
 \alias{pipeML}
 \alias{pipeML-package}
-\title{pipeML: A flexible and modular machine learning framework designed to support leakage-free model training through custom cross-validation fold construction}
+\title{pipeML: A modular framework for leakage-free machine learning on omics data}
 \description{
 \if{html}{\figure{logo.png}{options: style='float: right' alt='logo' width='120'}}
 
-pipeML enables users to recompute global dataset features independently within each cross-validation fold, ensuring strict separation between training and test data, while preserving compatibility with a wide range of machine learning algorithms for both classification and survival tasks. Features that depend on the whole dataset, such as cell-type deconvolution, enrichment scores, correlations or network features, are built by a user-supplied function on the training samples of each fold and then applied to the validation samples, so that no information leaks from the samples used to evaluate the models. The package trains and tunes several models with repeated or leave-one-cohort-out cross-validation, selects the best one, and evaluates it on test data or on held-out cohorts, with confidence intervals, permutation chance levels and model explanations (SHAP values, permutation importance, partial dependence).
+pipeML learns global dataset features inside each cross-validation fold, so that the held-out samples never influence the features the models are trained on. Global dataset features are omics features whose computation depends on the whole dataset, such as genes selected by differential expression, pathway or transcription factor activity scores, principal components, co-expression modules, batch-corrected profiles or cell-type groups from deconvolution. Each feature construction step is a fold function that learns its parameters on the training samples of a fold and applies them to the held-out samples. The package provides prebuilt fold functions for common omics analyses (dimensionality reduction, co-expression networks, gene set scoring, differential expression and enrichment, transcription factor activity, mechanistic modeling and tumor microenvironment features), tunes their parameters together with the model hyperparameters, and lets users write fold functions for their own analyses. It trains and tunes classification and survival models with repeated or leave-one-cohort-out cross-validation, selects the best one, and evaluates it on test data or on held-out cohorts, with confidence intervals, permutation chance levels, shuffled-label and baseline model checks, and model explanations (SHAP values, permutation importance, partial dependence).
 }
 \seealso{
 Useful links:

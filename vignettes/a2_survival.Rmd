@@ -26,7 +26,7 @@ library(dplyr)
 - **time**: follow-up or survival time
 - **event**: whether the event occurred (1) or the observation was censored (0). It must be coded with these two values, without missing values.
 
-Survival models are built with `parsnip` and its `censored` extension. `censored` must be installed, but you don't need to load it: `pipeML` loads it when a survival task runs.
+Survival models are built with [tidymodels](https://www.tidymodels.org): `rsample` draws the cross-validation folds, `parsnip` and its `censored` extension define the models, `dials` builds their hyperparameter grids, `workflows` fits them, and `yardstick` computes the C-index and the time-dependent metrics. `censored` must be installed, but you don't need to load it: `pipeML` loads it when a survival task runs.
 
 ```{r, eval=FALSE}
 install.packages("censored")  # only needed once
@@ -61,7 +61,7 @@ event_test  <- event[-train_idx]
 
 With `task_type = "survival"`, `train_models()` trains and tunes six survival models (Cox proportional hazards, elastic-net Cox, parametric accelerated failure time model, conditional inference tree, bagged CART and oblique random survival forest) with repeated k-fold cross-validation stratified by event. `time_var` and `event_var` are the time and event of each training sample. The best model is selected by the concordance index (C-index).
 
-```{r}
+```{r, message = FALSE}
 set.seed(123) # folds and random models (forests, bagged trees) are drawn from the random numbers of the session
 res_survival <- train_models(features_train = X_train,
                              task_type = "survival",
@@ -72,33 +72,135 @@ res_survival <- train_models(features_train = X_train,
                              ncores = 2)
 ```
 
-`res_survival` prints a short summary (task, selected model, its cross-validation C-index), `summary(res_survival)` gives the cross-validation C-index of every model, and `predict(res_survival, new_features)` returns the risk score of new samples:
+Printing the result gives the selected model and its cross-validation C-index:
 
 ```{r}
 res_survival
-summary(res_survival)
-predict(res_survival, X_test[1:5, ])
 ```
 
-The selected model trained on all training samples with the tuned hyperparameters (a fitted `workflows` object), and those hyperparameters:
+`summary(res_survival)` (the same table as `res_survival$CV_metrics`) gives the mean and SD of the C-index of every model across resamples, from best to worst:
 
 ```{r}
-res_survival$Model$finalModel
+knitr::kable(summary(res_survival), digits = 3)
+```
+
+`predict()` gives the risk score of new samples (see [What the risk score means](#what-the-risk-score-means)):
+
+```{r}
+knitr::kable(data.frame(Risk = predict(res_survival, X_test[1:5, ])), digits = 3)
+```
+
+The selected model, trained on all training samples with the tuned hyperparameters, is `res_survival$Model$finalModel` (a fitted `workflows` object); its hyperparameters are in `bestTune`, and its C-index in each resample in `resample`:
+
+```{r}
 res_survival$Model$bestTune
-```
-
-Cross-validation performance: mean and SD of the C-index of every model over the resamples (the selected model first, as `summary(res_survival)`), and the C-index of the selected model in each resample:
-
-```{r}
-res_survival$CV_metrics
 res_survival$Model$resample
 ```
 
-`ggplot2::autoplot(res_survival)` plots the C-index of all models across resamples (Figure 1); with `output_dir`, the plot is also saved there (`CINDEX_CV_methods.pdf`).
+`ggplot2::autoplot(res_survival)` plots the C-index of all models across resamples; with `output_dir`, the plot is also saved there (`CINDEX_CV_methods.pdf`).
 
-```{r fig1, echo = FALSE, fig.cap="Figure 1. Cross-validation C-index of the trained models.", fig.align='center', out.width='80%'}
+```{r fig1, fig.cap="Figure 1. Cross-validation C-index of the trained models.", fig.align='center', out.width='80%'}
 ggplot2::autoplot(res_survival)
 ```
+
+The options below are arguments of `train_models()` and can be combined. To keep the examples fast, they train the two Cox models only. For folds built from cohorts (`batch_var`, `inner_cv`), see the [multi-cohort article](a4_lodo.html).
+
+### **Models and hyperparameter grids**
+
+`methods` chooses the models, by name, in any case: `"cox_ph_survival"`, `"proportional_hazards_glmnet"`, `"survreg_flexsurv"`, `"decision_tree_partykit"`, `"bag_tree_rpart"`, `"rand_forest_aorsf"`. `tune_grids` replaces the default grid of some models, as a named list of data frames with one column per hyperparameter (names in `?train_models`, Details: e.g. `penalty` and `mixture` for `proportional_hazards_glmnet`).
+
+Use them to train only the models you would consider (fewer models also run faster), or to search a range you know suits your data. Here, a lasso Cox model (`mixture = 1`) with three penalties:
+
+```{r, message = FALSE}
+set.seed(123)
+res_cox <- train_models(features_train = X_train, task_type = "survival",
+                        time_var = time_train, event_var = event_train,
+                        methods = c("cox_ph_survival", "proportional_hazards_glmnet"),
+                        tune_grids = list(proportional_hazards_glmnet = data.frame(penalty = c(0.01, 0.05, 0.1),
+                                                                                    mixture = 1)),
+                        k_folds = 3, n_rep = 1)
+knitr::kable(summary(res_cox), digits = 3)
+res_cox$ML_Models$proportional_hazards_glmnet$bestTune
+```
+
+### **Random search**
+
+By default every combination of the default grid is evaluated (5 evenly spaced values per hyperparameter over its usual range). With `random_search = 5`, 5 combinations per model are drawn at random from a finer grid over the same ranges (20 values per hyperparameter). They are drawn once, so every fold evaluates the same ones. Use it for models with several hyperparameters (forests, bagged trees, elastic net), where the full grid takes long:
+
+```{r, message = FALSE}
+set.seed(123)
+res_random <- train_models(features_train = X_train, task_type = "survival",
+                           time_var = time_train, event_var = event_train,
+                           methods = "proportional_hazards_glmnet", random_search = 5,
+                           k_folds = 3, n_rep = 1)
+res_random$Model$results
+```
+
+### **Stacked ensemble**
+
+Stacking combines several models into one: a second model (the meta-learner) learns how much to trust each of them from their out-of-fold risk scores, that is, scores predicted for samples the models did not see during training. `stacking = TRUE` adds the model `STACK`, a Cox model with non-negative weights on the out-of-fold risk scores of the trained models; a weight of 0 leaves a model out. Use it when several models have a similar C-index but rank the samples differently:
+
+```{r, message = FALSE}
+set.seed(123)
+res_stack <- train_models(features_train = X_train, task_type = "survival",
+                          time_var = time_train, event_var = event_train,
+                          methods = c("cox_ph_survival", "proportional_hazards_glmnet"), stacking = TRUE,
+                          k_folds = 3, n_rep = 1)
+res_stack$ML_Models$STACK$Stack_weights
+```
+
+### **Risk threshold** {#risk-threshold}
+
+`threshold` sets the cut between the low-risk and the high-risk group of `compute_prediction()` (see [Risk groups](#risk-groups-and-kaplan-meier-curves)). It is chosen by `train_models()`, before seeing new samples. Risk scores have no common scale between models fitted on different samples, so the cut is chosen as a percentile and applied to the final model's risk scores on the training samples:
+
+- `"median"` (default): the 50th percentile, two groups of the same size; use it when you have no reason to prefer another cut;
+- `"logrank"`: the percentile, between the 10th and the 90th, whose cut of the out-of-fold risk scores gives the largest log-rank statistic; use it to separate the groups best, knowing that the groups can be unbalanced;
+- a number: a risk score of the final model, for a cut defined beforehand.
+
+```{r, message = FALSE}
+set.seed(123)
+res_logrank <- train_models(features_train = X_train, task_type = "survival",
+                            time_var = time_train, event_var = event_train,
+                            methods = "cox_ph_survival", threshold = "logrank",
+                            k_folds = 3, n_rep = 1)
+res_logrank$Model$Threshold
+```
+
+### **Clinical covariates and missing values**
+
+`covariates` names clinical columns of `features_train` (age, sex, stage...) that the model must always keep: they are never removed by feature selection, never given to a fold construction function, categorical ones become 0/1 columns, and the elastic-net Cox model does not penalize them. Use it when you want to know what the other features add to known clinical factors. `impute = "median"` fills missing values with medians learned on the training samples of each fold (with the default `"none"`, missing values stop `train_models()`):
+
+```{r, message = FALSE}
+X_train_na <- X_train
+X_train_na$meal.cal[1:10] <- NA # missing values, for the example
+set.seed(123)
+res_clin <- train_models(features_train = X_train_na, task_type = "survival",
+                         time_var = time_train, event_var = event_train,
+                         methods = "proportional_hazards_glmnet",
+                         covariates = c("age", "sex"), impute = "median",
+                         k_folds = 3, n_rep = 1)
+res_clin$Custom_output$Imputation
+```
+
+### **Scaling and feature selection inside the folds**
+
+`scaling` (`"pooled"`, `"within_cohort"`, `"combat"`) and `feature_selection` (`"auc"`, `"lasso"`) are learned on the training samples of each fold and applied to its validation samples. Scale the features when they have very different units and the model is penalized (elastic-net Cox); select features when there are many features for few events. For survival, `"auc"` ranks the features by their C-index and `"lasso"` keeps the non-zero coefficients of a lasso Cox model. Don't scale or select features on all the samples before `train_models()`: the validation and test samples would then shape them.
+
+```{r, message = FALSE}
+set.seed(123)
+res_sel <- train_models(features_train = X_train, task_type = "survival",
+                        time_var = time_train, event_var = event_train,
+                        methods = "proportional_hazards_glmnet",
+                        scaling = "pooled", feature_selection = "lasso",
+                        k_folds = 3, n_rep = 1)
+res_sel$Custom_output$Selected_features
+```
+
+Here the lasso keeps fewer than 2 features, so the 2 features with the largest univariate C-index are used instead, with a warning.
+
+### **Features built inside the folds**
+
+`custom_features` builds features that depend on several samples (gene set scores, principal components, co-expression modules...) inside each fold, for survival as for classification. See the [custom folds](a5_custom_folds.html) and [omics fold functions](a6_omics_folds.html) articles.
 
 ## **Predict on test data**
 
@@ -117,6 +219,12 @@ pred_survival <- compute_prediction(model = res_survival,
 pred_survival$Performance
 ```
 
+How the intervals and p-values are obtained:
+
+- **95% intervals**: the test samples are resampled with replacement 1000 times, samples with an event and censored samples separately (stratified bootstrap), and the metric is computed on each resample; the interval goes from the 2.5th to the 97.5th percentile.
+- **C-index**: the observed times and events of the test samples are shuffled together 1000 times, keeping the risk scores, which gives the C-index reached by chance (about 0.5). `Chance_pvalue = (1 + number of shuffles with a C-index >= the observed one) / (1000 + 1)`, so the smallest possible p-value is 1/1001.
+- **IBS**: on the same 1000 bootstrap resamples, the IBS of the model is compared with that of the Kaplan-Meier baseline; `Chance_pvalue` is the share of resamples in which the model is no better than the baseline, `(1 + number of resamples with a model IBS >= baseline IBS) / (1000 + 1)`.
+
 The C-index summarizes the ranking of the samples over the whole follow-up. `compute_prediction()` also evaluates the predicted survival probabilities at given follow-up times (`eval_times`; by default the 25th, 50th and 75th percentiles of the event times of the training samples):
 
 - **time-dependent AUC** (`AUC` in `Time_metrics`): how well the model separates the samples with an event by that time from those still event-free (0.5: random);
@@ -127,7 +235,7 @@ The C-index summarizes the ranking of the samples over the whole follow-up. `com
 pred_survival$Time_metrics
 ```
 
-`plot_survival_performance()` draws the plots of survival predictions: the time-dependent AUC with its confidence intervals (`$AUC`, Figure 2; the dashed line is a random prediction) and the Kaplan-Meier curves of the risk groups (`$KM`, next section). It takes the output of `compute_prediction()`, `compute_prediction_models()` or `compute_lodo()`
+`plot_survival_performance()` draws the plots of survival predictions: the time-dependent AUC with its confidence intervals (`$AUC`, Figure 2; the dashed line is a random prediction) and the Kaplan-Meier curves of the risk groups (`$KM`, next section). It takes the output of `compute_prediction()`, `compute_prediction_models()` or `compute_lodo()`.
 
 ```{r fig-time-auc, fig.cap="Figure 2. Time-dependent AUC of the selected model on the test set.", fig.align='center', out.width='80%'}
 plots <- plot_survival_performance(pred_survival)
@@ -163,7 +271,7 @@ The modelling library (`parsnip`) returns all these predictions so that higher v
 
 ## **Risk groups and Kaplan-Meier curves**
 
-`compute_prediction()` splits the test samples into a **Low risk** and a **High risk** group and compares them: the threshold separating them, the number of samples in each group, the hazard ratio of the high-risk group with its 95% confidence interval, and the log-rank test p-value. By default the cut is the median risk of the training samples, chosen by `train_models()` before seeing the test samples; see [Risk threshold](#risk-threshold) for the other choices. With `compute_prediction(output_dir = )`, the Kaplan-Meier curves of the two groups are saved there (`Survival_KM.pdf`), with the C-index and the log-rank p-value. The high-risk group contains the samples with the highest predicted risk scores, so its curve is expected to drop faster.
+`compute_prediction()` splits the test samples into a **Low risk** and a **High risk** group and compares them: the threshold separating them, the number of samples in each group, the hazard ratio of the high-risk group with its 95% confidence interval, and the log-rank test p-value (`Logrank_pvalue`: chi-squared test of the difference between the survival curves of the two groups). By default the cut is the median risk of the training samples, chosen by `train_models()` before seeing the test samples; see [Risk threshold](#risk-threshold) for the other choices. With `compute_prediction(output_dir = )`, the Kaplan-Meier curves of the two groups are saved there (`Survival_KM.pdf`), with the C-index and the log-rank p-value. The high-risk group contains the samples with the highest predicted risk scores, so its curve is expected to drop faster.
 
 ```{r}
 pred_survival$Threshold_metrics
@@ -182,64 +290,47 @@ km <- plot_survival_performance(pred_survival, n_groups = 3)$KM
 km$plot + ggplot2::labs(x = "Time (days)")
 ```
 
+## **SHAP values**
+
+`compute_shap_values()` and `plot_shap_summary()` work as for classification. SHAP values are in risk-score units: positive values push the prediction towards a higher risk. See the [SHAP article](a3_shap.html) for what SHAP values are and how to read the plot.
+
+```{r fig-shap, fig.cap="Figure 5. SHAP values of the selected survival model.", fig.align='center', out.width='70%'}
+set.seed(123) # the background samples and the sampling of SHAP values are random
+shap_survival <- compute_shap_values(model_trained = res_survival)
+plot_shap_summary(shap_survival)
+```
+
 ## **Compare and choose the models**
 
-As for classification, `compute_leaderboard()` compares the models with the selected one (corrected resampled t-test on the per-resample C-index) and gives the chance level of their out-of-fold C-index by permutation. `compute_prediction_models()` applies every model (or those named in `models`) to the test set, and `select_model()` makes another model the selected one:
+As for classification, `compute_leaderboard()` compares the models with the selected one in cross-validation:
 
 ```{r}
 compute_leaderboard(res_survival)
+```
+
+- **`Difference_pvalue`**: for each resample, the C-index of the model minus that of the selected model, tested with the corrected resampled t-test (Nadeau and Bengio, 2003), which accounts for the resamples sharing most of their training samples. A p-value above 0.05 means the data cannot tell the two models apart.
+- **`Chance_pvalue`**: the C-index of the out-of-fold risk scores of each model is compared with the C-index of the same scores after shuffling the outcomes 1000 times; the p-value is the share of shuffles in which the best of all the models reaches the observed C-index (max-T), so it accounts for picking the best of several models.
+
+`compute_prediction_models()` applies every model (or those named in `models`) to the test set, with `Chance_pvalue` computed as in `compute_prediction()` and corrected (max-T) for the number of models; `select_model()` makes another model the selected one:
+
+```{r}
 pred_models <- compute_prediction_models(res_survival, X_test, time_var = time_test, event_var = event_test,
                                          models = summary(res_survival)$model[1:3])
 pred_models$Summary[, c("Model", "Selected", "CV_CINDEX", "Test_CINDEX", "Chance_pvalue", "Test_HR")]
-plot_survival_performance(pred_models)$AUC # time-dependent AUC of the three models (one line each)
+```
+
+```{r fig-models, fig.cap="Figure 6. Time-dependent AUC of the three best models in cross-validation, on the test set.", fig.align='center', out.width='80%'}
+plot_survival_performance(pred_models)$AUC
+```
+
+```{r}
 res_second <- select_model(res_survival, summary(res_survival)$model[2])
 res_second
 ```
 
-## **Options of `train_models()`**
+To compare the model with clinical variables or a published signature, see the [baselines article](a7_model_checks.html). `compute_label_shuffle()` reruns the pipeline on shuffled outcomes (time and event shuffled together), as in the [classification article](a1_classification.html#shuffled-training-labels), with the C-index:
 
-The options of classification are available for survival:
-
-- **methods**: the models to train, by name, in any case (`"cox_ph_survival"`, `"proportional_hazards_glmnet"`, `"survreg_flexsurv"`, `"decision_tree_partykit"`, `"bag_tree_rpart"`, `"rand_forest_aorsf"`). The list of models and how to write their names is in `?train_models` (argument `methods`); an unknown name stops with the list of available models;
-- **tune_grids**: grids replacing the default grid of some models, as a named list of data frames (one column per hyperparameter, named as listed in `?train_models`, section Details, e.g. `penalty` and `mixture` for `proportional_hazards_glmnet`);
-- **random_search**: by default (`NULL`) every combination of the default grid is evaluated (5 evenly spaced values per hyperparameter over its usual range). With a number, e.g. `random_search = 5`, 5 combinations per model are drawn at random from a finer grid over the same ranges (20 values per hyperparameter): new values, not the first 5 combinations of the default grid. They are drawn once, so every fold evaluates the same ones (a model given a grid in `tune_grids` keeps it);
-- **stacking**: with `TRUE`, a stacked ensemble `STACK` is added: an elastic-net Cox model with non-negative weights on the out-of-fold risk scores of the models;
-- **threshold**: the cut between the low-risk and the high-risk group (see [Risk threshold](#risk-threshold));
-- **batch_var**, **inner_cv** (see [Cross-validation folds](a1_classification.html#cross-validation-folds) in the classification article), **covariates**, **impute**, **scaling**, **feature_selection** and **custom_features**: as for classification (cohort-stratified or leave-one-cohort-out folds, clinical covariates kept unpenalized in the elastic-net Cox model, imputation, scaling, feature selection and features built inside the folds).
-
-```{r}
-set.seed(123)
-res_cox <- train_models(features_train = X_train,
-                        task_type = "survival",
-                        time_var = time_train,
-                        event_var = event_train,
-                        methods = c("cox_ph_survival", "proportional_hazards_glmnet"),
-                        tune_grids = list(proportional_hazards_glmnet = data.frame(penalty = c(0.01, 0.05, 0.1),
-                                                                                    mixture = 1)),
-                        stacking = TRUE,
-                        threshold = "logrank",
-                        k_folds = 3,
-                        n_rep = 2)
-summary(res_cox)
-res_cox$ML_Models$STACK$Stack_weights
-```
-
-### **Risk threshold** {#risk-threshold}
-
-The cut between the low-risk and the high-risk group is chosen by `train_models()`, before seeing new samples, with `threshold` (default `NULL` = `"median"`). Risk scores have no common scale between models fitted on different samples, so the cut is chosen as a percentile and applied to the final model's risk scores on the training samples: `"median"` (50th percentile) or `"logrank"` (the percentile, between the 10th and the 90th, whose cut of the out-of-fold risk scores gives the largest log-rank statistic). A number is used as a risk score of the final model. The cut is stored in `$Model$Threshold` and used by `compute_prediction()`.
-
-```{r}
-res_cox$Model$Threshold
-compute_prediction(res_cox, X_test, time_var = time_test, event_var = event_test)$Threshold_metrics
-```
-
-
-## **SHAP values**
-
-`compute_shap_values()` works the same way as for classification. SHAP values are in risk-score units: positive values push the prediction towards a higher risk.
-
-```{r}
-set.seed(123) # the background samples and the sampling of SHAP values are random
-shap_survival <- compute_shap_values(model_trained = res_survival)
-head(shap_survival)
+```{r, eval = FALSE}
+shuffled <- compute_label_shuffle(res_survival, X_train, test_data = X_test, time_var = time_test, event_var = event_test)
+plot_label_shuffle(shuffled)
 ```

@@ -8,7 +8,9 @@ compute_custom_k_fold_CV(
   processed_folds,
   ml_method,
   tuneGrid,
-  covariates = NULL
+  covariates = NULL,
+  seed = NULL,
+  fold = 1
 )
 }
 \arguments{
@@ -27,6 +29,10 @@ as supported by the \code{caret} package (e.g., \code{"rf"}, \code{"svmRadial"},
 (one row per combination), as returned by \code{get_tune_grid()}.}
 
 \item{covariates}{Names of the clinical covariate columns, not penalized by glmnet (\code{caret_train()}).}
+
+\item{seed}{Base seed of the run (\code{fit_seed()}); \code{NULL}: no seed is set.}
+
+\item{fold}{Position of the fold among the folds, for \code{fit_seed()}.}
 }
 \value{
 A list with two elements:

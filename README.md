@@ -3,9 +3,7 @@
 
 # pipeML <img src="man/figures/logo.png" align="right" height="139" alt="pipeML logo" />
 
-A flexible and modular machine learning framework designed to support
-leakage-free model training through custom cross-validation fold
-construction
+A modular framework for leakage-free machine learning on omics data
 
 <!-- badges: start -->
 
@@ -17,20 +15,22 @@ construction
 
 `pipeML` requires R 4.3.1 or later.
 
-You can install the latest version of `pipeML` from [GitHub](https://github.com/), with
-the packages of all its models, with:
+You can install the latest version of `pipeML` from
+[GitHub](https://github.com/), with the packages of all its models,
+with:
 
 ``` r
 # install.packages("pak")
 pak::pkg_install("VeraPancaldiLab/pipeML", dependencies = TRUE)
 ```
 
-The packages of the models (e.g. `glmnet`, `ranger`, `xgboost`,
+The packages of the models (e.g. `glmnet`, `ranger`, `xgboost`,
 `censored` for survival) are suggested, not required:
 `dependencies = TRUE` installs them. Without them, `train_models()`
 skips the models whose package is missing, with a warning.
 
-On R 4.3, add `rsvd@1.0.5` to the same command: the latest `rsvd`, needed by some of the suggested packages, requires R 4.4.
+On R 4.3, add `rsvd@1.0.5` to the same command: the latest `rsvd`,
+needed by some of the suggested packages, requires R 4.4.
 
 ``` r
 pak::pkg_install(c("VeraPancaldiLab/pipeML", "rsvd@1.0.5"), dependencies = TRUE)
@@ -38,22 +38,29 @@ pak::pkg_install(c("VeraPancaldiLab/pipeML", "rsvd@1.0.5"), dependencies = TRUE)
 
 ## Description
 
-`pipeML` is a flexible and leakage-aware machine learning framework for
-R designed for predictive modeling in high-dimensional biological data.
-The package integrates all key steps of the machine learning workflow —
-model training and tuning, validation, model comparison, prediction, and
-interpretation — into a single reproducible pipeline.
+`pipeML` is an R package for leakage-free machine learning on omics
+data, for classification and survival outcomes.
 
-A key design goal of `pipeML` is to support fold-aware feature
-construction, allowing features that depend on the dataset
-(e.g. enrichment scores, correlation-based features, or network-derived
-features) to be recomputed within each cross-validation fold. This
-prevents information leakage and ensures reliable performance
-estimation.
+Many omics features are *global dataset features*: their computation
+depends on the whole dataset. Examples are genes selected by
+differential expression, pathway or transcription factor activity
+scores, principal components, co-expression modules, batch-corrected
+profiles and cell-type groups from deconvolution. When these features
+are computed before the data are split, the held-out samples influence
+the features the model is trained on, and the performance estimates are
+too optimistic.
 
-The framework is designed to integrate naturally with R/Bioconductor
-workflows, making it particularly suitable for omics and biomedical
-machine learning applications.
+In `pipeML`, each feature construction step is a *fold function*: it
+learns its parameters on the training samples of each cross-validation
+fold and applies them to the held-out samples. `pipeML` provides
+prebuilt fold functions for common omics analyses, and their parameters
+can be tuned together with the model hyperparameters. The framework is
+modular: you can write a fold function for your own analysis, and new
+omics methods can be added without changing the rest of the pipeline.
+
+`pipeML` covers the whole workflow (model training and tuning,
+validation, model comparison, prediction and interpretation) and
+integrates with R/Bioconductor workflows.
 
 <p align="center">
 
@@ -76,11 +83,24 @@ pipeline. </i>
   comparison, prediction, and interpretation
 - Classification and survival outcomes, with the same options
 
-### Leakage-aware validation
+### Leakage-free feature construction
 
-- Custom cross-validation fold construction: features that depend on the
-  dataset are recomputed within each fold
-- Imputation, feature selection and scaling learned within each fold
+- Global dataset features learned on the training samples of each fold
+  and applied to the held-out samples
+- Prebuilt fold functions for omics data:
+  - Dimensionality reduction: PCA, NMF, MOFA
+  - Co-expression networks: WGCNA, WTCNA
+  - Gene set scoring: GSVA, ssGSEA, z-score, PLAGE (MSigDB Hallmark,
+    KEGG, REACTOME, PROGENy or your own gene sets)
+  - Differential expression, with over-representation analysis or GSEA
+  - Differentially active transcription factors
+  - Mechanistic modeling: COSMOS and MOON
+  - Tumor microenvironment features: easier, RaCInG, multideconv,
+    CellTFusion
+- Parameters of the feature construction tuned together with the model
+  hyperparameters
+- Imputation, feature selection, scaling and batch-effect correction
+  (ComBat) learned within each fold
 - Clinical covariates kept as predictors (and not penalized in the
   regularized models)
 
@@ -97,8 +117,8 @@ pipeline. </i>
 
 - Grid or random search, with the same hyperparameter combinations in
   every fold
-- Model selection by AUROC, AUPRC, Brier score, log-loss, balanced
-  accuracy, F1 or MCC (classification), or C-index (survival)
+- Model selection by AUROC, AUPRC, Brier score or log-loss
+  (classification), or C-index (survival)
 - Stacked ensemble of the trained models
 - Leaderboard comparing every model with the selected one (corrected
   resampled t-test), prediction of the test set with every model, and
@@ -112,9 +132,19 @@ pipeline. </i>
 - Low-risk and high-risk groups with hazard ratio and log-rank test,
   time-dependent AUC and Brier score (survival)
 
+### Model checks
+
+- The whole pipeline rerun on shuffled training labels, to see the
+  performance reached by chance
+- Baseline models (for example clinical variables or a published
+  signature) trained with the same folds and compared with the main
+  model on the same test samples
+
 ### Model interpretation
 
-- SHAP values of the selected model, per sample and as global feature
+- [SHAP
+  values](https://VeraPancaldiLab.github.io/pipeML/articles/a3_shap.html)
+  of the selected model, per sample and as global feature
   importance
 - Permutation importance and partial dependence
 - Performance visualization (ROC and precision-recall curves with
@@ -126,13 +156,15 @@ pipeline. </i>
 - Several cores, or any plan of the `future` framework (for example a
   computing cluster), with the same results as a sequential run
 
-### Custom workflows
+### Custom fold functions
 
-- Users can define custom fold construction functions
-- The parameters of the feature construction can be tuned inside the
-  cross-validation, like model hyperparameters
-- These functions receive a `bestune` argument after tuning, to rebuild
-  the features on the full training dataset for the final model
+- Write a fold function for your own analysis with `fold_features()`: a
+  `fit` function learned on the training samples of a fold, and a
+  `project` function that builds the features of the other samples
+- Its parameters can be tuned inside the cross-validation, like model
+  hyperparameters
+- The final model is trained on the features rebuilt on all training
+  samples, and the same steps are applied to new data
 
 ## Supported Machine Learning Methods
 
@@ -233,6 +265,22 @@ pred <- compute_prediction(model = res,
                            target_var = y_test)
 pred$Performance                # AUROC, AUPRC, Brier, log-loss, with 95% CI, baseline and p-value against chance
 plot_classification_performance(pred)$ROC
+```
+
+### Building features inside the folds
+
+Here the principal components are learned on the training samples of
+each fold, and the number of components is tuned with the model
+hyperparameters. `compute_prediction()` projects the test samples on the
+components learned on all training samples.
+
+``` r
+res_pca <- train_models(features_train = X_train,
+                        target_var = y_train,
+                        task_type = "classification",
+                        positive_class = "1",
+                        custom_features = prepare_pca_folds(tunable = list(n_components = c(2, 4))))
+pred_pca <- compute_prediction(model = res_pca, test_data = X_test, target_var = y_test)
 ```
 
 ### Explaining the model

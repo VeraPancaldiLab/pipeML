@@ -1,5 +1,6 @@
 
 utils::globalVariables(c(
+  "survival", "group",
   "obs", "yes", "AUROC", "AUPRC", "Precision", "F1", "MCC", "Kappa", "AccuracySD",
   "KappaSD", "features", "Overall", "importance", "weighted_importance", "Category",
   "Trait", "dataset", "Models", "binomial", "Actual", "Prediction", ".outcome",

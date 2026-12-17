@@ -1,8 +1,8 @@
 ---
-title: "Multi-cohort validation (LODO)"
+title: "Multi-cohort validation"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Multi-cohort validation (LODO)}
+  %\VignetteIndexEntry{Multi-cohort validation}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -25,7 +25,7 @@ When samples come from several cohorts, a model should be evaluated on a cohort 
 
 Inside the training cohorts, give the cohort of each sample in `batch_var`: the cross-validation folds are then stratified by cohort and outcome, so every fold contains samples of every training cohort in the same proportions. The cohort is only used to build the folds; it is not used as a predictor. For classification, each training cohort needs at least `k_folds` samples.
 
-Alternatively, with `inner_cv = "leave_one_cohort_out"` (an argument of `train_models()`, also passed by `compute_lodo()`), each fold of the inner cross-validation is one training cohort: the models are validated on a cohort they have not seen, as the held-out cohort will be, so the model selected is the one that best predicts a new cohort rather than new samples of the training cohorts. See [Cross-validation folds](a1_classification.html#cross-validation-folds) for the difference between the two options.
+Alternatively, with `inner_cv = "leave_one_cohort_out"` (an argument of `train_models()`, also passed by `compute_lodo()`), each fold of the inner cross-validation is one training cohort: the models are validated on a cohort they have not seen, as the held-out cohort will be, so the model selected is the one that best predicts a new cohort rather than new samples of the training cohorts.
 
 ## **Classification**
 
@@ -46,48 +46,9 @@ rownames(features_all) <- traitData$Sample
 colnames(features_all) <- paste0("Feature", 1:15)
 ```
 
-Leave each cohort out in turn:
+## **`compute_lodo()`**
 
-```{r}
-prediction <- list()
-
-for (cohort in unique(traitData$Cohort)) {
-
-  # Test cohort
-  traitData_test <- traitData %>% dplyr::filter(Cohort == cohort)
-  features_test <- features_all[rownames(traitData_test), ]
-
-  # Training cohorts
-  traitData_train <- traitData %>% dplyr::filter(Cohort != cohort)
-  features_train <- features_all[rownames(traitData_train), ]
-
-  # Training, with folds stratified by cohort
-  res_lodo <- train_models(features_train = features_train,
-                           target_var = traitData_train$Response,
-                           task_type = "classification",
-                           positive_class = "R",
-                           metric = "AUROC",
-                           k_folds = 3,
-                           n_rep = 1,
-                           batch_var = traitData_train$Cohort,
-                           ncores = 2)
-
-  # Test on the left-out cohort
-  prediction[[cohort]] <- compute_prediction(model = res_lodo,
-                                             test_data = features_test,
-                                             target_var = traitData_test$Response)
-}
-```
-
-AUROC of each left-out cohort:
-
-```{r}
-sapply(prediction, function(x) x$Performance$Estimate[x$Performance$Metric == "AUROC"])
-```
-
-## **`compute_lodo()`: the whole loop in one call**
-
-`compute_lodo()` runs the same loop: for each cohort, it trains the models on the other cohorts (with folds stratified by cohort), predicts the held-out cohort with every trained model and computes the chance level of its AUROC by permuting the labels. `Performance` has one row per held-out cohort and model: `Selected` marks the model selected by the inner cross-validation, and `Chance_pvalue` (chance level of the AUROC) accounts for the number of models compared. The features of this example are random, so the AUROCs are close to 0.5:
+`compute_lodo()` runs the whole analysis in one call: for each cohort, it trains the models on the other cohorts (with folds stratified by cohort), predicts the held-out cohort with every trained model and computes the chance level of its AUROC by permuting the labels. `Performance` has one row per held-out cohort and model: `Selected` marks the model selected by the inner cross-validation, and `Chance_pvalue` (chance level of the AUROC) accounts for the number of models compared. The features of this example are random, so the AUROCs are close to 0.5:
 
 ```{r}
 set.seed(123)
@@ -104,13 +65,16 @@ lodo$Performance[, c("Cohort", "Model", "Selected", "CV_AUROC", "Test_AUROC", "C
 
 `Performance` has the same columns as `compute_prediction_models()$Summary` (see the [classification article](a1_classification.html)), plus `Cohort`. The full `compute_prediction()` output of each model in each held-out cohort is in `lodo$Model_predictions[["<cohort>"]][["<model>"]]` (its own `Performance$Chance_pvalue` is not adjusted for the number of models), the trained models in `lodo$Models`.
 
-Arguments of `compute_lodo()`:
+`cohort` gives the cohort of each sample, in the order of the rows of `features` (as `target_var`). The other arguments of `train_models()` (`methods`, `metric`, `k_folds`, `n_rep`, `inner_cv`, `threshold`, `calibrate`, `stacking`, `ncores`...) are passed on to it.
 
-- **cohort**: the cohort of each sample, in the order of the rows of `features` (as `target_var`, `time_var` and `event_var`; named vectors must have the same samples in the same order);
-- **scaling**: `"pooled"` (default) centres and scales each feature with the mean and SD of the training samples (inside each fold, then of all the training cohorts for the held-out cohort); `"within_cohort"` scales each cohort with its own mean and SD, so a held-out cohort is scaled with its own values (features only, the outcome is not used); `"combat"` removes the batch effects between the training cohorts with ComBat, and corrects the held-out cohort with its own location and scale (features only); `"none"` keeps the features as given;
-- **feature_selection**, **covariates**, **impute**: as in `train_models()`, learned on the training samples of each fold and of each split;
-- **custom_features**: features built inside the folds, as in `train_models()` (see [Custom folds](a5_custom_folds.html)). Its `test` function is required: it builds the features of the held-out cohort from what was learned on the training cohorts. `cohort_arg` names an argument of the fold function that receives the cohort of the training samples;
-- **...**: other arguments of `train_models()` (`methods`, `metric`, `k_folds`, `n_rep`, `inner_cv`, `threshold`, `calibrate`, `stacking`, `ncores`, ...).
+Cohorts often differ in scale (sequencing platform, normalization), so `compute_lodo()` scales the features inside each split with `scaling`:
+
+- `"pooled"` (default): each feature is centred and scaled with the mean and SD of the training samples, and the held-out cohort with those of the training cohorts. Use it when the cohorts are on comparable scales.
+- `"within_cohort"`: each cohort is scaled with its own mean and SD, so the held-out cohort uses its own values (from its features only, never its outcome). Use it when the cohorts differ by a shift or a scale factor.
+- `"combat"`: the batch effects between the training cohorts are removed with ComBat, and the held-out cohort is corrected with its own location and scale (features only). Use it for stronger batch effects that differ between features.
+- `"none"`: the features are kept as given, when they are already comparable (e.g. proportions).
+
+`feature_selection`, `covariates` and `impute` work as in `train_models()` (see the [classification article](a1_classification.html)): they are learned on the training samples of each fold and of each split, never on the held-out cohort.
 
 `plot_classification_performance()` draws the ROC and precision-recall curves of the selected model of each held-out cohort:
 

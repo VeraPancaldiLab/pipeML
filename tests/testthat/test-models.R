@@ -455,7 +455,13 @@ test_that("random models give the same CV and final fit with and without a fold 
   fit <- function(custom) {
     set.seed(123)
     suppressWarnings(train_models(d$X, task_type = "classification", target_var = d$y, positive_class = "R",
-                                  methods = c("RF", "BAG", "XGboost"), k_folds = 2, n_rep = 1, custom_features = custom))
+                                  methods = c("RF", "BAG", "XGboost"), k_folds = 2, n_rep = 1, custom_features = custom,
+                                  # one nrounds: with xgboost >= 3 the first rounds of a longer fit differ from a shorter
+                                  # fit with the same seed, so caret's submodels (fewer rounds predicted from the longest
+                                  # fit) cannot match the separate fits of the fold function path
+                                  tune_grids = list(XGboost = expand.grid(nrounds = 50, max_depth = c(2, 4), eta = c(0.1, 0.3),
+                                                                          gamma = 0, colsample_bytree = 0.8,
+                                                                          min_child_weight = 1, subsample = 0.8))))
   }
   utils::capture.output(a <- fit(NULL), b <- fit(ident))
   for (m in names(a$ML_Models)) {

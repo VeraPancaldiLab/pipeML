@@ -56,10 +56,22 @@ res <- train_models(features_train = X_train,
                     n_rep = 1)
 ```
 
+Printing the result gives the selected model and its cross-validation performance:
+
 ```{r}
 res
-summary(res)                # cross-validation performance of every model (= res$CV_metrics)
-predict(res, X_test[1:5, ]) # probability of the positive class
+```
+
+`summary(res)` (the same table as `res$CV_metrics`) gives the cross-validation performance of every model, from best to worst by the selection metric: the mean and SD across resamples of each metric:
+
+```{r}
+knitr::kable(head(summary(res)), digits = 3)
+```
+
+`predict()` gives the probability of the positive class for new samples:
+
+```{r}
+knitr::kable(data.frame(Probability = predict(res, X_test[1:5, ])), digits = 3)
 ```
 
 The selected model is `res$Model`, a `caret` `train` object trained on all training samples with its selected hyperparameters (`bestTune`); every model is in `res$ML_Models`. `res$Model$resample`, `$results` and `$pred` hold its performance per resample, per hyperparameter combination, and its out-of-fold predictions:
@@ -80,96 +92,7 @@ ggplot2::autoplot(res)
 ggplot2::autoplot(res, metric = "AUPRC")
 ```
 
-## **Predict on test data**
-
-`compute_prediction()` applies the selected model to the test set (`target_var` in the order of the rows of `test_data`, with both classes):
-
-```{r}
-pred <- compute_prediction(model = res,
-                           test_data = X_test,
-                           target_var = y_test)
-```
-
-- `Performance`: AUROC, AUPRC, Brier score and log-loss, with 95% bootstrap intervals, the value of a model without information (`Baseline`) and the p-value of being no better than it (`Chance_pvalue`).
-- `Predictions`: probabilities, predicted class (`group`, at the model's threshold) and observed class of each sample.
-- `Threshold_metrics`, `Confusion`: sensitivity, specificity, PPV, NPV, balanced accuracy, F1 and MCC at the threshold, and the counts behind them.
-
-```{r}
-pred$Performance
-head(pred$Predictions)
-pred$Threshold_metrics
-```
-
-`plot_classification_performance()` draws the ROC and precision-recall curves, with pointwise 95% bootstrap bands:
-
-```{r fig2, fig.cap="Figure 3. ROC curve on the test set.", fig.align='center', out.width='70%'}
-curves <- plot_classification_performance(pred)
-curves$ROC
-```
-
-```{r fig3, fig.cap="Figure 4. Precision-recall curve on the test set.", fig.align='center', out.width='70%'}
-curves$PRC
-```
-
-## **Compare and choose the models**
-
-With a few dozen samples, the differences between the best models are often within the noise. `compute_leaderboard()` tests the difference of each model with the selected one (`Difference_pvalue`) and its chance level (`Chance_pvalue`, out-of-fold AUROC against 1000 label shuffles):
-
-```{r}
-compute_leaderboard(res, metric = "AUROC")
-```
-
-`compute_prediction_models()` applies every model to the test set (`Chance_pvalue` adjusted for the number of models):
-
-```{r}
-pred_models <- compute_prediction_models(res, X_test, y_test)
-pred_models$Summary[, c("Model", "Selected", "CV_AUROC", "Test_AUROC", "Test_AUROC_lower",
-                        "Test_AUROC_upper", "Chance_pvalue")]
-```
-
-```{r fig-models, fig.cap="Figure 5. ROC curves of the five best models in cross-validation, on the test set.", fig.align='center', out.width='70%'}
-curves_models <- plot_classification_performance(pred_models, models = pred_models$Summary$Model[1:5])
-curves_models$ROC
-```
-
-```{r fig-models-prc, fig.cap="Figure 6. Precision-recall curves of the same models.", fig.align='center', out.width='70%'}
-curves_models$PRC
-```
-
-`select_model()` makes another trained model the selected one, for `compute_prediction()`, `predict()`, SHAP and the other functions:
-
-```{r}
-res_second <- select_model(res, pred_models$Summary$Model[2]) # second best in cross-validation
-res_second
-```
-
-Choosing a model because it predicts the test set best makes its test performance optimistic. To keep it honest:
-
-- choose the selection rule (`metric`, inner cross-validation) before training, from the training data only;
-- among models whose cross-validation performance is within the noise (`compute_leaderboard()`), take the simplest one (e.g. LASSO before XGBoost);
-- report every model tried (`compute_prediction_models()`), not only the chosen one;
-- if you switch to another model because of its test results, confirm it on a new cohort.
-
-To check that the model beats chance and simpler models (shuffled labels, clinical or signature baselines), see the [model checks article](a7_model_checks.html).
-
-## **Options of `train_models()`**
-
-Each option is an argument of `train_models()` and can be combined with the others (`?train_models`).
-
-### **Cross-validation folds**
-
-| | `inner_cv = "kfold"` (default) | `inner_cv = "leave_one_cohort_out"` |
-|---|---|---|
-| Folds | `k_folds` random folds, repeated `n_rep` times | One per cohort of `batch_var` |
-| Validation samples | From the same cohorts as the training samples | From a cohort not seen in training |
-| Selects the model that best predicts | New samples of the same cohorts | A new cohort |
-| `batch_var` | Optional (folds stratified by cohort) | Required (at least 2 cohorts) |
-
-```{r, eval=FALSE}
-# cohort: the cohort of each training sample, in the order of the rows of X_train
-res_loco <- train_models(features_train = X_train, target_var = y_train, task_type = "classification",
-                         positive_class = "1", batch_var = cohort, inner_cv = "leave_one_cohort_out")
-```
+Each option below is an argument of `train_models()` and can be combined with the others (`?train_models`). For folds built from cohorts (`batch_var`, `inner_cv = "leave_one_cohort_out"`), see the [multi-cohort article](a4_lodo.html).
 
 ### **Models and hyperparameter grids** {#choose-the-models}
 
@@ -188,7 +111,7 @@ res_choice <- train_models(features_train = X_train, target_var = y_train, task_
 
 ### **Stacked ensemble**
 
-`stacking = TRUE` adds `STACK`: a logistic regression with non-negative weights on the out-of-fold predictions of the models.
+Stacking combines several models into one: a second model (the meta-learner) learns how much to trust each of them from their out-of-fold predictions, that is, predictions made on samples the models did not see during training. `stacking = TRUE` adds the model `STACK`, a logistic regression with non-negative weights on the out-of-fold probabilities of the trained models; a weight of 0 leaves a model out of the ensemble.
 
 ```{r, eval=FALSE}
 res_stack <- train_models(features_train = X_train, target_var = y_train, task_type = "classification",
@@ -198,26 +121,27 @@ res_stack$ML_Models$STACK$Stack_weights
 
 ### **Decision threshold** {#decision-threshold}
 
-`threshold` chooses the threshold on the out-of-fold predictions of the selected model (never on the test set): `"youden"`, `c(sensitivity = 0.9)` or `c(specificity = 0.9)`. `compute_prediction()` applies it unchanged:
+A sample is predicted positive when its probability is at or above the decision threshold (0.5 by default). `threshold` chooses another threshold on the out-of-fold predictions of the selected model (never on the test set), and `compute_prediction()` applies it unchanged:
+
+- `"youden"`: the threshold that maximizes Youden's index, sensitivity + specificity - 1, which weighs the two kinds of errors equally;
+- `c(sensitivity = 0.9)` or `c(specificity = 0.9)`: the threshold that reaches that sensitivity (or specificity) with the best specificity (or sensitivity), when missing one kind of sample costs more than the other.
 
 ```{r}
 res_thr <- train_models(features_train = X_train, target_var = y_train, task_type = "classification",
                         positive_class = "1", methods = "LASSO", k_folds = 3, n_rep = 1,
                         threshold = "youden")
 res_thr$Model$Threshold
-pred_thr <- compute_prediction(res_thr, X_test, target_var = y_test)
-pred_thr$Confusion
 ```
 
 ### **Calibrated probabilities**
 
-`calibrate = TRUE` corrects overconfident probabilities by Platt scaling, fitted on the out-of-fold predictions of the selected model (AUROC unchanged; Brier, log-loss and threshold change):
+A model is calibrated when its probabilities match the observed frequencies: among samples predicted at 0.8, about 80% are positive. Platt scaling corrects the probabilities with a logistic regression of the outcome on their log-odds, `p_calibrated = 1 / (1 + exp(-(a + b * log(p / (1 - p)))))`: `b < 1` shrinks overconfident probabilities towards the middle, and `a = 0, b = 1` leaves them unchanged. `calibrate = TRUE` fits it on the out-of-fold predictions of the selected model. The order of the samples, and therefore the AUROC, does not change; the Brier score, the log-loss and the threshold do.
 
 ```{r}
 res_cal <- train_models(features_train = X_train, target_var = y_train, task_type = "classification",
                         positive_class = "1", methods = "KNN", k_folds = 3, n_rep = 1,
                         calibrate = TRUE)
-res_cal$Model$Calibration # b < 1: the model was overconfident
+res_cal$Model$Calibration # a and b; b < 1: the model was overconfident
 ```
 
 ### **Clinical covariates and missing values**
@@ -241,11 +165,55 @@ res_sel <- train_models(features_train = X_train, target_var = y_train, task_typ
 res_sel$Custom_output$Selected_features
 ```
 
+## **Predict on test data**
+
+`compute_prediction()` applies the selected model to the test set (`target_var` in the order of the rows of `test_data`, with both classes):
+
+```{r}
+pred <- compute_prediction(model = res,
+                           test_data = X_test,
+                           target_var = y_test)
+```
+
+- `Performance`: AUROC, AUPRC, Brier score and log-loss, with 95% bootstrap intervals, the value of a model without information (`Baseline`) and the p-value of being no better than it (`Chance_pvalue`).
+- `Predictions`: probabilities, predicted class (`group`, at the model's threshold) and observed class of each sample.
+- `Threshold_metrics`, `Confusion`: sensitivity, specificity, PPV, NPV, balanced accuracy, F1 and MCC at the threshold, and the counts behind them.
+
+```{r}
+pred$Performance
+head(pred$Predictions)
+pred$Threshold_metrics
+```
+
+How the intervals and p-values of `Performance` are obtained:
+
+- **95% intervals**: the test samples are resampled with replacement 1000 times, positives and negatives separately (stratified bootstrap), and the metric is computed on each resample; the interval goes from the 2.5th to the 97.5th percentile.
+- **AUROC and AUPRC**: the observed classes of the test samples are shuffled 1000 times, keeping the predictions, which gives the values reached by chance (about 0.5 for the AUROC, the proportion of positives for the AUPRC). `Chance_pvalue = (1 + number of shuffles with a value >= the observed one) / (1000 + 1)`, so the smallest possible p-value is 1/1001.
+- **Brier score and log-loss**: `Baseline` is the score of a model that gives every sample the proportion of positives. `Chance_pvalue` is the share of the 1000 bootstrap resamples in which the model scores no better than the baseline, `(1 + number of resamples with a score >= Baseline) / (1000 + 1)` (lower is better for both scores).
+
+The decision threshold of `res_thr` ([Decision threshold](#decision-threshold)) is applied unchanged to the test set:
+
+```{r}
+pred_thr <- compute_prediction(res_thr, X_test, target_var = y_test)
+pred_thr$Confusion
+```
+
+`plot_classification_performance()` draws the ROC and precision-recall curves, with pointwise 95% bootstrap bands:
+
+```{r fig2, fig.cap="Figure 3. ROC curve on the test set.", fig.align='center', out.width='70%'}
+curves <- plot_classification_performance(pred)
+curves$ROC
+```
+
+```{r fig3, fig.cap="Figure 4. Precision-recall curve on the test set.", fig.align='center', out.width='70%'}
+curves$PRC
+```
+
 ## **Explaining the model**
 
-`compute_shap_values()` explains the predictions of the selected model, and `plot_shap_summary()` shows the most important features, one point per sample coloured by its value of the feature:
+SHAP values split each prediction into the contribution of each feature: for a sample, the average prediction of the model plus the SHAP values of its features gives its prediction (see the [SHAP article](a3_shap.html)). `compute_shap_values()` computes them for the selected model, and `plot_shap_summary()` shows the most important features, one point per sample coloured by its value of the feature:
 
-```{r fig-shap, fig.cap="Figure 7. SHAP values of the selected model.", fig.align='center', out.width='70%'}
+```{r fig-shap, fig.cap="Figure 5. SHAP values of the selected model.", fig.align='center', out.width='70%'}
 set.seed(123) # background samples are random
 shap <- compute_shap_values(model_trained = res)
 plot_shap_summary(shap, top_n = 9)
@@ -253,8 +221,73 @@ plot_shap_summary(shap, top_n = 9)
 
 `plot_partial_dependence()` shows how the prediction changes with a feature:
 
-```{r fig-pdp, fig.cap="Figure 8. Partial dependence of the predicted probability on two features.", fig.align='center', out.width='70%'}
+```{r fig-pdp, fig.cap="Figure 6. Partial dependence of the predicted probability on two features.", fig.align='center', out.width='70%'}
 plot_partial_dependence(res, features = c("Cl.thickness", "Bare.nuclei"))
 ```
 
 See the [SHAP article](a3_shap.html) for permutation importance and how to read these plots.
+
+## **Compare and choose the models**
+
+With a few dozen samples, the differences between the best models are often within the noise. `compute_leaderboard()` compares each model with the selected one in cross-validation:
+
+```{r}
+compute_leaderboard(res, metric = "AUROC")
+```
+
+- **`Difference_pvalue`**: for each resample, the metric of the model minus that of the selected model, tested with the corrected resampled t-test (Nadeau and Bengio, 2003). The resamples share most of their training samples, so their values are correlated and a plain paired t-test would be too optimistic: the variance of the mean difference is multiplied by `1/J + n_test/n_train` instead of `1/J` (`J` resamples, `n_test` and `n_train` validation and training samples per resample). A p-value above 0.05 means the data cannot tell the two models apart.
+- **`Chance_pvalue`**: the AUROC of the out-of-fold predictions of each model is compared with the AUROC of the same predictions after shuffling the outcomes 1000 times. The p-value is the share of shuffles in which the best of all the models reaches the observed AUROC (max-T), so it accounts for picking the best of several models.
+
+`compute_prediction_models()` applies every model to the test set. Its `Chance_pvalue` is computed as in `compute_prediction()` (test classes shuffled 1000 times), with the max-T correction for the number of models:
+
+```{r}
+pred_models <- compute_prediction_models(res, X_test, y_test)
+pred_models$Summary[, c("Model", "Selected", "CV_AUROC", "Test_AUROC", "Test_AUROC_lower",
+                        "Test_AUROC_upper", "Chance_pvalue")]
+```
+
+```{r fig-models, fig.cap="Figure 7. ROC curves of the five best models in cross-validation, on the test set.", fig.align='center', out.width='70%'}
+curves_models <- plot_classification_performance(pred_models, models = pred_models$Summary$Model[1:5])
+curves_models$ROC
+```
+
+```{r fig-models-prc, fig.cap="Figure 8. Precision-recall curves of the same models.", fig.align='center', out.width='70%'}
+curves_models$PRC
+```
+
+`select_model()` makes another trained model the selected one, for `compute_prediction()`, `predict()`, [SHAP values](a3_shap.html) and the other functions:
+
+```{r}
+res_second <- select_model(res, pred_models$Summary$Model[2]) # second best in cross-validation
+res_second
+```
+
+Choosing a model because it predicts the test set best makes its test performance optimistic. To keep it honest:
+
+- choose the selection rule (`metric`, inner cross-validation) before training, from the training data only;
+- among models whose cross-validation performance is within the noise (`compute_leaderboard()`), take the simplest one (e.g. LASSO before XGBoost);
+- report every model tried (`compute_prediction_models()`), not only the chosen one;
+- if you switch to another model because of its test results, confirm it on a new cohort.
+
+### **Shuffled training labels** {#shuffled-training-labels}
+
+With many features, few samples and many models, the best model can reach a high cross-validation AUROC on noise. `compute_label_shuffle()` takes the output of `train_models()` and its training features, shuffles the training labels 100 times (within each cohort when `batch_var` was given), and reruns everything: all the models, the tuning and the selection. It gives the cross-validation AUROC of the selected model in each shuffle and, with test data, its test AUROC. Each shuffle takes the time of one `train_models()`, so here the model is LASSO only:
+
+```{r, message = FALSE}
+set.seed(3)
+res_lasso <- train_models(features_train = X_train, target_var = y_train,
+                          task_type = "classification", positive_class = "1",
+                          methods = "LASSO", k_folds = 3, n_rep = 1)
+shuffled <- compute_label_shuffle(res_lasso, X_train, test_data = X_test, target_var = y_test)
+shuffled$Summary
+```
+
+`Pvalue = (1 + number of shuffles with an AUROC >= the observed one) / (100 + 1)`, so it cannot be below 1/101. `Null_mean`, `Null_SD` and the percentiles describe the AUROC reached on shuffled labels.
+
+```{r fig-shuffle, fig.cap="Figure 9. AUROC of the pipeline with shuffled training labels (grey) and with the real labels (blue).", fig.align='center', out.width='90%', fig.width=8, fig.height=3.5}
+plot_label_shuffle(shuffled)
+```
+
+With 9 features and one model, the AUROC on shuffled labels stays close to 0.5. With thousands of omics features and 16 models it can move well above 0.5, and the observed AUROC must be read against it.
+
+To compare the model with clinical variables or a published signature, see the [baselines article](a7_model_checks.html).

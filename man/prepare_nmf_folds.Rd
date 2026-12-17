@@ -4,7 +4,13 @@
 \alias{prepare_nmf_folds}
 \title{Non-negative matrix factorization computed inside each fold}
 \usage{
-prepare_nmf_folds(rank = 5, method = "brunet", nrun = 1, tunable = list())
+prepare_nmf_folds(
+  rank = 5,
+  method = "brunet",
+  nrun = 1,
+  seed = 123,
+  tunable = list()
+)
 }
 \arguments{
 \item{rank}{Number of factors. Default 5.}
@@ -12,6 +18,9 @@ prepare_nmf_folds(rank = 5, method = "brunet", nrun = 1, tunable = list())
 \item{method}{NMF algorithm (\code{method} of \code{NMF::nmf()}). Default \code{"brunet"}.}
 
 \item{nrun}{Number of runs of the algorithm (the best fit is kept). Default 1.}
+
+\item{seed}{Seed of the random starting point of NMF, the same in every fit, so that the factors do not depend on
+the random numbers of the session. Default 123.}
 
 \item{tunable}{Named list of candidate values of \code{rank}, \code{method} or \code{nrun}, tuned with the models
 (see \code{fold_features()}).}

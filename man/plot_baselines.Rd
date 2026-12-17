@@ -11,11 +11,14 @@ plot_baselines(x)
 \code{baselines}.}
 }
 \value{
-A ggplot object.
+A ggplot object; for survival, a list with \code{CINDEX} (the bars) and \code{KM} (the Kaplan-Meier
+curves, one panel per model).
 }
 \description{
-Test AUROC (survival: C-index) of the main model and of each baseline of \code{train_models(baselines = )}, with
-their 95\% bootstrap intervals, and the difference between the main model and each baseline with its p-value. For
+Bars of the test AUROC (survival: C-index) of the main model and of each baseline of
+\code{train_models(baselines = )}, with their 95\% bootstrap intervals, and the difference between the main model
+and each baseline with its p-value. For survival, also the Kaplan-Meier curves of the low-risk and high-risk test
+samples of each model (split at the threshold of each model, as in \code{compute_prediction()}). For
 \code{compute_lodo()}, one panel per held-out cohort, and the mean over the cohorts (\code{Pooled}).
 }
 \examples{
