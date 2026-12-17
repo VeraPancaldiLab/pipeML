@@ -37,10 +37,10 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/a1_classification.html">Classification</a></li>
-    <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival analysis</a></li>
+<li><a class="dropdown-item" href="../articles/a1_classification.html">Classification tasks</a></li>
+    <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival tasks</a></li>
     <li><a class="dropdown-item" href="../articles/a3_shap.html">Interpreting models with SHAP values</a></li>
-    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation</a></li>
+    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort analysis</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
     <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Prebuilt fold functions for omics data</a></li>
     <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Baselines comparisons</a></li>
@@ -149,13 +149,12 @@ set.</li>
 <code><a href="../reference/select_model.html">select_model()</a></code>: make another trained model the selected
 one.</li>
 <li>
-<code><a href="../reference/compute_label_shuffle.html">compute_label_shuffle()</a></code> and
-<code><a href="../reference/plot_label_shuffle.html">plot_label_shuffle()</a></code>: the whole pipeline rerun on shuffled
-training labels (chance level).</li>
-<li>
-<code>train_models(baselines = )</code> and
+<code>train_models(baselines = )</code>,
+<code>train_models(shuffle_labels = TRUE)</code> and
 <code><a href="../reference/plot_baselines.html">plot_baselines()</a></code>: baseline models (clinical variables, a
-signature) compared with the main model on the same test samples.</li>
+signature) compared with the main model on the same test samples, and
+the whole pipeline rerun on shuffled training labels (chance
+level).</li>
 </ul>
 <p>Explain the model:</p>
 <ul>
@@ -185,16 +184,17 @@ omics data, given to <code>train_models(custom_features = )</code>.</li>
 <code><a href="../reference/fold_features.html">fold_features()</a></code>: turn your own analysis into a fold
 function.</li>
 </ul>
-<p>Several cohorts and fold processing:</p>
+<p>Several cohorts:</p>
 <ul>
 <li>
 <code><a href="../reference/compute_lodo.html">compute_lodo()</a></code>: leave-one-dataset-out validation across
 cohorts in one call.</li>
-<li>
-<code><a href="../reference/with_fold_processing.html">with_fold_processing()</a></code> and
-<code><a href="../reference/prepare_test_features.html">prepare_test_features()</a></code>: imputation, feature selection and
-scaling learned inside each fold, and applied to new samples.</li>
 </ul>
+<p>Imputation, feature selection and scaling are learned inside each
+fold with
+<code>train_models(impute = , feature_selection = , scaling = )</code>,
+and applied to the test samples by
+<code><a href="../reference/compute_prediction.html">compute_prediction()</a></code>.</p>
 <p>Classification and survival share the same options: choice of models
 and grids, random search, stacked ensemble, decision threshold, clinical
 covariates, imputation, scaling and feature selection inside the folds,
@@ -224,13 +224,13 @@ once read.</p>
 <td><strong>Standard</strong></td>
 <td>Your features are fixed values per sample (e.g. clinical variables,
 cell-type proportions computed per sample).</td>
-<td>Classification, Survival analysis</td>
+<td>Classification tasks, Survival tasks</td>
 </tr>
 <tr class="even">
 <td><strong>Leave-One-Dataset-Out</strong></td>
 <td>Your samples come from several cohorts and you want to test
 generalization across them.</td>
-<td>Multi-cohort validation (LODO)</td>
+<td>Multi-cohort analysis</td>
 </tr>
 <tr class="odd">
 <td><strong>Custom folds</strong></td>
@@ -254,18 +254,18 @@ them support prediction on a test set and SHAP values (see the <a href="a3_shap.
 section of the navigation bar:</p>
 <ul>
 <li>
-<strong>Classification</strong> — train, tune and select
+<strong>Classification tasks</strong> — train, tune and select
 classification models, predict on a test set, compare the models,
 shuffled labels, and the options of <code><a href="../reference/train_models.html">train_models()</a></code>
 </li>
 <li>
-<strong>Survival analysis</strong> — the same workflow for
+<strong>Survival tasks</strong> — the same workflow for
 time-to-event outcomes, with risk groups and Kaplan-Meier curves</li>
 <li>
-<strong>Interpreting models</strong> — SHAP values, permutation
-importance and partial dependence</li>
+<strong>Interpreting models with SHAP values</strong> — SHAP values,
+permutation importance and partial dependence</li>
 <li>
-<strong>Multi-cohort validation</strong> — leave-one-dataset-out
+<strong>Multi-cohort analysis</strong> — leave-one-dataset-out
 validation across cohorts</li>
 <li>
 <strong>Leakage-aware custom cross-validation</strong> — recompute

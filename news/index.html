@@ -18,10 +18,10 @@
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/pipeML.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/a1_classification.html">Classification</a></li>
-    <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival analysis</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/a1_classification.html">Classification tasks</a></li>
+    <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival tasks</a></li>
     <li><a class="dropdown-item" href="../articles/a3_shap.html">Interpreting models with SHAP values</a></li>
-    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation</a></li>
+    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort analysis</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
     <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Prebuilt fold functions for omics data</a></li>
     <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Baselines comparisons</a></li>
@@ -47,12 +47,14 @@
 <div class="section level3">
 <h3 id="new-features-development-version">New features<a class="anchor" aria-label="anchor" href="#new-features-development-version"></a></h3>
 <ul><li>
-<code><a href="../reference/compute_label_shuffle.html">compute_label_shuffle()</a></code> reruns the whole pipeline (all models, tuning and selection) on shuffled training labels (within each cohort with <code>batch_var</code>), and gives the cross-validation and test AUROC (C-index) with shuffled labels: mean, SD, percentiles and the p-value of the real model. Always 100 shuffles (smallest p-value 1/101). <code><a href="../reference/plot_label_shuffle.html">plot_label_shuffle()</a></code> draws them. <code><a href="../reference/train_models.html">train_models()</a></code> keeps its arguments in <code>attr(res, "arguments")</code> for it.</li>
+<code>train_models(shuffle_labels = TRUE)</code> reruns the whole pipeline (all models, tuning and selection) on shuffled training labels (within each cohort with <code>batch_var</code>) 100 times and stores the cross-validation AUROC (C-index) of each shuffle in <code>res$Label_shuffle</code>; <code><a href="../reference/compute_prediction.html">compute_prediction()</a></code> adds the test AUROC (C-index) of each shuffle (<code>$Label_shuffle</code>): mean, SD, percentiles and the p-value of the real model (smallest p-value 1/101). <code><a href="../reference/plot_baselines.html">plot_baselines()</a></code> draws them (<code>$Shuffle</code>). Not available in <code><a href="../reference/compute_lodo.html">compute_lodo()</a></code>.</li>
 <li>
 <code>train_models(baselines = )</code>: baseline models (column names of the features, e.g. a signature or the clinical covariates, or a data frame of other variables) trained with the same folds, models, tuning and selection rule as the main model. <code><a href="../reference/compute_prediction.html">compute_prediction()</a></code> and <code><a href="../reference/compute_lodo.html">compute_lodo()</a></code> return <code>Baseline_comparison</code>: the test AUROC (C-index) of each model and the paired bootstrap difference with the main model, with its 95% interval and p-value (per held-out cohort and pooled for <code><a href="../reference/compute_lodo.html">compute_lodo()</a></code>). <code><a href="../reference/plot_baselines.html">plot_baselines()</a></code> draws it. Without <code>baselines</code>, nothing changes.</li>
 <li>
-<code><a href="../reference/plot_baselines.html">plot_baselines()</a></code> draws bars with 95% intervals; for survival it returns <code>list(CINDEX, KM)</code>, with the Kaplan-Meier curves of the risk groups of every model.</li>
-<li>Articles: new “Baselines comparisons”; shuffled labels in the classification article; “Prebuilt fold functions for omics data” follows the paper’s table; every article is shorter, and the survival article shows each option of <code><a href="../reference/train_models.html">train_models()</a></code> with an example.</li>
+<code><a href="../reference/plot_baselines.html">plot_baselines()</a></code> returns a named list: the bars with 95% intervals (<code>AUROC</code> or <code>CINDEX</code>), the ROC curves of every model with 95% pointwise bootstrap bands (<code>ROC</code>, classification) or the Kaplan-Meier curves of the risk groups of every model with their 95% confidence bands (<code>KM</code>, survival), and <code>Shuffle</code> with <code>shuffle_labels = TRUE</code>.</li>
+<li>
+<code><a href="../reference/with_fold_processing.html">with_fold_processing()</a></code> and <code><a href="../reference/prepare_test_features.html">prepare_test_features()</a></code> are internal: <code>train_models(impute, feature_selection, scaling, covariates)</code> and <code><a href="../reference/compute_lodo.html">compute_lodo()</a></code> apply them, and <code><a href="../reference/compute_prediction.html">compute_prediction()</a></code>/<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> build the test features.</li>
+<li>Articles renamed (Classification tasks, Survival tasks, Interpreting models with SHAP values, Multi-cohort analysis, Leakage-aware custom cross-validation, Prebuilt fold functions for omics data, Baselines comparisons); new “Baselines comparisons”; shuffled labels in the classification article; metrics (AUROC, AUPRC, Brier score, log-loss) defined; progress messages hidden; “Prebuilt fold functions for omics data” follows the paper’s table; every article is shorter, and the survival article shows each option of <code><a href="../reference/train_models.html">train_models()</a></code> with an example.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>

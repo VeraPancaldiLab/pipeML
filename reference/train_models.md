@@ -46,7 +46,8 @@ train_models(
   threshold = NULL,
   ncores = NULL,
   output_dir = NULL,
-  baselines = NULL
+  baselines = NULL,
+  shuffle_labels = FALSE
 )
 ```
 
@@ -299,10 +300,9 @@ train_models(
     (only with tunable arguments)
 
   With tunable arguments, the file of a fold contains a list with one
-  such element per combination. Use
-  [`with_fold_processing()`](https://verapancaldilab.github.io/pipeML/reference/with_fold_processing.md)
-  to add imputation, feature selection and scaling learned inside the
-  folds (it receives `batch_var` for within-cohort scaling);
+  such element per combination. Use `impute`, `feature_selection` and
+  `scaling` to add imputation, feature selection and scaling learned
+  inside the folds, after the features are built;
   [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
   then applies them to the test samples.
 
@@ -317,9 +317,7 @@ train_models(
   samples; a new cohort gets its own location and scale, from its
   features only). Learned inside the folds, after `custom_features`. The
   default is `"none"` here but `"pooled"` in
-  [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
-  and
-  [`with_fold_processing()`](https://verapancaldilab.github.io/pipeML/reference/with_fold_processing.md):
+  [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md):
   in `train_models()`, any scaling makes the classification models train
   one after another (`ncores` is not used), and SHAP values, permutation
   importance and partial dependence are then given on the scaled
@@ -339,7 +337,7 @@ train_models(
   that features associated in either direction are kept. `"lasso"`: the
   features with a non-zero coefficient in a LASSO model (logistic, or
   Cox for survival) whose penalty is chosen by 5-fold cross-validation
-  ([`glmnet::cv.glmnet()`](https://glmnet.stanford.edu/reference/cv.glmnet.html),
+  ([`glmnet::cv.glmnet()`](https://rdrr.io/pkg/glmnet/man/cv.glmnet.html),
   `lambda.min`). `"boruta"` (classification only, needs the Boruta
   package): the features confirmed or tentative in
   [`Boruta::Boruta()`](https://rdrr.io/pkg/Boruta/man/Boruta.html). If
@@ -470,6 +468,23 @@ train_models(
   [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md)).
   `NULL` (default): no baseline.
 
+- shuffle_labels:
+
+  Logical. `TRUE`: after training, the models are trained again 100
+  times with the same arguments (all models, tuning and selection),
+  after shuffling the outcome of the training samples (within each
+  cohort when `batch_var` is given; survival times and events together).
+  Shuffled labels carry no information, so the cross-validation AUROC
+  (survival: C-index) of the model selected in each shuffle shows what
+  the whole pipeline reaches by chance: with many features and few
+  samples, the best of many tuned models can reach a high
+  cross-validation AUROC on noise. Stored in `$Label_shuffle`;
+  [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+  adds the test AUROC (C-index) of the shuffles, and
+  [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md)
+  draws them. It takes 100 times the time of the training. Default
+  `FALSE`.
+
 ## Value
 
 A named list of class `pipeml_fit` (see
@@ -529,14 +544,24 @@ methods):
   Only with `baselines`: the output of `train_models()` for each
   baseline.
 
+- Label_shuffle:
+
+  Only with `shuffle_labels = TRUE`: `Summary` (`Metric` (`CV_AUROC` or
+  `CV_CINDEX`), the `Observed` value of the selected model, the mean,
+  SD, 2.5th, 50th and 97.5th percentiles of the values with shuffled
+  labels (`Null_mean`, `Null_SD`, `Null_lower`, `Null_median`,
+  `Null_upper`) and `Pvalue`,
+  `(1 + #shuffles >= observed) / (100 + 1)`), `Null_distribution` (one
+  row per shuffle: the model selected, `Selected_model`, `"none"` when
+  every model predicted a constant, counted as 0.5, and its value) and
+  `Models` (the model selected in each shuffle).
+
 The arguments of the call (except `features_train` and `baselines`) are
-kept in `attr(res, "arguments")`, so that
-[`compute_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/compute_label_shuffle.md)
-can train the models again. With a `test` function in `custom_features`,
-or with covariates, imputation or
-[`with_fold_processing()`](https://verapancaldilab.github.io/pipeML/reference/with_fold_processing.md),
-`Model$Test_features` holds the function building the test features and
-the custom output of the selected model.
+kept in `attr(res, "arguments")`, so that the baselines and the shuffles
+are trained in the same way. With a `test` function in
+`custom_features`, or with covariates, imputation, scaling or feature
+selection, `Model$Test_features` holds the function building the test
+features and the custom output of the selected model.
 
 ## Details
 

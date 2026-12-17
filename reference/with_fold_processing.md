@@ -59,7 +59,7 @@ with_fold_processing(
   `"lasso"`: the features with a non-zero coefficient in a LASSO model
   (logistic, or Cox for survival) whose penalty is chosen by 5-fold
   cross-validation
-  ([`glmnet::cv.glmnet()`](https://glmnet.stanford.edu/reference/cv.glmnet.html),
+  ([`glmnet::cv.glmnet()`](https://rdrr.io/pkg/glmnet/man/cv.glmnet.html),
   `lambda.min`). `"boruta"` (classification only, needs the Boruta
   package): the features confirmed or tentative in
   [`Boruta::Boruta()`](https://rdrr.io/pkg/Boruta/man/Boruta.html). If
@@ -96,46 +96,3 @@ The wrapped function takes an extra argument `cohort` (cohort of each
 row of `data`), needed for `scaling = "within_cohort"` and `"combat"`:
 [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
 gives it `batch_var`.
-
-## Examples
-
-``` r
-data(data_example_classification)
-X <- data_example_classification[, setdiff(colnames(data_example_classification), "target")]
-y <- data_example_classification$target
-set.seed(123)
-train_idx <- caret::createDataPartition(y, p = 0.7, list = FALSE)
-# Scaling, and selection of the 20 features with the highest univariate AUROC,
-# learned inside each fold
-res <- train_models(features_train = X[train_idx, ], target_var = y[train_idx],
-                    task_type = "classification", positive_class = "1",
-                    methods = "LASSO", k_folds = 3, n_rep = 1,
-                    custom_features = with_fold_processing(scaling = "pooled",
-                                                           feature_selection = "auc"))
-#> 
-#> Running ML models with fold 1 
-#> 
-#> Running ML models with fold 2 
-#> 
-#> Running ML models with fold 3 
-#> 
-#> Running LASSO ....................
-#> Best ML model found:  LASSO 
-#> Returning model trained
-res$Custom_output$Selected_features
-#> [1] "Cell.size"       "Cell.shape"      "Bare.nuclei"     "Bl.cromatin"    
-#> [5] "Epith.c.size"    "Cl.thickness"    "Marg.adhesion"   "Normal.nucleoli"
-#> [9] "Mitoses"        
-# compute_prediction() applies the same selection and scaling, learned on all training samples
-pred <- compute_prediction(res, X[-train_idx, ], target_var = y[-train_idx])
-#> Building the features of the test samples with what was learned on the training samples...
-#> Predicting target variable using provided ML model.................................................
-#> 
-#> Prediction finished!.................................................
-pred$Performance
-#>    Metric   Estimate      Lower      Upper  Baseline Chance_pvalue
-#> 1   AUROC 0.99440053 0.98550450 1.00000000 0.5000000   0.000999001
-#> 2   AUPRC 0.98616397 0.96378288 1.00000000 0.3235294   0.000999001
-#> 3   Brier 0.02802924 0.01505537 0.04364873 0.2188581   0.000999001
-#> 4 LogLoss 0.11475930 0.07914820 0.15723560 0.6295013   0.000999001
-```

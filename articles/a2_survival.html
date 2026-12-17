@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Survival analysis • pipeML</title>
+<title>Survival tasks • pipeML</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -14,7 +14,7 @@
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Survival analysis">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Survival tasks">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -37,10 +37,10 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/a1_classification.html">Classification</a></li>
-    <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival analysis</a></li>
+<li><a class="dropdown-item" href="../articles/a1_classification.html">Classification tasks</a></li>
+    <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival tasks</a></li>
     <li><a class="dropdown-item" href="../articles/a3_shap.html">Interpreting models with SHAP values</a></li>
-    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation</a></li>
+    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort analysis</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
     <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Prebuilt fold functions for omics data</a></li>
     <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Baselines comparisons</a></li>
@@ -66,7 +66,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>Survival analysis</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Survival tasks</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/VeraPancaldiLab/pipeML/blob/main/vignettes/a2_survival.Rmd" class="external-link"><code>vignettes/a2_survival.Rmd</code></a></small>
@@ -77,15 +77,7 @@
     
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://verapancaldilab.github.io/pipeML/">pipeML</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Attaching package: 'dplyr'</span></span>
-<span><span class="co">#&gt; The following objects are masked from 'package:stats':</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;     filter, lag</span></span>
-<span><span class="co">#&gt; The following objects are masked from 'package:base':</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;     intersect, setdiff, setequal, union</span></span></code></pre></div>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
 <h2 id="survival-outcomes">
 <strong>Survival outcomes</strong><a class="anchor" aria-label="anchor" href="#survival-outcomes"></a>
@@ -157,9 +149,6 @@ index (C-index).</p>
 <span>                             k_folds <span class="op">=</span> <span class="fl">3</span>,</span>
 <span>                             n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>                             ncores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Creating stratified v-fold CV (stratified by event rate only)</span></span>
-<span><span class="co">#&gt; Running cox_ph_survival </span></span>
-<span><span class="co">#&gt; Running proportional_hazards_glmnet</span></span>
 <span><span class="co">#&gt; Warning: Starting in glmnet 5.1, the default Cox tie-handling method will</span></span>
 <span><span class="co">#&gt; change from 'breslow' to 'efron' (matching survival::coxph). To silence this</span></span>
 <span><span class="co">#&gt; message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To</span></span>
@@ -460,23 +449,17 @@ index (C-index).</p>
 <span><span class="co">#&gt; change from 'breslow' to 'efron' (matching survival::coxph). To silence this</span></span>
 <span><span class="co">#&gt; message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To</span></span>
 <span><span class="co">#&gt; preview the v5.1 behavior, pass cox.ties = 'efron'.</span></span>
-<span><span class="co">#&gt; Running survreg_flexsurv </span></span>
-<span><span class="co">#&gt; Running decision_tree_partykit </span></span>
-<span><span class="co">#&gt; Running bag_tree_rpart </span></span>
-<span><span class="co">#&gt; Running rand_forest_aorsf</span></span>
 <span><span class="co">#&gt; Warning: Starting in glmnet 5.1, the default Cox tie-handling method will</span></span>
 <span><span class="co">#&gt; change from 'breslow' to 'efron' (matching survival::coxph). To silence this</span></span>
 <span><span class="co">#&gt; message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To</span></span>
-<span><span class="co">#&gt; preview the v5.1 behavior, pass cox.ties = 'efron'.</span></span>
-<span><span class="co">#&gt; Best ML model found:  rand_forest_aorsf </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span></code></pre></div>
+<span><span class="co">#&gt; preview the v5.1 behavior, pass cox.ties = 'efron'.</span></span></code></pre></div>
 <p>Printing the result gives the selected model and its cross-validation
 C-index:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res_survival</span></span>
 <span><span class="co">#&gt; pipeML model (survival)</span></span>
 <span><span class="co">#&gt; Selected model: rand_forest_aorsf - trained on 117 samples and 8 features</span></span>
-<span><span class="co">#&gt; Cross-validation C-index (mean over 3 resamples): 0.63 (SD 0.048)</span></span>
+<span><span class="co">#&gt; Cross-validation C-index (mean over 3 resamples): 0.627 (SD 0.077)</span></span>
 <span><span class="co">#&gt; 6 models compared: see summary() and autoplot()</span></span></code></pre></div>
 <p><code>summary(res_survival)</code> (the same table as
 <code>res_survival$CV_metrics</code>) gives the mean and SD of the
@@ -492,8 +475,8 @@ C-index of every model across resamples, from best to worst:</p>
 <tbody>
 <tr class="odd">
 <td align="left">rand_forest_aorsf</td>
-<td align="right">0.630</td>
-<td align="right">0.048</td>
+<td align="right">0.627</td>
+<td align="right">0.077</td>
 </tr>
 <tr class="even">
 <td align="left">proportional_hazards_glmnet</td>
@@ -533,23 +516,23 @@ C-index of every model across resamples, from best to worst:</p>
 <tbody>
 <tr class="odd">
 <td align="left">2</td>
-<td align="right">-420.209</td>
+<td align="right">-425.399</td>
 </tr>
 <tr class="even">
 <td align="left">4</td>
-<td align="right">-254.601</td>
+<td align="right">-275.526</td>
 </tr>
 <tr class="odd">
 <td align="left">6</td>
-<td align="right">-262.884</td>
+<td align="right">-295.256</td>
 </tr>
 <tr class="even">
 <td align="left">15</td>
-<td align="right">-383.700</td>
+<td align="right">-390.957</td>
 </tr>
 <tr class="odd">
 <td align="left">17</td>
-<td align="right">-314.917</td>
+<td align="right">-319.139</td>
 </tr>
 </tbody>
 </table>
@@ -563,12 +546,12 @@ hyperparameters, is <code>res_survival$Model$finalModel</code> (a fitted
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 3</span></span></span>
 <span><span class="co">#&gt;   trees min_n  mtry</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>   500     2     2</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>   500    11     4</span></span>
 <span><span class="va">res_survival</span><span class="op">$</span><span class="va">Model</span><span class="op">$</span><span class="va">resample</span></span>
 <span><span class="co">#&gt;      CINDEX   Resample</span></span>
-<span><span class="co">#&gt; 1 0.6559140 Fold1.Rep1</span></span>
-<span><span class="co">#&gt; 2 0.6603774 Fold2.Rep1</span></span>
-<span><span class="co">#&gt; 3 0.5751748 Fold3.Rep1</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 0.6308244 Fold1.Rep1</span></span>
+<span><span class="co">#&gt; 2 0.7018868 Fold2.Rep1</span></span>
+<span><span class="co">#&gt; 3 0.5489510 Fold3.Rep1</span></span></code></pre></div>
 <p><code>ggplot2::autoplot(res_survival)</code> plots the C-index of all
 models across resamples; with <code>output_dir</code>, the plot is also
 saved there (<code>CINDEX_CV_methods.pdf</code>).</p>
@@ -608,9 +591,6 @@ lasso Cox model (<code>mixture = 1</code>) with three penalties:</p>
 <span>                        tune_grids <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>proportional_hazards_glmnet <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>penalty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.01</span>, <span class="fl">0.05</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
 <span>                                                                                    mixture <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>                        k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Creating stratified v-fold CV (stratified by event rate only)</span></span>
-<span><span class="co">#&gt; Running cox_ph_survival</span></span>
-<span><span class="co">#&gt; Running proportional_hazards_glmnet</span></span>
 <span><span class="co">#&gt; Warning: Starting in glmnet 5.1, the default Cox tie-handling method will</span></span>
 <span><span class="co">#&gt; change from 'breslow' to 'efron' (matching survival::coxph). To silence this</span></span>
 <span><span class="co">#&gt; message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To</span></span>
@@ -651,8 +631,6 @@ lasso Cox model (<code>mixture = 1</code>) with three penalties:</p>
 <span><span class="co">#&gt; change from 'breslow' to 'efron' (matching survival::coxph). To silence this</span></span>
 <span><span class="co">#&gt; message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To</span></span>
 <span><span class="co">#&gt; preview the v5.1 behavior, pass cox.ties = 'efron'.</span></span>
-<span><span class="co">#&gt; Best ML model found:  proportional_hazards_glmnet </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
 <span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">res_cox</span><span class="op">)</span>, digits <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <thead><tr class="header">
@@ -697,8 +675,6 @@ trees, elastic net), where the full grid takes long:</p>
 <span>                           time_var <span class="op">=</span> <span class="va">time_train</span>, event_var <span class="op">=</span> <span class="va">event_train</span>,</span>
 <span>                           methods <span class="op">=</span> <span class="st">"proportional_hazards_glmnet"</span>, random_search <span class="op">=</span> <span class="fl">5</span>,</span>
 <span>                           k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Creating stratified v-fold CV (stratified by event rate only)</span></span>
-<span><span class="co">#&gt; Running proportional_hazards_glmnet</span></span>
 <span><span class="co">#&gt; Warning: Starting in glmnet 5.1, the default Cox tie-handling method will</span></span>
 <span><span class="co">#&gt; change from 'breslow' to 'efron' (matching survival::coxph). To silence this</span></span>
 <span><span class="co">#&gt; message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To</span></span>
@@ -763,8 +739,6 @@ trees, elastic net), where the full grid takes long:</p>
 <span><span class="co">#&gt; change from 'breslow' to 'efron' (matching survival::coxph). To silence this</span></span>
 <span><span class="co">#&gt; message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To</span></span>
 <span><span class="co">#&gt; preview the v5.1 behavior, pass cox.ties = 'efron'.</span></span>
-<span><span class="co">#&gt; Best ML model found:  proportional_hazards_glmnet </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
 <span><span class="va">res_random</span><span class="op">$</span><span class="va">Model</span><span class="op">$</span><span class="va">results</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 5 × 4</span></span></span>
 <span><span class="co">#&gt;        penalty mixture Mean_CINDEX SD_CINDEX</span></span>
@@ -793,9 +767,6 @@ the samples differently:</p>
 <span>                          time_var <span class="op">=</span> <span class="va">time_train</span>, event_var <span class="op">=</span> <span class="va">event_train</span>,</span>
 <span>                          methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"cox_ph_survival"</span>, <span class="st">"proportional_hazards_glmnet"</span><span class="op">)</span>, stacking <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>                          k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Creating stratified v-fold CV (stratified by event rate only)</span></span>
-<span><span class="co">#&gt; Running cox_ph_survival </span></span>
-<span><span class="co">#&gt; Running proportional_hazards_glmnet</span></span>
 <span><span class="co">#&gt; Warning: Starting in glmnet 5.1, the default Cox tie-handling method will</span></span>
 <span><span class="co">#&gt; change from 'breslow' to 'efron' (matching survival::coxph). To silence this</span></span>
 <span><span class="co">#&gt; message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To</span></span>
@@ -1116,8 +1087,6 @@ the samples differently:</p>
 <span><span class="co">#&gt; change from 'breslow' to 'efron' (matching survival::coxph). To silence this</span></span>
 <span><span class="co">#&gt; message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To</span></span>
 <span><span class="co">#&gt; preview the v5.1 behavior, pass cox.ties = 'efron'.</span></span>
-<span><span class="co">#&gt; Best ML model found:  proportional_hazards_glmnet </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
 <span><span class="va">res_stack</span><span class="op">$</span><span class="va">ML_Models</span><span class="op">$</span><span class="va">STACK</span><span class="op">$</span><span class="va">Stack_weights</span></span>
 <span><span class="co">#&gt;             cox_ph_survival proportional_hazards_glmnet </span></span>
 <span><span class="co">#&gt;                   0.1044698                   0.2923671</span></span></code></pre></div>
@@ -1151,10 +1120,6 @@ beforehand.</li>
 <span>                            time_var <span class="op">=</span> <span class="va">time_train</span>, event_var <span class="op">=</span> <span class="va">event_train</span>,</span>
 <span>                            methods <span class="op">=</span> <span class="st">"cox_ph_survival"</span>, threshold <span class="op">=</span> <span class="st">"logrank"</span>,</span>
 <span>                            k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Creating stratified v-fold CV (stratified by event rate only)</span></span>
-<span><span class="co">#&gt; Running cox_ph_survival </span></span>
-<span><span class="co">#&gt; Best ML model found:  cox_ph_survival </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
 <span><span class="va">res_logrank</span><span class="op">$</span><span class="va">Model</span><span class="op">$</span><span class="va">Threshold</span></span>
 <span><span class="co">#&gt; [1] 0.6706459</span></span></code></pre></div>
 </div>
@@ -1181,8 +1146,6 @@ on the training samples of each fold (with the default
 <span>                         methods <span class="op">=</span> <span class="st">"proportional_hazards_glmnet"</span>,</span>
 <span>                         covariates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"age"</span>, <span class="st">"sex"</span><span class="op">)</span>, impute <span class="op">=</span> <span class="st">"median"</span>,</span>
 <span>                         k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Creating stratified v-fold CV (stratified by event rate only)</span></span>
-<span><span class="co">#&gt; Running proportional_hazards_glmnet</span></span>
 <span><span class="co">#&gt; Warning: Starting in glmnet 5.1, the default Cox tie-handling method will</span></span>
 <span><span class="co">#&gt; change from 'breslow' to 'efron' (matching survival::coxph). To silence this</span></span>
 <span><span class="co">#&gt; message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To</span></span>
@@ -1489,8 +1452,6 @@ on the training samples of each fold (with the default
 <span><span class="co">#&gt; change from 'breslow' to 'efron' (matching survival::coxph). To silence this</span></span>
 <span><span class="co">#&gt; message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To</span></span>
 <span><span class="co">#&gt; preview the v5.1 behavior, pass cox.ties = 'efron'.</span></span>
-<span><span class="co">#&gt; Best ML model found:  proportional_hazards_glmnet </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
 <span><span class="va">res_clin</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">Imputation</span></span>
 <span><span class="co">#&gt;      inst   ph.ecog  ph.karno pat.karno  meal.cal   wt.loss       age       sex </span></span>
 <span><span class="co">#&gt;        11         1        80        80      1025         6        64         1</span></span></code></pre></div>
@@ -1518,7 +1479,6 @@ shape them.</p>
 <span>                        methods <span class="op">=</span> <span class="st">"proportional_hazards_glmnet"</span>,</span>
 <span>                        scaling <span class="op">=</span> <span class="st">"pooled"</span>, feature_selection <span class="op">=</span> <span class="st">"lasso"</span>,</span>
 <span>                        k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Creating stratified v-fold CV (stratified by event rate only)</span></span>
 <span><span class="co">#&gt; Warning: Starting in glmnet 5.1, the default Cox tie-handling method will</span></span>
 <span><span class="co">#&gt; change from 'breslow' to 'efron' (matching survival::coxph). To silence this</span></span>
 <span><span class="co">#&gt; message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To</span></span>
@@ -1591,7 +1551,6 @@ shape them.</p>
 <span><span class="co">#&gt; change from 'breslow' to 'efron' (matching survival::coxph). To silence this</span></span>
 <span><span class="co">#&gt; message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To</span></span>
 <span><span class="co">#&gt; preview the v5.1 behavior, pass cox.ties = 'efron'.</span></span>
-<span><span class="co">#&gt; Running proportional_hazards_glmnet</span></span>
 <span><span class="co">#&gt; Warning: Starting in glmnet 5.1, the default Cox tie-handling method will</span></span>
 <span><span class="co">#&gt; change from 'breslow' to 'efron' (matching survival::coxph). To silence this</span></span>
 <span><span class="co">#&gt; message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To</span></span>
@@ -1924,8 +1883,6 @@ shape them.</p>
 <span><span class="co">#&gt; change from 'breslow' to 'efron' (matching survival::coxph). To silence this</span></span>
 <span><span class="co">#&gt; message and lock in the v5.0 default, pass cox.ties = 'breslow' explicitly. To</span></span>
 <span><span class="co">#&gt; preview the v5.1 behavior, pass cox.ties = 'efron'.</span></span>
-<span><span class="co">#&gt; Best ML model found:  proportional_hazards_glmnet </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
 <span><span class="va">res_sel</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">Selected_features</span></span>
 <span><span class="co">#&gt; [1] "pat.karno" "ph.ecog"</span></span></code></pre></div>
 <p>Here the lasso keeps fewer than 2 features, so the 2 features with
@@ -1948,10 +1905,7 @@ inside each fold, for survival as for classification. See the <a href="a5_custom
 <code class="sourceCode R"><span><span class="va">pred_survival</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">res_survival</span>,</span>
 <span>                                    test_data <span class="op">=</span> <span class="va">X_test</span>,</span>
 <span>                                    time_var <span class="op">=</span> <span class="va">time_test</span>,</span>
-<span>                                    event_var <span class="op">=</span> <span class="va">event_test</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Predicting survival outcomes using provided ML model...</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Prediction finished!.................................................</span></span></code></pre></div>
+<span>                                    event_var <span class="op">=</span> <span class="va">event_test</span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="../reference/compute_prediction.html">compute_prediction()</a></code> returns the same elements as for
 classification: <code>Performance</code>, <code>Predictions</code> and
 <code>Threshold_metrics</code>, plus <code>Time_metrics</code> for
@@ -1968,8 +1922,8 @@ useful model beats its baseline, and <code>Chance_pvalue</code> tests it
 <div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pred_survival</span><span class="op">$</span><span class="va">Performance</span></span>
 <span><span class="co">#&gt;   Metric  Estimate     Lower     Upper  Baseline Chance_pvalue</span></span>
-<span><span class="co">#&gt; 1 CINDEX 0.6302187 0.5097393 0.7374271 0.5000000    0.01098901</span></span>
-<span><span class="co">#&gt; 2    IBS 0.1644841 0.1358860 0.1929926 0.1725375    0.29270729</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 CINDEX 0.6590457 0.5523910 0.7589148 0.5000000   0.003996004</span></span>
+<span><span class="co">#&gt; 2    IBS 0.1569721 0.1317899 0.1850228 0.1725375   0.128871129</span></span></code></pre></div>
 <p>How the intervals and p-values are obtained:</p>
 <ul>
 <li>
@@ -2015,9 +1969,9 @@ time.</li>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pred_survival</span><span class="op">$</span><span class="va">Time_metrics</span></span>
 <span><span class="co">#&gt;   Time       AUC AUC_lower AUC_upper     Brier Brier_lower Brier_upper</span></span>
-<span><span class="co">#&gt; 1  135 0.7310518 0.4312560 0.9673518 0.1111858  0.06910085   0.1640164</span></span>
-<span><span class="co">#&gt; 2  218 0.7740670 0.6015633 0.9197486 0.1958500  0.15167348   0.2391218</span></span>
-<span><span class="co">#&gt; 3  361 0.6020656 0.4274500 0.7694106 0.3266343  0.24235341   0.4167017</span></span></code></pre></div>
+<span><span class="co">#&gt; 1  135 0.7444569 0.4136667 0.9955712 0.1077744  0.06267532   0.1625450</span></span>
+<span><span class="co">#&gt; 2  218 0.7701145 0.5985840 0.9212701 0.1844098  0.14334053   0.2303723</span></span>
+<span><span class="co">#&gt; 3  361 0.6102456 0.4355344 0.7811460 0.3126204  0.23421919   0.3960517</span></span></code></pre></div>
 <p><code><a href="../reference/plot_survival_performance.html">plot_survival_performance()</a></code> draws the plots of survival
 predictions: the time-dependent AUC with its confidence intervals
 (<code>$AUC</code>, Figure 2; the dashed line is a random prediction)
@@ -2045,12 +1999,12 @@ observed <code>time</code> and <code>event</code>:</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">pred_survival</span><span class="op">$</span><span class="va">Predictions</span><span class="op">)</span></span>
 <span><span class="co">#&gt;         risk     group time event</span></span>
-<span><span class="co">#&gt; 2  -420.2087  Low risk  455     1</span></span>
-<span><span class="co">#&gt; 4  -254.6012 High risk  210     1</span></span>
-<span><span class="co">#&gt; 6  -262.8843 High risk 1022     0</span></span>
-<span><span class="co">#&gt; 15 -383.7001  Low risk  567     1</span></span>
-<span><span class="co">#&gt; 17 -314.9167 High risk  613     1</span></span>
-<span><span class="co">#&gt; 24 -426.5415  Low risk  371     1</span></span></code></pre></div>
+<span><span class="co">#&gt; 2  -425.3994  Low risk  455     1</span></span>
+<span><span class="co">#&gt; 4  -275.5262 High risk  210     1</span></span>
+<span><span class="co">#&gt; 6  -295.2564 High risk 1022     0</span></span>
+<span><span class="co">#&gt; 15 -390.9571  Low risk  567     1</span></span>
+<span><span class="co">#&gt; 17 -319.1389 High risk  613     1</span></span>
+<span><span class="co">#&gt; 24 -465.1366  Low risk  371     1</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="what-the-risk-score-means">
 <strong>What the risk score means</strong><a class="anchor" aria-label="anchor" href="#what-the-risk-score-means"></a>
@@ -2133,8 +2087,8 @@ samples with the highest predicted risk scores, so its curve is expected
 to drop faster.</p>
 <div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pred_survival</span><span class="op">$</span><span class="va">Threshold_metrics</span></span>
-<span><span class="co">#&gt;   Threshold N_low N_high       HR  HR_lower HR_upper Logrank_pvalue</span></span>
-<span><span class="co">#&gt; 1 -357.9034    23     27 1.407305 0.7402496  2.67546      0.2965467</span></span></code></pre></div>
+<span><span class="co">#&gt;   Threshold N_low N_high       HR HR_lower HR_upper Logrank_pvalue</span></span>
+<span><span class="co">#&gt; 1  -356.433    24     26 1.859536 0.969743 3.565765     0.05845221</span></span></code></pre></div>
 <p><code><a href="../reference/plot_survival_performance.html">plot_survival_performance()</a></code> draws the Kaplan-Meier
 curves of these two groups (<code>$KM</code>, Figure 3), with the number
 of samples at risk below:</p>
@@ -2173,8 +2127,6 @@ SHAP values are and how to read the plot.</p>
 <div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span> <span class="co"># the background samples and the sampling of SHAP values are random</span></span>
 <span><span class="va">shap_survival</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_shap_values.html">compute_shap_values</a></span><span class="op">(</span>model_trained <span class="op">=</span> <span class="va">res_survival</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Computing SHAP values of the final model on 117 training samples and 8 features...</span></span>
-<span><span class="co">#&gt; SHAP analysis finished!</span></span>
 <span><span class="fu"><a href="../reference/plot_shap_summary.html">plot_shap_summary</a></span><span class="op">(</span><span class="va">shap_survival</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="a2_survival_files/figure-html/fig-shap-1.png" class="r-plt" alt="Figure 5. SHAP values of the selected survival model." width="70%"><p class="caption">
@@ -2191,18 +2143,18 @@ the models with the selected one in cross-validation:</p>
 <div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/compute_leaderboard.html">compute_leaderboard</a></span><span class="op">(</span><span class="va">res_survival</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                         Model Mean_CINDEX  SD_CINDEX Difference_pvalue</span></span>
-<span><span class="co">#&gt; 1           rand_forest_aorsf   0.6304887 0.04795519                NA</span></span>
-<span><span class="co">#&gt; 2 proportional_hazards_glmnet   0.6102835 0.05812682        0.18248647</span></span>
-<span><span class="co">#&gt; 3            survreg_flexsurv   0.5980181 0.06385587        0.40132173</span></span>
-<span><span class="co">#&gt; 4             cox_ph_survival   0.5972575 0.05762681        0.47181813</span></span>
-<span><span class="co">#&gt; 5              bag_tree_rpart   0.5830992 0.05837702        0.03812770</span></span>
-<span><span class="co">#&gt; 6      decision_tree_partykit   0.5000000 0.00000000        0.09652871</span></span>
+<span><span class="co">#&gt; 1           rand_forest_aorsf   0.6272207 0.07653153                NA</span></span>
+<span><span class="co">#&gt; 2 proportional_hazards_glmnet   0.6102835 0.05812682         0.5984800</span></span>
+<span><span class="co">#&gt; 3            survreg_flexsurv   0.5980181 0.06385587         0.1613691</span></span>
+<span><span class="co">#&gt; 4             cox_ph_survival   0.5972575 0.05762681         0.3858853</span></span>
+<span><span class="co">#&gt; 5              bag_tree_rpart   0.5830992 0.05837702         0.2988292</span></span>
+<span><span class="co">#&gt; 6      decision_tree_partykit   0.5000000 0.00000000         0.2102037</span></span>
 <span><span class="co">#&gt;   Chance_pvalue</span></span>
-<span><span class="co">#&gt; 1   0.004995005</span></span>
+<span><span class="co">#&gt; 1   0.005994006</span></span>
 <span><span class="co">#&gt; 2   0.004995005</span></span>
 <span><span class="co">#&gt; 3   0.012987013</span></span>
-<span><span class="co">#&gt; 4   0.037962038</span></span>
-<span><span class="co">#&gt; 5   0.019980020</span></span>
+<span><span class="co">#&gt; 4   0.035964036</span></span>
+<span><span class="co">#&gt; 5   0.020979021</span></span>
 <span><span class="co">#&gt; 6   1.000000000</span></span></code></pre></div>
 <ul>
 <li>
@@ -2230,11 +2182,11 @@ one:</p>
 <span>                                         models <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">res_survival</span><span class="op">)</span><span class="op">$</span><span class="va">model</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">pred_models</span><span class="op">$</span><span class="va">Summary</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Model"</span>, <span class="st">"Selected"</span>, <span class="st">"CV_CINDEX"</span>, <span class="st">"Test_CINDEX"</span>, <span class="st">"Chance_pvalue"</span>, <span class="st">"Test_HR"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;                         Model Selected CV_CINDEX Test_CINDEX Chance_pvalue</span></span>
-<span><span class="co">#&gt; 1           rand_forest_aorsf     TRUE 0.6304887   0.6302187   0.008991009</span></span>
-<span><span class="co">#&gt; 2 proportional_hazards_glmnet    FALSE 0.6102835   0.6312127   0.008991009</span></span>
-<span><span class="co">#&gt; 3            survreg_flexsurv    FALSE 0.5980181   0.6371769   0.007992008</span></span>
+<span><span class="co">#&gt; 1           rand_forest_aorsf     TRUE 0.6272207   0.6590457   0.002997003</span></span>
+<span><span class="co">#&gt; 2 proportional_hazards_glmnet    FALSE 0.6102835   0.6312127   0.007992008</span></span>
+<span><span class="co">#&gt; 3            survreg_flexsurv    FALSE 0.5980181   0.6371769   0.005994006</span></span>
 <span><span class="co">#&gt;    Test_HR</span></span>
-<span><span class="co">#&gt; 1 1.407305</span></span>
+<span><span class="co">#&gt; 1 1.859536</span></span>
 <span><span class="co">#&gt; 2 1.767655</span></span>
 <span><span class="co">#&gt; 3 1.649583</span></span></code></pre></div>
 <div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
@@ -2254,12 +2206,14 @@ cross-validation, on the test set.
 <span><span class="co">#&gt; 6 models compared: see summary() and autoplot()</span></span></code></pre></div>
 <p>To compare the model with clinical variables or a published
 signature, see the <a href="a7_model_checks.html">baselines article</a>.
-<code><a href="../reference/compute_label_shuffle.html">compute_label_shuffle()</a></code> reruns the pipeline on shuffled
+<code>shuffle_labels = TRUE</code> reruns the pipeline on shuffled
 outcomes (time and event shuffled together), as in the <a href="a1_classification.html#shuffled-training-labels">classification
 article</a>, with the C-index:</p>
 <div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">shuffled</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_label_shuffle.html">compute_label_shuffle</a></span><span class="op">(</span><span class="va">res_survival</span>, <span class="va">X_train</span>, test_data <span class="op">=</span> <span class="va">X_test</span>, time_var <span class="op">=</span> <span class="va">time_test</span>, event_var <span class="op">=</span> <span class="va">event_test</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/plot_label_shuffle.html">plot_label_shuffle</a></span><span class="op">(</span><span class="va">shuffled</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">res_shuffled</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X_train</span>, task_type <span class="op">=</span> <span class="st">"survival"</span>,</span>
+<span>                             time_var <span class="op">=</span> <span class="va">time_train</span>, event_var <span class="op">=</span> <span class="va">event_train</span>, shuffle_labels <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">pred_shuffled</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span><span class="va">res_shuffled</span>, <span class="va">X_test</span>, time_var <span class="op">=</span> <span class="va">time_test</span>, event_var <span class="op">=</span> <span class="va">event_test</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/plot_baselines.html">plot_baselines</a></span><span class="op">(</span><span class="va">pred_shuffled</span><span class="op">)</span><span class="op">$</span><span class="va">Shuffle</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

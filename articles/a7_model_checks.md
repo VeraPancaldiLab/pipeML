@@ -1,10 +1,21 @@
 # Baselines comparisons
 
-Clinical variables or a published signature may predict as well as a
-model built on omics features. `train_models(baselines = )` trains them
-as baseline models, and
+A model built on omics features is useful only if it predicts better
+than what is already available. A **baseline** is such a simpler
+reference model: one built on a few known variables, such as clinical
+variables (age, stage) or a published signature.
+`train_models(baselines = )` trains each baseline in the same way as the
+main model, and
 [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
-compares them with the main model on the same test samples.
+compares them on the same test samples. The objective is to know whether
+the omics model adds something: if a baseline does as well, the omics
+features are not needed.
+
+A **covariate** is different: it is a variable added to the features of
+the main model (`train_models(covariates = )`, see [Classification
+tasks](https://verapancaldilab.github.io/pipeML/articles/a1_classification.md)),
+so the main model uses it together with the omics features. Covariates
+and baselines can be combined: see the end of the next section.
 
 ``` r
 
@@ -36,12 +47,6 @@ res <- train_models(features_train = X[train_idx, ],
                     n_rep = 1,
                     baselines = list(thickness = "Cl.thickness",
                                      size = c("Cell.size", "Cell.shape")))
-#> Best ML model found:  LASSO 
-#> Returning model trained
-#> Best ML model found:  LASSO 
-#> Returning model trained
-#> Best ML model found:  LASSO 
-#> Returning model trained
 ```
 
 [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
@@ -56,9 +61,6 @@ the difference is on the other side of 0.
 ``` r
 
 pred <- compute_prediction(res, X[-train_idx, ], target_var = y[-train_idx])
-#> Predicting target variable using provided ML model.................................................
-#> 
-#> Prediction finished!.................................................
 pred$Baseline_comparison[, c("Model", "Estimate", "Lower", "Upper", "Difference", "Difference_pvalue")]
 #>       Model  Estimate     Lower     Upper Difference Difference_pvalue
 #> 1      Main 0.9944005 0.9852877 1.0000000         NA                NA
@@ -66,15 +68,33 @@ pred$Baseline_comparison[, c("Model", "Estimate", "Lower", "Upper", "Difference"
 #> 3      size 0.9816096 0.9635993 0.9940231 0.01279095       0.001998002
 ```
 
+[`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md)
+returns two plots: the test AUROC of each model (`AUROC`) and their ROC
+curves (`ROC`), with 95% pointwise bands from the same bootstrap
+resamples.
+
 ``` r
 
-plot_baselines(pred)
+plots <- plot_baselines(pred)
+plots$AUROC
 ```
 
 ![Figure 1. Test AUROC of the main model and of the
 baselines.](a7_model_checks_files/figure-html/fig-baselines-1.png)
 
 Figure 1. Test AUROC of the main model and of the baselines.
+
+``` r
+
+plots$ROC
+```
+
+![Figure 2. ROC curves of the main model and of the baselines on the
+test set, with 95% bootstrap
+bands.](a7_model_checks_files/figure-html/fig-baselines-roc-1.png)
+
+Figure 2. ROC curves of the main model and of the baselines on the test
+set, with 95% bootstrap bands.
 
 With clinical variables that are not features of the main model, give
 them as a data frame; the test data must contain the same columns:
@@ -87,9 +107,12 @@ pred <- compute_prediction(res, cbind(X_test, clinical_test[, c("age", "stage")]
 ```
 
 To test whether the omics features add to the clinical variables, put
-the clinical variables in the main model as `covariates` and use them as
+the clinical variables in the main model as covariates and use them as
 the baseline:
 `covariates = c("age", "stage"), baselines = list(clinical = c("age", "stage"))`.
+The main model then uses the clinical variables plus the omics features,
+the baseline only the clinical variables; a positive `Difference` means
+that the omics features add information.
 
 ## **Several cohorts**
 
@@ -106,73 +129,37 @@ set.seed(2)
 lodo <- compute_lodo(X, target_var = y, positive_class = "1", cohort = cohort,
                      methods = "LASSO", k_folds = 3, n_rep = 1,
                      baselines = list(thickness = "Cl.thickness"))
-#> Best ML model found:  LASSO 
-#> Returning model trained
-#> 
-#> Running ML models with fold 1 
-#> 
-#> Running ML models with fold 2 
-#> 
-#> Running ML models with fold 3 
-#> 
-#> Running LASSO ....................
-#> Best ML model found:  LASSO 
-#> Returning model trained
-#> Building the features of the test samples with what was learned on the training samples...
-#> Predicting target variable using provided ML model.................................................
-#> 
-#> Prediction finished!.................................................
-#> Best ML model found:  LASSO 
-#> Returning model trained
-#> 
-#> Running ML models with fold 1 
-#> 
-#> Running ML models with fold 2 
-#> 
-#> Running ML models with fold 3 
-#> 
-#> Running LASSO ....................
-#> Best ML model found:  LASSO 
-#> Returning model trained
-#> Building the features of the test samples with what was learned on the training samples...
-#> Predicting target variable using provided ML model.................................................
-#> 
-#> Prediction finished!.................................................
-#> Best ML model found:  LASSO 
-#> Returning model trained
-#> 
-#> Running ML models with fold 1 
-#> 
-#> Running ML models with fold 2 
-#> 
-#> Running ML models with fold 3 
-#> 
-#> Running LASSO ....................
-#> Best ML model found:  LASSO 
-#> Returning model trained
-#> Building the features of the test samples with what was learned on the training samples...
-#> Predicting target variable using provided ML model.................................................
-#> 
-#> Prediction finished!.................................................
 ```
 
 ``` r
 
-plot_baselines(lodo)
+plots_lodo <- plot_baselines(lodo)
+plots_lodo$AUROC
 ```
 
-![Figure 2. Main model and baseline in each held-out cohort, and their
+![Figure 3. Main model and baseline in each held-out cohort, and their
 mean.](a7_model_checks_files/figure-html/fig-baselines-lodo-1.png)
 
-Figure 2. Main model and baseline in each held-out cohort, and their
+Figure 3. Main model and baseline in each held-out cohort, and their
 mean.
+
+``` r
+
+plots_lodo$ROC
+```
+
+![Figure 4. ROC curves in each held-out
+cohort.](a7_model_checks_files/figure-html/fig-baselines-lodo-roc-1.png)
+
+Figure 4. ROC curves in each held-out cohort.
 
 ## **Survival**
 
-For survival, the comparison uses the C-index, and
+For survival, the comparison uses the C-index (`CINDEX`), and
 [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md)
-also draws the Kaplan-Meier curves of the low-risk and high-risk test
-samples of each model, split at the threshold of each model:
+draws the Kaplan-Meier curves (`KM`) of the low-risk and high-risk test
+samples of each model, split at the threshold of each model, with their
+95% confidence bands:
 
 ``` r
 
@@ -184,20 +171,9 @@ res_survival <- train_models(X_surv[train_surv, ], task_type = "survival",
                              time_var = data_surv$time[train_surv], event_var = data_surv$status[train_surv],
                              methods = "cox_ph_survival", k_folds = 3, n_rep = 1,
                              baselines = list(clinical = c("age", "ph.ecog")))
-#> Creating stratified v-fold CV (stratified by event rate only)
-#> Running cox_ph_survival
-#> Best ML model found:  cox_ph_survival 
-#> Returning model trained
-#> Creating stratified v-fold CV (stratified by event rate only)
-#> Running cox_ph_survival 
-#> Best ML model found:  cox_ph_survival 
-#> Returning model trained
 pred_survival <- compute_prediction(res_survival, X_surv[-train_surv, ],
                                     time_var = data_surv$time[-train_surv],
                                     event_var = data_surv$status[-train_surv])
-#> Predicting survival outcomes using provided ML model...
-#> 
-#> Prediction finished!.................................................
 plots <- plot_baselines(pred_survival)
 ```
 
@@ -206,18 +182,19 @@ plots <- plot_baselines(pred_survival)
 plots$CINDEX
 ```
 
-![Figure 3. Test C-index of the main model and of the clinical
+![Figure 5. Test C-index of the main model and of the clinical
 baseline.](a7_model_checks_files/figure-html/fig-baselines-cindex-1.png)
 
-Figure 3. Test C-index of the main model and of the clinical baseline.
+Figure 5. Test C-index of the main model and of the clinical baseline.
 
 ``` r
 
 plots$KM
 ```
 
-![Figure 4. Kaplan-Meier curves of the risk groups of each model on the
-test set.](a7_model_checks_files/figure-html/fig-baselines-km-1.png)
+![Figure 6. Kaplan-Meier curves (95% confidence bands) of the risk
+groups of each model on the test
+set.](a7_model_checks_files/figure-html/fig-baselines-km-1.png)
 
-Figure 4. Kaplan-Meier curves of the risk groups of each model on the
-test set.
+Figure 6. Kaplan-Meier curves (95% confidence bands) of the risk groups
+of each model on the test set.

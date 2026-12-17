@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Multi-cohort validation • pipeML</title>
+<title>Multi-cohort analysis • pipeML</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -14,7 +14,7 @@
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Multi-cohort validation">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Multi-cohort analysis">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -37,10 +37,10 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/a1_classification.html">Classification</a></li>
-    <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival analysis</a></li>
+<li><a class="dropdown-item" href="../articles/a1_classification.html">Classification tasks</a></li>
+    <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival tasks</a></li>
     <li><a class="dropdown-item" href="../articles/a3_shap.html">Interpreting models with SHAP values</a></li>
-    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation</a></li>
+    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort analysis</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
     <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Prebuilt fold functions for omics data</a></li>
     <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Baselines comparisons</a></li>
@@ -66,7 +66,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>Multi-cohort validation</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Multi-cohort analysis</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/VeraPancaldiLab/pipeML/blob/main/vignettes/a4_lodo.Rmd" class="external-link"><code>vignettes/a4_lodo.Rmd</code></a></small>
@@ -77,15 +77,7 @@
     
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://verapancaldilab.github.io/pipeML/">pipeML</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Attaching package: 'dplyr'</span></span>
-<span><span class="co">#&gt; The following objects are masked from 'package:stats':</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;     filter, lag</span></span>
-<span><span class="co">#&gt; The following objects are masked from 'package:base':</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;     intersect, setdiff, setequal, union</span></span></code></pre></div>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
 <h2 id="leave-one-dataset-out-analysis">
 <strong>Leave-One-Dataset-Out analysis</strong><a class="anchor" aria-label="anchor" href="#leave-one-dataset-out-analysis"></a>
@@ -150,90 +142,9 @@ example are random, so the AUROCs are close to 0.5:</p>
 <span>                     k_folds <span class="op">=</span> <span class="fl">3</span>,</span>
 <span>                     n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>                     threshold <span class="op">=</span> <span class="st">"youden"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Held-out cohort: Cohort1</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 1 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 2 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 3 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running LASSO ....................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running CART ....................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running KNN ....................</span></span>
-<span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
-<span><span class="co">#&gt; Building the features of the test samples with what was learned on the training samples...</span></span>
-<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
-<span><span class="co">#&gt; Building the features of the test samples with what was learned on the training samples...</span></span>
-<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
-<span><span class="co">#&gt; Building the features of the test samples with what was learned on the training samples...</span></span>
-<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
-<span><span class="co">#&gt; Held-out cohort: Cohort2</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 1 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 2 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 3 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running LASSO ....................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running CART ....................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running KNN ....................</span></span>
-<span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
-<span><span class="co">#&gt; Building the features of the test samples with what was learned on the training samples...</span></span>
-<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
-<span><span class="co">#&gt; Building the features of the test samples with what was learned on the training samples...</span></span>
-<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
-<span><span class="co">#&gt; Building the features of the test samples with what was learned on the training samples...</span></span>
-<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
-<span><span class="co">#&gt; Held-out cohort: Cohort3</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 1 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 2 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 3 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running LASSO ....................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running CART ....................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running KNN ....................</span></span>
-<span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
-<span><span class="co">#&gt; Building the features of the test samples with what was learned on the training samples...</span></span>
-<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
 <span><span class="co">#&gt; Warning: Near-constant predictions on the test set (SD of the predicted</span></span>
 <span><span class="co">#&gt; probabilities = 0.019, below 0.05): the AUROC is unstable and threshold-based</span></span>
 <span><span class="co">#&gt; metrics are not meaningful.</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
-<span><span class="co">#&gt; Building the features of the test samples with what was learned on the training samples...</span></span>
-<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
-<span><span class="co">#&gt; Building the features of the test samples with what was learned on the training samples...</span></span>
-<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
 <span><span class="va">lodo</span><span class="op">$</span><span class="va">Performance</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Cohort"</span>, <span class="st">"Model"</span>, <span class="st">"Selected"</span>, <span class="st">"CV_AUROC"</span>, <span class="st">"Test_AUROC"</span>, <span class="st">"Chance_pvalue"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;    Cohort Model Selected  CV_AUROC Test_AUROC Chance_pvalue</span></span>
 <span><span class="co">#&gt; 1 Cohort1 LASSO     TRUE 0.7509158  0.6561086   0.178821179</span></span>

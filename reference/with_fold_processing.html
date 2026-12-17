@@ -28,10 +28,10 @@ time and event columns instead of target)."><meta property="og:image" content="h
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/pipeML.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/a1_classification.html">Classification</a></li>
-    <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival analysis</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/a1_classification.html">Classification tasks</a></li>
+    <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival tasks</a></li>
     <li><a class="dropdown-item" href="../articles/a3_shap.html">Interpreting models with SHAP values</a></li>
-    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation</a></li>
+    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort analysis</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
     <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Prebuilt fold functions for omics data</a></li>
     <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Baselines comparisons</a></li>
@@ -98,7 +98,7 @@ the training samples.
 <dd><p><code>"none"</code>: all the features are kept. <code>"auc"</code>: the 20 features with the largest univariate
 effect, |AUROC - 0.5| (survival: |C-index - 0.5|), so that features associated in either direction are kept.
 <code>"lasso"</code>: the features with a non-zero coefficient in a LASSO model (logistic, or Cox for survival) whose
-penalty is chosen by 5-fold cross-validation (<code><a href="https://glmnet.stanford.edu/reference/cv.glmnet.html" class="external-link">glmnet::cv.glmnet()</a></code>, <code>lambda.min</code>).
+penalty is chosen by 5-fold cross-validation (<code><a href="https://rdrr.io/pkg/glmnet/man/cv.glmnet.html" class="external-link">glmnet::cv.glmnet()</a></code>, <code>lambda.min</code>).
 <code>"boruta"</code> (classification only, needs the <span class="pkg">Boruta</span> package): the features confirmed or tentative in
 <code><a href="https://rdrr.io/pkg/Boruta/man/Boruta.html" class="external-link">Boruta::Boruta()</a></code>. If fewer than 2 features are kept, the 2 with the largest univariate effect are used,
 with a warning. Covariates are never removed.
@@ -130,48 +130,6 @@ is a list with <code>Features</code> (the custom output of <code>fold_fun</code>
 <code>scaling = "within_cohort"</code> and <code>"combat"</code>: <code><a href="train_models.html">train_models()</a></code> gives it <code>batch_var</code>.</p>
     </div>
 
-    <div class="section level2">
-    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">data_example_classification</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">X</span> <span class="op">&lt;-</span> <span class="va">data_example_classification</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">data_example_classification</span><span class="op">)</span>, <span class="st">"target"</span><span class="op">)</span><span class="op">]</span></span></span>
-<span class="r-in"><span><span class="va">y</span> <span class="op">&lt;-</span> <span class="va">data_example_classification</span><span class="op">$</span><span class="va">target</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">train_idx</span> <span class="op">&lt;-</span> <span class="fu">caret</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/caret/man/createDataPartition.html" class="external-link">createDataPartition</a></span><span class="op">(</span><span class="va">y</span>, p <span class="op">=</span> <span class="fl">0.7</span>, list <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="co"># Scaling, and selection of the 20 features with the highest univariate AUROC,</span></span></span>
-<span class="r-in"><span><span class="co"># learned inside each fold</span></span></span>
-<span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X</span><span class="op">[</span><span class="va">train_idx</span>, <span class="op">]</span>, target_var <span class="op">=</span> <span class="va">y</span><span class="op">[</span><span class="va">train_idx</span><span class="op">]</span>,</span></span>
-<span class="r-in"><span>                    task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"1"</span>,</span></span>
-<span class="r-in"><span>                    methods <span class="op">=</span> <span class="st">"LASSO"</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span></span>
-<span class="r-in"><span>                    custom_features <span class="op">=</span> <span class="fu">with_fold_processing</span><span class="op">(</span>scaling <span class="op">=</span> <span class="st">"pooled"</span>,</span></span>
-<span class="r-in"><span>                                                           feature_selection <span class="op">=</span> <span class="st">"auc"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Running ML models with fold 1 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Running ML models with fold 2 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Running ML models with fold 3 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Running LASSO ....................</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Best ML model found:  LASSO </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Returning model trained</span>
-<span class="r-in"><span><span class="va">res</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">Selected_features</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Cell.size"       "Cell.shape"      "Bare.nuclei"     "Bl.cromatin"    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [5] "Epith.c.size"    "Cl.thickness"    "Marg.adhesion"   "Normal.nucleoli"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [9] "Mitoses"        </span>
-<span class="r-in"><span><span class="co"># compute_prediction() applies the same selection and scaling, learned on all training samples</span></span></span>
-<span class="r-in"><span><span class="va">pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="compute_prediction.html">compute_prediction</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">X</span><span class="op">[</span><span class="op">-</span><span class="va">train_idx</span>, <span class="op">]</span>, target_var <span class="op">=</span> <span class="va">y</span><span class="op">[</span><span class="op">-</span><span class="va">train_idx</span><span class="op">]</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Building the features of the test samples with what was learned on the training samples...</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Predicting target variable using provided ML model.................................................</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Prediction finished!.................................................</span>
-<span class="r-in"><span><span class="va">pred</span><span class="op">$</span><span class="va">Performance</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    Metric   Estimate      Lower      Upper  Baseline Chance_pvalue</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   AUROC 0.99440053 0.98550450 1.00000000 0.5000000   0.000999001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2   AUPRC 0.98616397 0.96378288 1.00000000 0.3235294   0.000999001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3   Brier 0.02802924 0.01505537 0.04364873 0.2188581   0.000999001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 LogLoss 0.11475930 0.07914820 0.15723560 0.6295013   0.000999001</span>
-</code></pre></div>
-    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

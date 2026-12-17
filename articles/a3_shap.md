@@ -4,14 +4,6 @@
 
 library(pipeML)
 library(dplyr)
-#> 
-#> Attaching package: 'dplyr'
-#> The following objects are masked from 'package:stats':
-#> 
-#>     filter, lag
-#> The following objects are masked from 'package:base':
-#> 
-#>     intersect, setdiff, setequal, union
 ```
 
 ## **What are SHAP values?**
@@ -84,26 +76,19 @@ res <- train_models(features_train = X[train_idx, ],
 #> 1Number of variables: 9 
 #> Number of observations: 479 
 #> Number of classes: 2 
-#> 
 #> Estimating optimal shrinkage intensity lambda.freq (frequencies): 0.025 
 #> Estimating variances (pooled across classes)
 #> Estimating optimal shrinkage intensity lambda.var (variance vector): 0.121 
-#> 
-#> 
 #> Computing inverse correlation matrix (pooled across classes)
 #> Specified shrinkage intensity lambda (correlation matrix): 0.5 
 #> Prediction uses 9 features.
-#> Best ML model found:  GLMNET 
-#> Returning model trained
 ```
 
 ``` r
 
 set.seed(123)
 shap <- compute_shap_values(model_trained = res)
-#> Computing SHAP values of the final model on 479 training samples and 9 features...
 #> Warning: SHAP values did not converge for 39 samples.
-#> SHAP analysis finished!
 ```
 
 The result has one row per training sample and one column per feature of

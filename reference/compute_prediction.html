@@ -24,10 +24,10 @@ time-dependent AUC and Brier scores, and compares the low-risk and high-risk gro
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/pipeML.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/a1_classification.html">Classification</a></li>
-    <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival analysis</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/a1_classification.html">Classification tasks</a></li>
+    <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival tasks</a></li>
     <li><a class="dropdown-item" href="../articles/a3_shap.html">Interpreting models with SHAP values</a></li>
-    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation</a></li>
+    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort analysis</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
     <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Prebuilt fold functions for omics data</a></li>
     <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Baselines comparisons</a></li>
@@ -170,6 +170,12 @@ positive when the main model is better), with its 95% interval (<code>Difference
 other side of 0). All come from the same 1000 bootstrap resamples of the test samples for all the models
 (paired), stratified by class (survival: by event), drawn after the other results. The test data must contain
 the variables of the baselines. Draw it with <code><a href="plot_baselines.html">plot_baselines()</a></code>.</p></dd>
+
+<dt><code>Label_shuffle</code></dt>
+<dd><p>Only for models trained with <code>train_models(shuffle_labels = TRUE)</code>: the
+<code>Summary</code> and <code>Null_distribution</code> of <code><a href="train_models.html">train_models()</a></code>, with the test AUROC (survival:
+C-index) of the model selected in each shuffle (<code>Test_AUROC</code>, <code>Test_CINDEX</code>) and its p-value. Draw
+it with <code><a href="plot_baselines.html">plot_baselines()</a></code>.</p></dd>
 
 
 </dl><p>For classification, the points of the ROC and precision-recall curves (attribute <code>"metrics"</code>) and their 95%

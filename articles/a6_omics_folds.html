@@ -37,10 +37,10 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/a1_classification.html">Classification</a></li>
-    <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival analysis</a></li>
+<li><a class="dropdown-item" href="../articles/a1_classification.html">Classification tasks</a></li>
+    <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival tasks</a></li>
     <li><a class="dropdown-item" href="../articles/a3_shap.html">Interpreting models with SHAP values</a></li>
-    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation</a></li>
+    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort analysis</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
     <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Prebuilt fold functions for omics data</a></li>
     <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Baselines comparisons</a></li>
@@ -102,13 +102,29 @@ the method as features:</p>
 <span>                    positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
 <span>                    custom_features <span class="op">=</span> <span class="fu"><a href="../reference/prepare_pca_folds.html">prepare_pca_folds</a></span><span class="op">(</span>n_components <span class="op">=</span> <span class="fl">5</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">expression_test</span>, target_var <span class="op">=</span> <span class="va">response_test</span><span class="op">)</span>   <span class="co"># raw test samples</span></span></code></pre></div>
-<p>The arguments of each function are the parameters of its method: give
-a value to fix it, or candidate values in <code>tunable</code> to tune
-it with the hyperparameters of the models
-(<code>prepare_pca_folds(tunable = list(n_components = c(3, 5, 10)))</code>).
-The selected values are in <code>res$Custom_output$Parameters</code>,
-and what was learned on all the training samples (rotation, modules,
-selected genes…) in <code>res$Custom_output</code>.</p>
+<p>The arguments of each function are the parameters of its method
+(column “Parameters” below). Each one is either fixed or tunable:</p>
+<ul>
+<li>
+<strong>fixed</strong>: give it as a normal argument, with one
+value, used in every fold:
+<code>prepare_pca_folds(n_components = 5)</code>. An argument you don’t
+give keeps its default value, also fixed.</li>
+<li>
+<strong>tunable</strong>: give candidate values in the argument
+<code>tunable</code>, a named list:
+<code>prepare_pca_folds(tunable = list(n_components = c(3, 5, 10)))</code>.
+Every value is tried in the cross-validation together with the
+hyperparameters of the models, and the best one is used for the final
+model.</li>
+</ul>
+<p>A parameter cannot be both: name it either as an argument or in
+<code>tunable</code>. Fixed and tunable parameters can be mixed
+(<code>prepare_deg_folds(method = "limma", tunable = list(n_genes = c(20, 50)))</code>).
+Each tunable value multiplies the running time. The selected values are
+in <code>res$Custom_output$Parameters</code>, and what was learned on
+all the training samples (rotation, modules, selected genes…) in
+<code>res$Custom_output</code>.</p>
 <table class="table">
 <colgroup>
 <col width="20%">
@@ -121,7 +137,7 @@ selected genes…) in <code>res$Custom_output</code>.</p>
 <th>Category</th>
 <th>Function</th>
 <th>Learned on the training samples</th>
-<th>Tunable parameters</th>
+<th>Parameters (fixed or tunable)</th>
 <th>Input</th>
 </tr></thead>
 <tbody>
@@ -129,21 +145,27 @@ selected genes…) in <code>res$Custom_output</code>.</p>
 <td>Dimensionality reduction</td>
 <td><code><a href="../reference/prepare_pca_folds.html">prepare_pca_folds()</a></code></td>
 <td>Centring and scaling values, component loadings</td>
-<td>Number of components, feature scaling</td>
+<td>
+<code>n_components</code>, <code>scale</code>
+</td>
 <td>any</td>
 </tr>
 <tr class="even">
 <td></td>
 <td><code><a href="../reference/prepare_nmf_folds.html">prepare_nmf_folds()</a></code></td>
 <td>Basis matrix</td>
-<td>Rank, algorithm, number of runs</td>
+<td>
+<code>rank</code>, <code>method</code>, <code>nrun</code>
+</td>
 <td>non-negative</td>
 </tr>
 <tr class="odd">
 <td></td>
 <td><code><a href="../reference/prepare_mofa_folds.html">prepare_mofa_folds()</a></code></td>
 <td>Factor weights, feature centring, residual variances</td>
-<td>Number of factors</td>
+<td>
+<code>n_factors</code>, <code>scale_views</code>
+</td>
 <td>any (several views)</td>
 </tr>
 <tr class="even">
@@ -151,16 +173,22 @@ selected genes…) in <code>res$Custom_output</code>.</p>
 <td><code><a href="../reference/prepare_wgcna_folds.html">prepare_wgcna_folds()</a></code></td>
 <td>Most variable genes, soft-thresholding power, modules, eigengene
 loadings</td>
-<td>Power, number of genes, minimum module size, merge height, split
-depth, network type</td>
+<td>
+<code>power</code>, <code>n_genes</code>,
+<code>min_module_size</code>, <code>merge_cut_height</code>,
+<code>deep_split</code>, <code>network_type</code>
+</td>
 <td>log expression</td>
 </tr>
 <tr class="odd">
 <td></td>
 <td><code><a href="../reference/prepare_wtcna_folds.html">prepare_wtcna_folds()</a></code></td>
 <td>TF modules, eigengene loadings</td>
-<td>Minimum module size, module correlation, correlation type, power,
-network type, clustering method</td>
+<td>
+<code>min_module_size</code>, <code>corr_mod</code>,
+<code>corr_type</code>, <code>soft_power</code>,
+<code>network_type</code>, <code>clustering_method</code>
+</td>
 <td>TF activities</td>
 </tr>
 <tr class="even">
@@ -168,59 +196,80 @@ network type, clustering method</td>
 <td><code><a href="../reference/prepare_gsva_folds.html">prepare_gsva_folds()</a></code></td>
 <td>Reference samples, score range, gene means/SDs and singular
 vectors</td>
-<td>Method (GSVA, ssGSEA, z-score, PLAGE), minimum and maximum set
-size</td>
+<td>
+<code>method</code> (<code>"gsva"</code>, <code>"ssgsea"</code>,
+<code>"zscore"</code>, <code>"plage"</code>), <code>min_size</code>,
+<code>max_size</code>
+</td>
 <td>log expression</td>
 </tr>
 <tr class="odd">
 <td>Enrichment methods</td>
 <td><code><a href="../reference/prepare_deg_folds.html">prepare_deg_folds()</a></code></td>
 <td>Differential genes or enriched gene sets, gene means/SDs</td>
-<td>Differential expression method, number of genes, enrichment type
-(ORA, GSEA), number of sets</td>
+<td>
+<code>method</code>, <code>n_genes</code>, <code>enrichment</code>
+(<code>"none"</code>, <code>"ORA"</code>, <code>"GSEA"</code>),
+<code>n_sets</code>
+</td>
 <td>log expression or counts</td>
 </tr>
 <tr class="even">
 <td>Differentially active TFs</td>
 <td><code><a href="../reference/prepare_differential_TFs_folds.html">prepare_differential_TFs_folds()</a></code></td>
 <td>Signature and significant TFs</td>
-<td>Differential expression method, statistic, number of TFs,
-permutations, minimum regulon size</td>
+<td>
+<code>method</code>, <code>statistic</code>, <code>n_tfs</code>,
+<code>n_perm</code>, <code>min_size</code>
+</td>
 <td>log expression or counts</td>
 </tr>
 <tr class="odd">
 <td>Mechanistic modeling</td>
 <td><code><a href="../reference/prepare_moon_folds.html">prepare_moon_folds()</a></code></td>
 <td>Seed upstream and downstream nodes, pruned network</td>
-<td>Number of upstream nodes, network depth</td>
+<td>
+<code>method</code>, <code>statistic</code>, <code>n_tfs</code>,
+<code>n_nodes</code>, <code>n_steps</code>, <code>n_perm</code>,
+<code>min_size</code>
+</td>
 <td>log expression or counts</td>
 </tr>
 <tr class="even">
 <td>TME features</td>
 <td><code><a href="../reference/prepare_easier_folds.html">prepare_easier_folds()</a></code></td>
 <td>PCA components and gene means</td>
-<td>Scores computed, number of random gene sets</td>
+<td>
+<code>scores</code>, <code>num_rounds</code>
+</td>
 <td>TPM</td>
 </tr>
 <tr class="odd">
 <td></td>
 <td><code><a href="../reference/prepare_racing_folds.html">prepare_racing_folds()</a></code></td>
 <td>Cell-type expression profiles, expressed ligand-receptor pairs</td>
-<td>Expression and zero-fraction thresholds</td>
+<td>
+<code>expr_threshold</code>, <code>zero_threshold</code>
+</td>
 <td>TPM</td>
 </tr>
 <tr class="even">
 <td></td>
 <td><code><a href="../reference/prepare_multideconv_folds.html">prepare_multideconv_folds()</a></code></td>
 <td>Cell type subgroups across deconvolution methods and signatures</td>
-<td>Correlation threshold and type, variability thresholds</td>
+<td>
+<code>cells_extra</code>, <code>corr</code>, <code>corr_type</code>,
+<code>zero_thr</code>, <code>cv_thr</code>
+</td>
 <td>deconvolution</td>
 </tr>
 <tr class="odd">
 <td></td>
 <td><code><a href="../reference/prepare_celltfusion_folds.html">prepare_celltfusion_folds()</a></code></td>
 <td>Cell type groups and latent factors</td>
-<td>Module size, correlation thresholds</td>
+<td>arguments of <code>CellTFusion()</code>,
+e.g. <code>min_module_size</code>, <code>corr</code>
+</td>
 <td>deconvolution</td>
 </tr>
 </tbody>
@@ -250,14 +299,10 @@ run.</p>
 <span><span class="va">expression_train</span> <span class="op">&lt;-</span> <span class="va">expression</span><span class="op">[</span><span class="va">train_idx</span>, <span class="op">]</span></span>
 <span><span class="va">expression_test</span> <span class="op">&lt;-</span> <span class="va">expression</span><span class="op">[</span><span class="op">-</span><span class="va">train_idx</span>, <span class="op">]</span></span>
 <span><span class="va">response_train</span> <span class="op">&lt;-</span> <span class="va">response</span><span class="op">[</span><span class="va">train_idx</span><span class="op">]</span></span>
-<span><span class="va">response_test</span> <span class="op">&lt;-</span> <span class="va">response</span><span class="op">[</span><span class="op">-</span><span class="va">train_idx</span><span class="op">]</span></span>
-<span></span>
-<span><span class="co"># small settings for the examples</span></span>
-<span><span class="va">train</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">custom_features</span>, <span class="va">features</span> <span class="op">=</span> <span class="va">expression_train</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">features</span>, target_var <span class="op">=</span> <span class="va">response_train</span>, task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
-<span>               positive_class <span class="op">=</span> <span class="st">"R"</span>, methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"RIDGE"</span>, <span class="st">"RF"</span><span class="op">)</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>               custom_features <span class="op">=</span> <span class="va">custom_features</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
+<span><span class="va">response_test</span> <span class="op">&lt;-</span> <span class="va">response</span><span class="op">[</span><span class="op">-</span><span class="va">train_idx</span><span class="op">]</span></span></code></pre></div>
+<p>The examples train two models with few folds
+(<code>methods = c("RIDGE", "RF")</code>, <code>k_folds = 3</code>,
+<code>n_rep = 1</code>), so that they run quickly.</p>
 </div>
 </div>
 <div class="section level2">
@@ -271,19 +316,10 @@ features centred, and optionally scaled, with training values; other
 samples are projected onto the training loadings.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">res_pca</span> <span class="op">&lt;-</span> <span class="fu">train</span><span class="op">(</span><span class="fu"><a href="../reference/prepare_pca_folds.html">prepare_pca_folds</a></span><span class="op">(</span>tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_components <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 1 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 2 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 3 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running RIDGE ....................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running RF ....................</span></span>
-<span><span class="co">#&gt; Best ML model found:  RF </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
+<span><span class="va">res_pca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">expression_train</span>, target_var <span class="op">=</span> <span class="va">response_train</span>,</span>
+<span>                        task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
+<span>                        methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"RIDGE"</span>, <span class="st">"RF"</span><span class="op">)</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>                        custom_features <span class="op">=</span> <span class="fu"><a href="../reference/prepare_pca_folds.html">prepare_pca_folds</a></span><span class="op">(</span>tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_components <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">res_pca</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">Parameters</span>   <span class="co"># selected number of components</span></span>
 <span><span class="co">#&gt;   n_components</span></span>
 <span><span class="co">#&gt; 1           10</span></span></code></pre></div>
@@ -294,7 +330,10 @@ groups of co-expressed genes or co-occurring cell types. The basis is
 learned on the training samples; the factor scores of every sample are
 its non-negative least-squares coefficients on that basis.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res_nmf</span> <span class="op">&lt;-</span> <span class="fu">train</span><span class="op">(</span><span class="fu"><a href="../reference/prepare_nmf_folds.html">prepare_nmf_folds</a></span><span class="op">(</span>nrun <span class="op">=</span> <span class="fl">5</span>, tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>rank <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">5</span>, <span class="fl">8</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">res_nmf</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">expression_train</span>, target_var <span class="op">=</span> <span class="va">response_train</span>,</span>
+<span>                        task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
+<span>                        methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"RIDGE"</span>, <span class="st">"RF"</span><span class="op">)</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>                        custom_features <span class="op">=</span> <span class="fu"><a href="../reference/prepare_nmf_folds.html">prepare_nmf_folds</a></span><span class="op">(</span>nrun <span class="op">=</span> <span class="fl">5</span>, tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>rank <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">5</span>, <span class="fl">8</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">res_nmf</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">basis</span>   <span class="co"># genes x factors of the final model</span></span></code></pre></div>
 <p><strong>MOFA</strong> (<code><a href="../reference/prepare_mofa_folds.html">prepare_mofa_folds()</a></code>) is a
 Bayesian factor model that finds latent factors shared across, or
@@ -304,10 +343,12 @@ any sample are their posterior mean given these weights and the training
 residual variances.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">features</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">rna_train</span>, <span class="va">methylation_train</span><span class="op">)</span>   <span class="co"># samples x (genes + CpGs)</span></span>
-<span><span class="va">res_mofa</span> <span class="op">&lt;-</span> <span class="fu">train</span><span class="op">(</span><span class="fu"><a href="../reference/prepare_mofa_folds.html">prepare_mofa_folds</a></span><span class="op">(</span>views <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>rna <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">rna_train</span><span class="op">)</span>,</span>
-<span>                                                  methylation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">methylation_train</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                                     tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_factors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                  features <span class="op">=</span> <span class="va">features</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">res_mofa</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">features</span>, target_var <span class="op">=</span> <span class="va">response_train</span>,</span>
+<span>                         task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
+<span>                         methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"RIDGE"</span>, <span class="st">"RF"</span><span class="op">)</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>                         custom_features <span class="op">=</span> <span class="fu"><a href="../reference/prepare_mofa_folds.html">prepare_mofa_folds</a></span><span class="op">(</span>views <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>rna <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">rna_train</span><span class="op">)</span>,</span>
+<span>                                                                           methylation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">methylation_train</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                                                              tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_factors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="co-expression-networks">
@@ -321,16 +362,21 @@ first principal component of its genes. Other samples are projected onto
 the training loadings after standardization with the training means and
 SDs.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res_wgcna</span> <span class="op">&lt;-</span> <span class="fu">train</span><span class="op">(</span><span class="fu"><a href="../reference/prepare_wgcna_folds.html">prepare_wgcna_folds</a></span><span class="op">(</span>n_genes <span class="op">=</span> <span class="fl">2000</span>,</span>
-<span>                                       tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>power <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">12</span><span class="op">)</span>, min_module_size <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">50</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">res_wgcna</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">expression_train</span>, target_var <span class="op">=</span> <span class="va">response_train</span>,</span>
+<span>                          task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
+<span>                          methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"RIDGE"</span>, <span class="st">"RF"</span><span class="op">)</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>                          custom_features <span class="op">=</span> <span class="fu"><a href="../reference/prepare_wgcna_folds.html">prepare_wgcna_folds</a></span><span class="op">(</span>n_genes <span class="op">=</span> <span class="fl">2000</span>,</span>
+<span>                                                         tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>power <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">12</span><span class="op">)</span>, min_module_size <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">50</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">res_wgcna</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">Parameters</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/lengths.html" class="external-link">lengths</a></span><span class="op">(</span><span class="va">res_wgcna</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">modules</span><span class="op">)</span>   <span class="co"># genes in each module of the final model</span></span></code></pre></div>
 <p><strong>WTCNA</strong> (<code><a href="../reference/prepare_wtcna_folds.html">prepare_wtcna_folds()</a></code>) applies
 the same approach to transcription factor (TF) activities, giving
 modules of co-active TFs.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res_wtcna</span> <span class="op">&lt;-</span> <span class="fu">train</span><span class="op">(</span><span class="fu"><a href="../reference/prepare_wtcna_folds.html">prepare_wtcna_folds</a></span><span class="op">(</span>tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>min_module_size <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                   features <span class="op">=</span> <span class="va">tf_activities_train</span><span class="op">)</span>   <span class="co"># samples x TFs</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">res_wtcna</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">tf_activities_train</span>, target_var <span class="op">=</span> <span class="va">response_train</span>,</span>
+<span>                          task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
+<span>                          methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"RIDGE"</span>, <span class="st">"RF"</span><span class="op">)</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>                          custom_features <span class="op">=</span> <span class="fu"><a href="../reference/prepare_wtcna_folds.html">prepare_wtcna_folds</a></span><span class="op">(</span>tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>min_module_size <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>   <span class="co"># samples x TFs</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="gene-set-scoring">
@@ -365,19 +411,10 @@ standardized expression of the set’s genes.</li>
 <span>  CAF <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"COL1A1"</span>, <span class="st">"COL1A2"</span>, <span class="st">"COL3A1"</span>, <span class="st">"ACTA2"</span>, <span class="st">"FAP"</span>, <span class="st">"PDGFRB"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">res_gsva</span> <span class="op">&lt;-</span> <span class="fu">train</span><span class="op">(</span><span class="fu"><a href="../reference/prepare_gsva_folds.html">prepare_gsva_folds</a></span><span class="op">(</span><span class="va">gene_sets</span>, method <span class="op">=</span> <span class="st">"zscore"</span>, tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"zscore"</span>, <span class="st">"plage"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 1 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 2 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 3 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running RIDGE ....................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running RF ....................</span></span>
-<span><span class="co">#&gt; Best ML model found:  RIDGE </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
+<span><span class="va">res_gsva</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">expression_train</span>, target_var <span class="op">=</span> <span class="va">response_train</span>,</span>
+<span>                         task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
+<span>                         methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"RIDGE"</span>, <span class="st">"RF"</span><span class="op">)</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>                         custom_features <span class="op">=</span> <span class="fu"><a href="../reference/prepare_gsva_folds.html">prepare_gsva_folds</a></span><span class="op">(</span><span class="va">gene_sets</span>, tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"zscore"</span>, <span class="st">"plage"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">res_gsva</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">Parameters</span></span>
 <span><span class="co">#&gt;   method</span></span>
 <span><span class="co">#&gt; 1 zscore</span></span>
@@ -404,19 +441,10 @@ differentially expressed genes, standardized with the training means and
 SDs and multiplied by the sign of their fold change.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">res_deg</span> <span class="op">&lt;-</span> <span class="fu">train</span><span class="op">(</span><span class="fu"><a href="../reference/prepare_deg_folds.html">prepare_deg_folds</a></span><span class="op">(</span>method <span class="op">=</span> <span class="st">"limma"</span>, tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_genes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">50</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 1 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 2 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 3 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running RIDGE ....................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running RF ....................</span></span>
-<span><span class="co">#&gt; Best ML model found:  RF </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
+<span><span class="va">res_deg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">expression_train</span>, target_var <span class="op">=</span> <span class="va">response_train</span>,</span>
+<span>                        task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
+<span>                        methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"RIDGE"</span>, <span class="st">"RF"</span><span class="op">)</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>                        custom_features <span class="op">=</span> <span class="fu"><a href="../reference/prepare_deg_folds.html">prepare_deg_folds</a></span><span class="op">(</span>method <span class="op">=</span> <span class="st">"limma"</span>, tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_genes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">50</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">res_deg</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">Parameters</span></span>
 <span><span class="co">#&gt;   n_genes</span></span>
 <span><span class="co">#&gt; 1      50</span></span>
@@ -424,8 +452,11 @@ SDs and multiplied by the sign of their fold change.</p>
 <span><span class="co">#&gt; [1] "UBD"    "CXCL9"  "CD274"  "CXCL10" "CXCL13" "CD8B"</span></span></code></pre></div>
 <p>Gene sets instead of genes:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res_ora</span> <span class="op">&lt;-</span> <span class="fu">train</span><span class="op">(</span><span class="fu"><a href="../reference/prepare_deg_folds.html">prepare_deg_folds</a></span><span class="op">(</span>method <span class="op">=</span> <span class="st">"limma"</span>, n_genes <span class="op">=</span> <span class="fl">200</span>, enrichment <span class="op">=</span> <span class="st">"ORA"</span>,</span>
-<span>                                   gene_sets <span class="op">=</span> <span class="st">"Hallmark"</span>, tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_sets <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">res_ora</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">expression_train</span>, target_var <span class="op">=</span> <span class="va">response_train</span>,</span>
+<span>                        task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
+<span>                        methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"RIDGE"</span>, <span class="st">"RF"</span><span class="op">)</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>                        custom_features <span class="op">=</span> <span class="fu"><a href="../reference/prepare_deg_folds.html">prepare_deg_folds</a></span><span class="op">(</span>method <span class="op">=</span> <span class="st">"limma"</span>, n_genes <span class="op">=</span> <span class="fl">200</span>, enrichment <span class="op">=</span> <span class="st">"ORA"</span>,</span>
+<span>                                                     gene_sets <span class="op">=</span> <span class="st">"Hallmark"</span>, tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_sets <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">res_ora</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">sets</span><span class="op">)</span>   <span class="co"># gene sets selected on all the training samples</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -440,7 +471,10 @@ expression analysis on the training samples, scores its signature
 against the network and assesses each TF by permutation; the activities
 of the significant TFs are the features.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res_tfs</span> <span class="op">&lt;-</span> <span class="fu">train</span><span class="op">(</span><span class="fu"><a href="../reference/prepare_differential_TFs_folds.html">prepare_differential_TFs_folds</a></span><span class="op">(</span>statistic <span class="op">=</span> <span class="st">"ulm"</span>, tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_tfs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">20</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">res_tfs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">expression_train</span>, target_var <span class="op">=</span> <span class="va">response_train</span>,</span>
+<span>                        task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
+<span>                        methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"RIDGE"</span>, <span class="st">"RF"</span><span class="op">)</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>                        custom_features <span class="op">=</span> <span class="fu"><a href="../reference/prepare_differential_TFs_folds.html">prepare_differential_TFs_folds</a></span><span class="op">(</span>statistic <span class="op">=</span> <span class="st">"ulm"</span>, tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_tfs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">20</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">res_tfs</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">tf_deg</span><span class="op">)</span>   <span class="co"># score and p-value of every TF on all the training samples</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -455,8 +489,11 @@ the sign of each interaction. The network and the seed nodes are learned
 on the training samples; every sample is then scored on the training
 network from its own TF activities.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res_moon</span> <span class="op">&lt;-</span> <span class="fu">train</span><span class="op">(</span><span class="fu"><a href="../reference/prepare_moon_folds.html">prepare_moon_folds</a></span><span class="op">(</span>network <span class="op">=</span> <span class="va">cosmos_network</span>, tf_network <span class="op">=</span> <span class="st">"CollecTRI"</span>, statistic <span class="op">=</span> <span class="st">"ulm"</span>,</span>
-<span>                                     tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_nodes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">20</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">res_moon</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">expression_train</span>, target_var <span class="op">=</span> <span class="va">response_train</span>,</span>
+<span>                         task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
+<span>                         methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"RIDGE"</span>, <span class="st">"RF"</span><span class="op">)</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>                         custom_features <span class="op">=</span> <span class="fu"><a href="../reference/prepare_moon_folds.html">prepare_moon_folds</a></span><span class="op">(</span>network <span class="op">=</span> <span class="va">cosmos_network</span>, tf_network <span class="op">=</span> <span class="st">"CollecTRI"</span>,</span>
+<span>                                                      statistic <span class="op">=</span> <span class="st">"ulm"</span>, tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_nodes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">20</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">res_moon</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">anchors</span>   <span class="co"># TF seed nodes and their scores</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -471,7 +508,10 @@ immune signature (ranks across samples) and the immune resistance
 program (genes centred on the cohort mean) are learned on the training
 samples.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res_easier</span> <span class="op">&lt;-</span> <span class="fu">train</span><span class="op">(</span><span class="fu"><a href="../reference/prepare_easier_folds.html">prepare_easier_folds</a></span><span class="op">(</span><span class="op">)</span>, features <span class="op">=</span> <span class="va">tpm_train</span><span class="op">)</span>   <span class="co"># samples x genes, TPM</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">res_easier</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">tpm_train</span>, target_var <span class="op">=</span> <span class="va">response_train</span>,</span>
+<span>                           task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
+<span>                           methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"RIDGE"</span>, <span class="st">"RF"</span><span class="op">)</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>                           custom_features <span class="op">=</span> <span class="fu"><a href="../reference/prepare_easier_folds.html">prepare_easier_folds</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span>   <span class="co"># tpm_train: samples x genes, TPM</span></span></code></pre></div>
 <p><strong>RaCInG</strong> (<code><a href="../reference/prepare_racing_folds.html">prepare_racing_folds()</a></code>)
 reconstructs patient-specific cell-cell communication networks from cell
 type fractions and ligand-receptor expression, summarized as direct
@@ -480,17 +520,21 @@ of each cell type and the expressed ligand-receptor pairs are learned on
 the training samples; each sample’s network is built from its own
 fractions and expression.</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res_racing</span> <span class="op">&lt;-</span> <span class="fu">train</span><span class="op">(</span><span class="fu"><a href="../reference/prepare_racing_folds.html">prepare_racing_folds</a></span><span class="op">(</span>deconv <span class="op">=</span> <span class="va">quantiseq_fractions</span>,</span>
-<span>                                         tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>expr_threshold <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                    features <span class="op">=</span> <span class="va">tpm_train</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">res_racing</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">tpm_train</span>, target_var <span class="op">=</span> <span class="va">response_train</span>,</span>
+<span>                           task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
+<span>                           methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"RIDGE"</span>, <span class="st">"RF"</span><span class="op">)</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>                           custom_features <span class="op">=</span> <span class="fu"><a href="../reference/prepare_racing_folds.html">prepare_racing_folds</a></span><span class="op">(</span>deconv <span class="op">=</span> <span class="va">quantiseq_fractions</span>,</span>
+<span>                                                         tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>expr_threshold <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><strong>multideconv</strong>
 (<code><a href="../reference/prepare_multideconv_folds.html">prepare_multideconv_folds()</a></code>) runs several deconvolution
 methods with several signatures and groups the strongly correlated
 estimates of the same cell type into cell subgroups. The subgroups are
 defined on the training samples and replicated on other samples.</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res_deconv</span> <span class="op">&lt;-</span> <span class="fu">train</span><span class="op">(</span><span class="fu"><a href="../reference/prepare_multideconv_folds.html">prepare_multideconv_folds</a></span><span class="op">(</span>tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>corr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.6</span>, <span class="fl">0.7</span>, <span class="fl">0.8</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                    features <span class="op">=</span> <span class="va">deconvolution_train</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">res_deconv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">deconvolution_train</span>, target_var <span class="op">=</span> <span class="va">response_train</span>,</span>
+<span>                           task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
+<span>                           methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"RIDGE"</span>, <span class="st">"RF"</span><span class="op">)</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>                           custom_features <span class="op">=</span> <span class="fu"><a href="../reference/prepare_multideconv_folds.html">prepare_multideconv_folds</a></span><span class="op">(</span>tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>corr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.6</span>, <span class="fl">0.7</span>, <span class="fl">0.8</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><strong>CellTFusion</strong>
 (<code><a href="../reference/prepare_celltfusion_folds.html">prepare_celltfusion_folds()</a></code>) couples cell type
 deconvolution with TF activity, grouping cell types into cell groups
@@ -498,8 +542,11 @@ that share correlated activity patterns. The cell groups are learned on
 the training samples and projected for other samples from their
 abundance scores.</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res_ctf</span> <span class="op">&lt;-</span> <span class="fu">train</span><span class="op">(</span><span class="fu"><a href="../reference/prepare_celltfusion_folds.html">prepare_celltfusion_folds</a></span><span class="op">(</span>raw_counts <span class="op">=</span> <span class="va">counts_train</span>, tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>corr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.7</span>, <span class="fl">0.8</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                 features <span class="op">=</span> <span class="va">deconvolution_train</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">res_ctf</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">deconvolution_train</span>, target_var <span class="op">=</span> <span class="va">response_train</span>,</span>
+<span>                        task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
+<span>                        methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"RIDGE"</span>, <span class="st">"RF"</span><span class="op">)</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>                        custom_features <span class="op">=</span> <span class="fu"><a href="../reference/prepare_celltfusion_folds.html">prepare_celltfusion_folds</a></span><span class="op">(</span>raw_counts <span class="op">=</span> <span class="va">counts_train</span>,</span>
+<span>                                                     tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>corr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.7</span>, <span class="fl">0.8</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

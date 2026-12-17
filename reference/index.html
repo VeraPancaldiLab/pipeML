@@ -18,10 +18,10 @@
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/pipeML.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/a1_classification.html">Classification</a></li>
-    <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival analysis</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/a1_classification.html">Classification tasks</a></li>
+    <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival tasks</a></li>
     <li><a class="dropdown-item" href="../articles/a3_shap.html">Interpreting models with SHAP values</a></li>
-    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation</a></li>
+    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort analysis</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
     <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Prebuilt fold functions for omics data</a></li>
     <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Baselines comparisons</a></li>
@@ -88,7 +88,7 @@
       </dl></div><div class="section level2">
       <h2 id="model-comparison">Model comparison<a class="anchor" aria-label="anchor" href="#model-comparison"></a></h2>
 
-      <div class="section-desc"><p>Uncertainty of the cross-validation performance, performance of all the models on new data, choice of another model, and comparison with shuffled labels and baseline models</p></div>
+      <div class="section-desc"><p>Uncertainty of the cross-validation performance, performance of all the models on new data, choice of another model, and comparison with baseline models and shuffled labels</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -115,20 +115,6 @@
 
         </dt>
         <dd>Use another of the trained models</dd>
-
-        <dt>
-
-          <code><a href="compute_label_shuffle.html">compute_label_shuffle()</a></code>
-
-        </dt>
-        <dd>Performance of the whole pipeline with shuffled training labels</dd>
-
-        <dt>
-
-          <code><a href="plot_label_shuffle.html">plot_label_shuffle()</a></code>
-
-        </dt>
-        <dd>Plot the performance with shuffled training labels</dd>
 
         <dt>
 
@@ -174,9 +160,9 @@
         </dt>
         <dd>Partial dependence plot</dd>
       </dl></div><div class="section level2">
-      <h2 id="multi-cohort-validation-and-fold-aware-processing">Multi-cohort validation and fold-aware processing<a class="anchor" aria-label="anchor" href="#multi-cohort-validation-and-fold-aware-processing"></a></h2>
+      <h2 id="multi-cohort-analysis">Multi-cohort analysis<a class="anchor" aria-label="anchor" href="#multi-cohort-analysis"></a></h2>
 
-      <div class="section-desc"><p>Leave-one-dataset-out validation, and processing learned inside the folds</p></div>
+      <div class="section-desc"><p>Leave-one-dataset-out validation</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -189,20 +175,6 @@
 
         </dt>
         <dd>Leave-one-dataset-out (LODO) training and prediction</dd>
-
-        <dt>
-
-          <code><a href="with_fold_processing.html">with_fold_processing()</a></code>
-
-        </dt>
-        <dd>Add feature selection and scaling to a fold construction function</dd>
-
-        <dt>
-
-          <code><a href="prepare_test_features.html">prepare_test_features()</a></code>
-
-        </dt>
-        <dd>Apply the imputation, feature selection and scaling learned on the training samples to new samples</dd>
       </dl></div><div class="section level2">
       <h2 id="features-built-inside-the-folds">Features built inside the folds<a class="anchor" aria-label="anchor" href="#features-built-inside-the-folds"></a></h2>
 

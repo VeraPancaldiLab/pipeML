@@ -75,8 +75,8 @@ compute_lodo(
   `function(out, x) multideconv::replicate_deconvolution_subgroups(out, x)`;
   required with `build`), `fixed` (list of fixed arguments of `build`)
   and `cohort_arg` (name of an argument of `build` that receives the
-  cohort of the training samples of each split, e.g. `"batch"` for
-  [`multideconv::prepare_multideconv_folds`](https://verapancaldilab.github.io/multideconv/reference/prepare_multideconv_folds.html)).
+  cohort of the training samples of each split, e.g. `"batch"` for a
+  fold construction function with a `batch` argument).
 
 - scaling:
 
@@ -107,7 +107,7 @@ compute_lodo(
   direction are kept. `"lasso"`: the features with a non-zero
   coefficient in a LASSO model (logistic, or Cox for survival) whose
   penalty is chosen by 5-fold cross-validation
-  ([`glmnet::cv.glmnet()`](https://glmnet.stanford.edu/reference/cv.glmnet.html),
+  ([`glmnet::cv.glmnet()`](https://rdrr.io/pkg/glmnet/man/cv.glmnet.html),
   `lambda.min`). `"boruta"` (classification only, needs the Boruta
   package): the features confirmed or tentative in
   [`Boruta::Boruta()`](https://rdrr.io/pkg/Boruta/man/Boruta.html). If

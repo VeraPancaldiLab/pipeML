@@ -18,10 +18,10 @@
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/pipeML.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/a1_classification.html">Classification</a></li>
-    <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival analysis</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/a1_classification.html">Classification tasks</a></li>
+    <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival tasks</a></li>
     <li><a class="dropdown-item" href="../articles/a3_shap.html">Interpreting models with SHAP values</a></li>
-    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation</a></li>
+    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort analysis</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
     <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Prebuilt fold functions for omics data</a></li>
     <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Baselines comparisons</a></li>
@@ -78,53 +78,6 @@ one new cohort, scaled with their own mean and SD (ComBat: their own location an
     <p>The selected features and the covariates of the new samples, with missing values filled and scaled.</p>
     </div>
 
-    <div class="section level2">
-    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">data_example_classification</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">X</span> <span class="op">&lt;-</span> <span class="va">data_example_classification</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">data_example_classification</span><span class="op">)</span>, <span class="st">"target"</span><span class="op">)</span><span class="op">]</span></span></span>
-<span class="r-in"><span><span class="va">y</span> <span class="op">&lt;-</span> <span class="va">data_example_classification</span><span class="op">$</span><span class="va">target</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">train_idx</span> <span class="op">&lt;-</span> <span class="fu">caret</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/caret/man/createDataPartition.html" class="external-link">createDataPartition</a></span><span class="op">(</span><span class="va">y</span>, p <span class="op">=</span> <span class="fl">0.7</span>, list <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="co"># Scaling, and selection of the 20 features with the highest univariate AUROC,</span></span></span>
-<span class="r-in"><span><span class="co"># learned inside each fold</span></span></span>
-<span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X</span><span class="op">[</span><span class="va">train_idx</span>, <span class="op">]</span>, target_var <span class="op">=</span> <span class="va">y</span><span class="op">[</span><span class="va">train_idx</span><span class="op">]</span>,</span></span>
-<span class="r-in"><span>                    task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"1"</span>,</span></span>
-<span class="r-in"><span>                    methods <span class="op">=</span> <span class="st">"LASSO"</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span></span>
-<span class="r-in"><span>                    custom_features <span class="op">=</span> <span class="fu"><a href="with_fold_processing.html">with_fold_processing</a></span><span class="op">(</span>scaling <span class="op">=</span> <span class="st">"pooled"</span>,</span></span>
-<span class="r-in"><span>                                                           feature_selection <span class="op">=</span> <span class="st">"auc"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Running ML models with fold 1 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Running ML models with fold 2 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Running ML models with fold 3 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Running LASSO ....................</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Best ML model found:  LASSO </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Returning model trained</span>
-<span class="r-in"><span><span class="va">res</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">Selected_features</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Cell.size"       "Cell.shape"      "Bare.nuclei"     "Bl.cromatin"    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [5] "Epith.c.size"    "Cl.thickness"    "Marg.adhesion"   "Normal.nucleoli"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [9] "Mitoses"        </span>
-<span class="r-in"><span><span class="co"># The same selection and scaling, learned on all training samples, applied to new samples</span></span></span>
-<span class="r-in"><span><span class="va">X_test</span> <span class="op">&lt;-</span> <span class="fu">prepare_test_features</span><span class="op">(</span><span class="va">X</span><span class="op">[</span><span class="op">-</span><span class="va">train_idx</span>, <span class="op">]</span>, <span class="va">res</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">X_test</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     Cell.size Cell.shape Bare.nuclei Bl.cromatin Epith.c.size Cl.thickness</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  -0.7181030 -0.7578077  -0.7201187  -0.1950242    -0.563846    0.1994106</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2   0.2436062  0.2232461   1.7071148  -0.1950242     1.683094    0.1994106</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  -0.7181030 -0.7578077  -0.4504261  -0.1950242    -0.563846   -0.5055170</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9  -0.7181030 -0.7578077  -0.7201187  -0.9968835    -0.563846   -0.8579809</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 15  1.2053155  0.5502640   1.4374222   0.6068350     1.683094    1.2568021</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 17 -0.7181030 -0.7578077  -0.7201187  -0.5959539    -0.563846   -0.1530532</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    Marg.adhesion Normal.nucleoli    Mitoses</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     -0.6477527      -0.6221425 -0.3608628</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      0.7266594      -0.3013607 -0.3608628</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3     -0.6477527      -0.6221425 -0.3608628</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9     -0.6477527      -0.6221425  1.7998033</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 15     2.4446745       0.6609846  1.2596368</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 17    -0.6477527      -0.6221425 -0.3608628</span>
-</code></pre></div>
-    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

@@ -1,15 +1,30 @@
 # Plot the comparison with the baseline models
 
-Bars of the test AUROC (survival: C-index) of the main model and of each
-baseline of `train_models(baselines = )`, with their 95% bootstrap
-intervals, and the difference between the main model and each baseline
-with its p-value. For survival, also the Kaplan-Meier curves of the
-low-risk and high-risk test samples of each model (split at the
-threshold of each model, as in
-[`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)).
+Draws the comparison of the main model with the baselines of
+`train_models(baselines = )` and with the models trained on shuffled
+labels of `train_models(shuffle_labels = TRUE)`:
+
+- bars of the test AUROC (survival: C-index) of the main model and of
+  each baseline, with their 95% bootstrap intervals, and the difference
+  between the main model and each baseline with its p-value;
+
+- classification: the ROC curves of the main model and of each baseline
+  on the test samples, with 95% pointwise bootstrap bands (the same
+  resamples as the bars);
+
+- survival: the Kaplan-Meier curves of the low-risk and high-risk test
+  samples of each model (split at the threshold of each model, as in
+  [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)),
+  with 95% confidence bands;
+
+- with shuffled labels: histograms of the cross-validation (and test)
+  AUROC or C-index of the pipeline trained on shuffled labels, with the
+  observed value of the model (blue line) and its p-value.
+
 For
 [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md),
-one panel per held-out cohort, and the mean over the cohorts (`Pooled`).
+one panel per held-out cohort, and the mean over the cohorts (`Pooled`)
+for the bars.
 
 ## Usage
 
@@ -25,12 +40,18 @@ plot_baselines(x)
   [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
   or
   [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
-  for models trained with `baselines`.
+  for models trained with `baselines`, or output of
+  [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+  or
+  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+  (cross-validation only) for models trained with
+  `shuffle_labels = TRUE`.
 
 ## Value
 
-A ggplot object; for survival, a list with `CINDEX` (the bars) and `KM`
-(the Kaplan-Meier curves, one panel per model).
+A named list of ggplot objects: `AUROC` (survival: `CINDEX`, the bars)
+and `ROC` (survival: `KM`) with baselines, `Shuffle` with shuffled
+labels.
 
 ## Examples
 
@@ -60,5 +81,8 @@ pred$Baseline_comparison
 #>   Difference_lower Difference_upper Difference_pvalue
 #> 1               NA               NA                NA
 #> 2       0.03419933        0.1323026       0.001998002
-plot_baselines(pred)
+plots <- plot_baselines(pred)
+plots$AUROC
+
+plots$ROC
 ```

@@ -4,16 +4,17 @@
 
 ### New features
 
-- [`compute_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/compute_label_shuffle.md)
-  reruns the whole pipeline (all models, tuning and selection) on
-  shuffled training labels (within each cohort with `batch_var`), and
-  gives the cross-validation and test AUROC (C-index) with shuffled
-  labels: mean, SD, percentiles and the p-value of the real model.
-  Always 100 shuffles (smallest p-value 1/101).
-  [`plot_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/plot_label_shuffle.md)
-  draws them.
-  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
-  keeps its arguments in `attr(res, "arguments")` for it.
+- `train_models(shuffle_labels = TRUE)` reruns the whole pipeline (all
+  models, tuning and selection) on shuffled training labels (within each
+  cohort with `batch_var`) 100 times and stores the cross-validation
+  AUROC (C-index) of each shuffle in `res$Label_shuffle`;
+  [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+  adds the test AUROC (C-index) of each shuffle (`$Label_shuffle`):
+  mean, SD, percentiles and the p-value of the real model (smallest
+  p-value 1/101).
+  [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md)
+  draws them (`$Shuffle`). Not available in
+  [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md).
 - `train_models(baselines = )`: baseline models (column names of the
   features, e.g. a signature or the clinical covariates, or a data frame
   of other variables) trained with the same folds, models, tuning and
@@ -28,13 +29,28 @@
   [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md)
   draws it. Without `baselines`, nothing changes.
 - [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md)
-  draws bars with 95% intervals; for survival it returns
-  `list(CINDEX, KM)`, with the Kaplan-Meier curves of the risk groups of
-  every model.
-- Articles: new “Baselines comparisons”; shuffled labels in the
-  classification article; “Prebuilt fold functions for omics data”
-  follows the paper’s table; every article is shorter, and the survival
-  article shows each option of
+  returns a named list: the bars with 95% intervals (`AUROC` or
+  `CINDEX`), the ROC curves of every model with 95% pointwise bootstrap
+  bands (`ROC`, classification) or the Kaplan-Meier curves of the risk
+  groups of every model with their 95% confidence bands (`KM`,
+  survival), and `Shuffle` with `shuffle_labels = TRUE`.
+- [`with_fold_processing()`](https://verapancaldilab.github.io/pipeML/reference/with_fold_processing.md)
+  and
+  [`prepare_test_features()`](https://verapancaldilab.github.io/pipeML/reference/prepare_test_features.md)
+  are internal:
+  `train_models(impute, feature_selection, scaling, covariates)` and
+  [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
+  apply them, and
+  [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)/[`predict()`](https://rdrr.io/r/stats/predict.html)
+  build the test features.
+- Articles renamed (Classification tasks, Survival tasks, Interpreting
+  models with SHAP values, Multi-cohort analysis, Leakage-aware custom
+  cross-validation, Prebuilt fold functions for omics data, Baselines
+  comparisons); new “Baselines comparisons”; shuffled labels in the
+  classification article; metrics (AUROC, AUPRC, Brier score, log-loss)
+  defined; progress messages hidden; “Prebuilt fold functions for omics
+  data” follows the paper’s table; every article is shorter, and the
+  survival article shows each option of
   [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
   with an example.
 

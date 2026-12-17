@@ -1,17 +1,9 @@
-# Classification
+# Classification tasks
 
 ``` r
 
 library(pipeML)
 library(dplyr)
-#> 
-#> Attaching package: 'dplyr'
-#> The following objects are masked from 'package:stats':
-#> 
-#>     filter, lag
-#> The following objects are masked from 'package:base':
-#> 
-#>     intersect, setdiff, setequal, union
 ```
 
 ## **Data**
@@ -50,6 +42,29 @@ a model whose package is missing is skipped with a warning).
 - **ncores**, **output_dir**: parallel cores, folder where the plots are
   saved
 
+The four metrics measure different things, from the predicted
+probability of the positive class of each sample:
+
+- **AUROC** (area under the ROC curve): the probability that a random
+  positive sample gets a higher probability than a random negative one.
+  It only depends on the order of the samples: 0.5 is random, 1 is
+  perfect.
+- **AUPRC** (area under the precision-recall curve): the average
+  precision (share of true positives among the samples predicted
+  positive) over all the levels of recall (share of the positives
+  found). A random model gets the proportion of positives, so it is more
+  informative than the AUROC when positives are rare.
+- **Brier score**: the mean squared difference between the predicted
+  probability and the outcome (1 for a positive, 0 for a negative). 0 is
+  perfect; lower is better.
+- **Log-loss**: the mean of -log(probability given to the observed
+  class). It punishes confident wrong predictions much more than the
+  Brier score. 0 is perfect; lower is better.
+
+AUROC and AUPRC measure how well the model ranks the samples, Brier
+score and log-loss how close its probabilities are to the outcomes
+(calibration and ranking together).
+
 ``` r
 
 set.seed(123)
@@ -67,17 +82,12 @@ res <- train_models(features_train = X_train,
 #> 1Number of variables: 9 
 #> Number of observations: 479 
 #> Number of classes: 2 
-#> 
 #> Estimating optimal shrinkage intensity lambda.freq (frequencies): 0.025 
 #> Estimating variances (pooled across classes)
 #> Estimating optimal shrinkage intensity lambda.var (variance vector): 0.121 
-#> 
-#> 
 #> Computing inverse correlation matrix (pooled across classes)
 #> Specified shrinkage intensity lambda (correlation matrix): 0.5 
 #> Prediction uses 9 features.
-#> Best ML model found:  RIDGE 
-#> Returning model trained
 ```
 
 Printing the result gives the selected model and its cross-validation
@@ -245,8 +255,6 @@ applies it unchanged:
 res_thr <- train_models(features_train = X_train, target_var = y_train, task_type = "classification",
                         positive_class = "1", methods = "LASSO", k_folds = 3, n_rep = 1,
                         threshold = "youden")
-#> Best ML model found:  LASSO 
-#> Returning model trained
 res_thr$Model$Threshold
 #> [1] 0.2548768
 ```
@@ -269,8 +277,6 @@ and the threshold do.
 res_cal <- train_models(features_train = X_train, target_var = y_train, task_type = "classification",
                         positive_class = "1", methods = "KNN", k_folds = 3, n_rep = 1,
                         calibrate = TRUE)
-#> Best ML model found:  KNN 
-#> Returning model trained
 res_cal$Model$Calibration # a and b; b < 1: the model was overconfident
 #>         a         b 
 #> 0.6746396 0.1432662
@@ -278,12 +284,15 @@ res_cal$Model$Calibration # a and b; b < 1: the model was overconfident
 
 ### **Clinical covariates and missing values**
 
-`covariates` names clinical columns of `features_train` (age, sex,
-stage…). They are always kept (never removed by feature selection, never
-given to a fold construction function), categorical ones become 0/1
-columns, and LASSO, RIDGE and GLMNET do not penalize them.
-`impute = "median"` fills missing values with medians learned inside
-each fold.
+A covariate is a known variable of each sample that may affect the
+outcome on its own, such as age, sex or tumour stage. `covariates` names
+such columns of `features_train`, so that the model always uses them
+next to the other features; the other features then show what they add
+to the known factors. They are always kept (never removed by feature
+selection, never given to a fold construction function), categorical
+ones become 0/1 columns, and LASSO, RIDGE and GLMNET do not penalize
+them. `impute = "median"` fills missing values with medians learned
+inside each fold.
 
 ``` r
 
@@ -321,9 +330,6 @@ the rows of `test_data`, with both classes):
 pred <- compute_prediction(model = res,
                            test_data = X_test,
                            target_var = y_test)
-#> Predicting target variable using provided ML model.................................................
-#> 
-#> Prediction finished!.................................................
 ```
 
 - `Performance`: AUROC, AUPRC, Brier score and log-loss, with 95%
@@ -375,12 +381,15 @@ How the intervals and p-values of `Performance` are obtained:
   positives for the AUPRC).
   `Chance_pvalue = (1 + number of shuffles with a value >= the observed one) / (1000 + 1)`,
   so the smallest possible p-value is 1/1001.
-- **Brier score and log-loss**: `Baseline` is the score of a model that
-  gives every sample the proportion of positives. `Chance_pvalue` is the
-  share of the 1000 bootstrap resamples in which the model scores no
-  better than the baseline,
-  `(1 + number of resamples with a score >= Baseline) / (1000 + 1)`
-  (lower is better for both scores).
+- **Brier score and log-loss**: shuffling the classes gives a worse
+  score than a model without information, so they are compared with
+  `Baseline`, the score of a model that predicts the proportion of
+  positives for every sample (no information about the sample). The 1000
+  bootstrap resamples of the intervals give the score of the model on
+  each resample, and
+  `Chance_pvalue = (1 + number of resamples where the model is not better than Baseline) / (1000 + 1)`;
+  lower is better for both scores, so “not better” means a score at
+  least as high as `Baseline`.
 
 The decision threshold of `res_thr` ([Decision
 threshold](#decision-threshold)) is applied unchanged to the test set:
@@ -388,9 +397,6 @@ threshold](#decision-threshold)) is applied unchanged to the test set:
 ``` r
 
 pred_thr <- compute_prediction(res_thr, X_test, target_var = y_test)
-#> Predicting target variable using provided ML model.................................................
-#> 
-#> Prediction finished!.................................................
 pred_thr$Confusion
 #>   Threshold TP FN  TN FP
 #> 1 0.2548768 66  0 134  4
@@ -437,9 +443,7 @@ value of the feature:
 
 set.seed(123) # background samples are random
 shap <- compute_shap_values(model_trained = res)
-#> Computing SHAP values of the final model on 479 training samples and 9 features...
 #> Warning: SHAP values did not converge for 358 samples.
-#> SHAP analysis finished!
 plot_shap_summary(shap, top_n = 9)
 ```
 
@@ -613,28 +617,26 @@ performance optimistic. To keep it honest:
 ### **Shuffled training labels**
 
 With many features, few samples and many models, the best model can
-reach a high cross-validation AUROC on noise.
-[`compute_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/compute_label_shuffle.md)
-takes the output of
+reach a high cross-validation AUROC on noise. With
+`shuffle_labels = TRUE`,
 [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
-and its training features, shuffles the training labels 100 times
-(within each cohort when `batch_var` was given), and reruns everything:
-all the models, the tuning and the selection. It gives the
-cross-validation AUROC of the selected model in each shuffle and, with
-test data, its test AUROC. Each shuffle takes the time of one
-[`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md),
-so here the model is LASSO only:
+trains the models again 100 times after shuffling the training labels
+(within each cohort when `batch_var` is given): all the models, the
+tuning and the selection. Shuffled labels carry no information, so these
+runs show what the whole pipeline reaches by chance.
+[`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+then also predicts the test samples with the model selected in each
+shuffle. Each shuffle takes the time of one training, so here the model
+is LASSO only:
 
 ``` r
 
 set.seed(3)
 res_lasso <- train_models(features_train = X_train, target_var = y_train,
                           task_type = "classification", positive_class = "1",
-                          methods = "LASSO", k_folds = 3, n_rep = 1)
-#> Best ML model found:  LASSO 
-#> Returning model trained
-shuffled <- compute_label_shuffle(res_lasso, X_train, test_data = X_test, target_var = y_test)
-shuffled$Summary
+                          methods = "LASSO", k_folds = 3, n_rep = 1, shuffle_labels = TRUE)
+pred_lasso <- compute_prediction(res_lasso, X_test, target_var = y_test)
+pred_lasso$Label_shuffle$Summary
 #>       Metric  Observed Null_mean    Null_SD Null_lower Null_median Null_upper
 #> 1   CV_AUROC 0.9955715 0.5231379 0.02247493 0.50000000   0.5201231  0.5823484
 #> 2 Test_AUROC 0.9936320 0.5052613 0.24684238 0.03942413   0.5000000  0.9737127
@@ -646,10 +648,12 @@ shuffled$Summary
 `Pvalue = (1 + number of shuffles with an AUROC >= the observed one) / (100 + 1)`,
 so it cannot be below 1/101. `Null_mean`, `Null_SD` and the percentiles
 describe the AUROC reached on shuffled labels.
+[`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md)
+draws them:
 
 ``` r
 
-plot_label_shuffle(shuffled)
+plot_baselines(pred_lasso)$Shuffle
 ```
 
 ![Figure 9. AUROC of the pipeline with shuffled training labels (grey)

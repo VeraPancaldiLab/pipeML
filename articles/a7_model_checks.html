@@ -37,10 +37,10 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/a1_classification.html">Classification</a></li>
-    <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival analysis</a></li>
+<li><a class="dropdown-item" href="../articles/a1_classification.html">Classification tasks</a></li>
+    <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival tasks</a></li>
     <li><a class="dropdown-item" href="../articles/a3_shap.html">Interpreting models with SHAP values</a></li>
-    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation</a></li>
+    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort analysis</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
     <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Prebuilt fold functions for omics data</a></li>
     <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Baselines comparisons</a></li>
@@ -75,10 +75,20 @@
 
     
     
-<p>Clinical variables or a published signature may predict as well as a
-model built on omics features. <code>train_models(baselines = )</code>
-trains them as baseline models, and <code><a href="../reference/compute_prediction.html">compute_prediction()</a></code>
-compares them with the main model on the same test samples.</p>
+<p>A model built on omics features is useful only if it predicts better
+than what is already available. A <strong>baseline</strong> is such a
+simpler reference model: one built on a few known variables, such as
+clinical variables (age, stage) or a published signature.
+<code>train_models(baselines = )</code> trains each baseline in the same
+way as the main model, and <code><a href="../reference/compute_prediction.html">compute_prediction()</a></code> compares
+them on the same test samples. The objective is to know whether the
+omics model adds something: if a baseline does as well, the omics
+features are not needed.</p>
+<p>A <strong>covariate</strong> is different: it is a variable added to
+the features of the main model
+(<code>train_models(covariates = )</code>, see <a href="a1_classification.html">Classification tasks</a>), so the main
+model uses it together with the omics features. Covariates and baselines
+can be combined: see the end of the next section.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://verapancaldilab.github.io/pipeML/">pipeML</a></span><span class="op">)</span></span>
 <span><span class="va">data</span> <span class="op">&lt;-</span> <span class="fu">pipeML</span><span class="fu">::</span><span class="va"><a href="../reference/data_example_classification.html">data_example_classification</a></span></span>
@@ -106,13 +116,7 @@ model:</p>
 <span>                    k_folds <span class="op">=</span> <span class="fl">3</span>,</span>
 <span>                    n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>                    baselines <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>thickness <span class="op">=</span> <span class="st">"Cl.thickness"</span>,</span>
-<span>                                     size <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Cell.size"</span>, <span class="st">"Cell.shape"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
-<span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
-<span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span></code></pre></div>
+<span>                                     size <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Cell.size"</span>, <span class="st">"Cell.shape"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="../reference/compute_prediction.html">compute_prediction()</a></code> then adds
 <code>Baseline_comparison</code>: the test AUROC of the main model and
 of each baseline with its 95% bootstrap interval, and the difference
@@ -124,31 +128,44 @@ twice the share of resamples in which the difference is on the other
 side of 0.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">X</span><span class="op">[</span><span class="op">-</span><span class="va">train_idx</span>, <span class="op">]</span>, target_var <span class="op">=</span> <span class="va">y</span><span class="op">[</span><span class="op">-</span><span class="va">train_idx</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
 <span><span class="va">pred</span><span class="op">$</span><span class="va">Baseline_comparison</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Model"</span>, <span class="st">"Estimate"</span>, <span class="st">"Lower"</span>, <span class="st">"Upper"</span>, <span class="st">"Difference"</span>, <span class="st">"Difference_pvalue"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;       Model  Estimate     Lower     Upper Difference Difference_pvalue</span></span>
 <span><span class="co">#&gt; 1      Main 0.9944005 0.9852877 1.0000000         NA                NA</span></span>
 <span><span class="co">#&gt; 2 thickness 0.9182587 0.8682477 0.9615942 0.07614185       0.001998002</span></span>
 <span><span class="co">#&gt; 3      size 0.9816096 0.9635993 0.9940231 0.01279095       0.001998002</span></span></code></pre></div>
+<p><code><a href="../reference/plot_baselines.html">plot_baselines()</a></code> returns two plots: the test AUROC of
+each model (<code>AUROC</code>) and their ROC curves (<code>ROC</code>),
+with 95% pointwise bands from the same bootstrap resamples.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_baselines.html">plot_baselines</a></span><span class="op">(</span><span class="va">pred</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">plots</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_baselines.html">plot_baselines</a></span><span class="op">(</span><span class="va">pred</span><span class="op">)</span></span>
+<span><span class="va">plots</span><span class="op">$</span><span class="va">AUROC</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="a7_model_checks_files/figure-html/fig-baselines-1.png" class="r-plt" alt="Figure 1. Test AUROC of the main model and of the baselines." width="70%"><p class="caption">
 Figure 1. Test AUROC of the main model and of the baselines.
 </p>
 </div>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">plots</span><span class="op">$</span><span class="va">ROC</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="a7_model_checks_files/figure-html/fig-baselines-roc-1.png" class="r-plt" alt="Figure 2. ROC curves of the main model and of the baselines on the test set, with 95% bootstrap bands." width="60%"><p class="caption">
+Figure 2. ROC curves of the main model and of the baselines on the test
+set, with 95% bootstrap bands.
+</p>
+</div>
 <p>With clinical variables that are not features of the main model, give
 them as a data frame; the test data must contain the same columns:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span><span class="va">X_train</span>, task_type <span class="op">=</span> <span class="st">"classification"</span>, target_var <span class="op">=</span> <span class="va">y_train</span>, positive_class <span class="op">=</span> <span class="st">"1"</span>,</span>
 <span>                    baselines <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>clinical <span class="op">=</span> <span class="va">clinical_train</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"age"</span>, <span class="st">"stage"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span><span class="va">res</span>, <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">X_test</span>, <span class="va">clinical_test</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"age"</span>, <span class="st">"stage"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span>, target_var <span class="op">=</span> <span class="va">y_test</span><span class="op">)</span></span></code></pre></div>
 <p>To test whether the omics features add to the clinical variables, put
-the clinical variables in the main model as <code>covariates</code> and
-use them as the baseline:
-<code>covariates = c("age", "stage"), baselines = list(clinical = c("age", "stage"))</code>.</p>
+the clinical variables in the main model as covariates and use them as
+the baseline:
+<code>covariates = c("age", "stage"), baselines = list(clinical = c("age", "stage"))</code>.
+The main model then uses the clinical variables plus the omics features,
+the baseline only the clinical variables; a positive
+<code>Difference</code> means that the omics features add
+information.</p>
 </div>
 <div class="section level2">
 <h2 id="several-cohorts">
@@ -158,66 +175,26 @@ use them as the baseline:
 <code><a href="../reference/train_models.html">train_models()</a></code> for each held-out cohort.
 <code>Baseline_comparison</code> has one block per cohort and the mean
 over the cohorts (<code>Pooled</code>):</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cohort</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A"</span>, <span class="st">"B"</span>, <span class="st">"C"</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">lodo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_lodo.html">compute_lodo</a></span><span class="op">(</span><span class="va">X</span>, target_var <span class="op">=</span> <span class="va">y</span>, positive_class <span class="op">=</span> <span class="st">"1"</span>, cohort <span class="op">=</span> <span class="va">cohort</span>,</span>
 <span>                     methods <span class="op">=</span> <span class="st">"LASSO"</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>                     baselines <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>thickness <span class="op">=</span> <span class="st">"Cl.thickness"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 1 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 2 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 3 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running LASSO ....................</span></span>
-<span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
-<span><span class="co">#&gt; Building the features of the test samples with what was learned on the training samples...</span></span>
-<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
-<span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 1 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 2 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 3 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running LASSO ....................</span></span>
-<span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
-<span><span class="co">#&gt; Building the features of the test samples with what was learned on the training samples...</span></span>
-<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
-<span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 1 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 2 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 3 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running LASSO ....................</span></span>
-<span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
-<span><span class="co">#&gt; Building the features of the test samples with what was learned on the training samples...</span></span>
-<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Prediction finished!.................................................</span></span></code></pre></div>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_baselines.html">plot_baselines</a></span><span class="op">(</span><span class="va">lodo</span><span class="op">)</span></span></code></pre></div>
+<span>                     baselines <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>thickness <span class="op">=</span> <span class="st">"Cl.thickness"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">plots_lodo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_baselines.html">plot_baselines</a></span><span class="op">(</span><span class="va">lodo</span><span class="op">)</span></span>
+<span><span class="va">plots_lodo</span><span class="op">$</span><span class="va">AUROC</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="a7_model_checks_files/figure-html/fig-baselines-lodo-1.png" class="r-plt" alt="Figure 2. Main model and baseline in each held-out cohort, and their mean." width="90%"><p class="caption">
-Figure 2. Main model and baseline in each held-out cohort, and their
+<img src="a7_model_checks_files/figure-html/fig-baselines-lodo-1.png" class="r-plt" alt="Figure 3. Main model and baseline in each held-out cohort, and their mean." width="90%"><p class="caption">
+Figure 3. Main model and baseline in each held-out cohort, and their
 mean.
+</p>
+</div>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">plots_lodo</span><span class="op">$</span><span class="va">ROC</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="a7_model_checks_files/figure-html/fig-baselines-lodo-roc-1.png" class="r-plt" alt="Figure 4. ROC curves in each held-out cohort." width="90%"><p class="caption">
+Figure 4. ROC curves in each held-out cohort.
 </p>
 </div>
 </div>
@@ -225,11 +202,12 @@ mean.
 <h2 id="survival">
 <strong>Survival</strong><a class="anchor" aria-label="anchor" href="#survival"></a>
 </h2>
-<p>For survival, the comparison uses the C-index, and
-<code><a href="../reference/plot_baselines.html">plot_baselines()</a></code> also draws the Kaplan-Meier curves of the
-low-risk and high-risk test samples of each model, split at the
-threshold of each model:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<p>For survival, the comparison uses the C-index (<code>CINDEX</code>),
+and <code><a href="../reference/plot_baselines.html">plot_baselines()</a></code> draws the Kaplan-Meier curves
+(<code>KM</code>) of the low-risk and high-risk test samples of each
+model, split at the threshold of each model, with their 95% confidence
+bands:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">data_surv</span> <span class="op">&lt;-</span> <span class="fu">pipeML</span><span class="fu">::</span><span class="va"><a href="../reference/data_example_survival.html">data_example_survival</a></span></span>
 <span><span class="va">X_surv</span> <span class="op">&lt;-</span> <span class="va">data_surv</span><span class="op">[</span>, <span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">data_surv</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"time"</span>, <span class="st">"status"</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span>
@@ -238,34 +216,23 @@ threshold of each model:</p>
 <span>                             time_var <span class="op">=</span> <span class="va">data_surv</span><span class="op">$</span><span class="va">time</span><span class="op">[</span><span class="va">train_surv</span><span class="op">]</span>, event_var <span class="op">=</span> <span class="va">data_surv</span><span class="op">$</span><span class="va">status</span><span class="op">[</span><span class="va">train_surv</span><span class="op">]</span>,</span>
 <span>                             methods <span class="op">=</span> <span class="st">"cox_ph_survival"</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>                             baselines <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>clinical <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"age"</span>, <span class="st">"ph.ecog"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Creating stratified v-fold CV (stratified by event rate only)</span></span>
-<span><span class="co">#&gt; Running cox_ph_survival</span></span>
-<span><span class="co">#&gt; Best ML model found:  cox_ph_survival </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
-<span><span class="co">#&gt; Creating stratified v-fold CV (stratified by event rate only)</span></span>
-<span><span class="co">#&gt; Running cox_ph_survival </span></span>
-<span><span class="co">#&gt; Best ML model found:  cox_ph_survival </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
 <span><span class="va">pred_survival</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span><span class="va">res_survival</span>, <span class="va">X_surv</span><span class="op">[</span><span class="op">-</span><span class="va">train_surv</span>, <span class="op">]</span>,</span>
 <span>                                    time_var <span class="op">=</span> <span class="va">data_surv</span><span class="op">$</span><span class="va">time</span><span class="op">[</span><span class="op">-</span><span class="va">train_surv</span><span class="op">]</span>,</span>
 <span>                                    event_var <span class="op">=</span> <span class="va">data_surv</span><span class="op">$</span><span class="va">status</span><span class="op">[</span><span class="op">-</span><span class="va">train_surv</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Predicting survival outcomes using provided ML model...</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
 <span><span class="va">plots</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_baselines.html">plot_baselines</a></span><span class="op">(</span><span class="va">pred_survival</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plots</span><span class="op">$</span><span class="va">CINDEX</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="a7_model_checks_files/figure-html/fig-baselines-cindex-1.png" class="r-plt" alt="Figure 3. Test C-index of the main model and of the clinical baseline." width="60%"><p class="caption">
-Figure 3. Test C-index of the main model and of the clinical baseline.
+<img src="a7_model_checks_files/figure-html/fig-baselines-cindex-1.png" class="r-plt" alt="Figure 5. Test C-index of the main model and of the clinical baseline." width="60%"><p class="caption">
+Figure 5. Test C-index of the main model and of the clinical baseline.
 </p>
 </div>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plots</span><span class="op">$</span><span class="va">KM</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="a7_model_checks_files/figure-html/fig-baselines-km-1.png" class="r-plt" alt="Figure 4. Kaplan-Meier curves of the risk groups of each model on the test set." width="85%"><p class="caption">
-Figure 4. Kaplan-Meier curves of the risk groups of each model on the
-test set.
+<img src="a7_model_checks_files/figure-html/fig-baselines-km-1.png" class="r-plt" alt="Figure 6. Kaplan-Meier curves (95% confidence bands) of the risk groups of each model on the test set." width="85%"><p class="caption">
+Figure 6. Kaplan-Meier curves (95% confidence bands) of the risk groups
+of each model on the test set.
 </p>
 </div>
 </div>

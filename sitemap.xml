@@ -16,6 +16,7 @@
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/add_test_features.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/aggregate_results.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/apply_scaling.html</loc></url>
+<url><loc>https://verapancaldilab.github.io/pipeML/reference/baseline_plots.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/bootstrap_auc.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/bootstrap_scores.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/build_fold_features.html</loc></url>
@@ -55,7 +56,6 @@
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/compute_cv_CINDEX.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/compute_k_fold_CV.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/compute_k_fold_CV_survival.html</loc></url>
-<url><loc>https://verapancaldilab.github.io/pipeML/reference/compute_label_shuffle.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/compute_leaderboard.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/compute_lodo.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/compute_ml_survival.html</loc></url>
@@ -70,6 +70,7 @@
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/construct_stratified_cohort_folds.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/counts_example.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/covariate_test_fun.html</loc></url>
+<url><loc>https://verapancaldilab.github.io/pipeML/reference/cv_metric_value.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/cv_metrics_or_null.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/data_example_classification.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/data_example_survival.html</loc></url>
@@ -98,7 +99,6 @@
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/gsva_against_reference.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/impute_median.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/index.html</loc></url>
-<url><loc>https://verapancaldilab.github.io/pipeML/reference/label_shuffle.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/load_gene_sets.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/log_cpm.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/log_expression.html</loc></url>
@@ -154,6 +154,7 @@
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/risk_group_columns.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/risk_group_metrics.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/roc_at_grid.html</loc></url>
+<url><loc>https://verapancaldilab.github.io/pipeML/reference/roc_points.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/run_easier.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/run_fold_function.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/run_gsva.html</loc></url>
@@ -168,6 +169,9 @@
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/select_model.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/selected_model_name.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/setup_covariates.html</loc></url>
+<url><loc>https://verapancaldilab.github.io/pipeML/reference/shuffle_summary.html</loc></url>
+<url><loc>https://verapancaldilab.github.io/pipeML/reference/shuffle_test.html</loc></url>
+<url><loc>https://verapancaldilab.github.io/pipeML/reference/shuffle_training.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/soft_power.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/spls_model.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/ssgsea_scores.html</loc></url>

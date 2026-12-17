@@ -55,26 +55,10 @@ res_ready <- train_models(features_train = X[train_idx, ],
                           k_folds = 3,
                           n_rep = 1,
                           custom_features = prepare_pca_folds(tunable = list(n_components = c(2, 4))))
-#> 
-#> Running ML models with fold 1 
-#> 
-#> Running ML models with fold 2 
-#> 
-#> Running ML models with fold 3 
-#> 
-#> Running LASSO ....................
-#> 
-#> Running KNN ....................
-#> Best ML model found:  LASSO 
-#> Returning model trained
 res_ready$Custom_output$Parameters
 #>   n_components
 #> 1            4
 pred_ready <- compute_prediction(res_ready, X[-train_idx, ], target_var = y[-train_idx])
-#> Building the features of the test samples with what was learned on the training samples...
-#> Predicting target variable using provided ML model.................................................
-#> 
-#> Prediction finished!.................................................
 ```
 
 ## **Writing your own fold function**
@@ -215,18 +199,6 @@ res_own <- train_models(features_train = X[train_idx, ],
                         k_folds = 3,
                         n_rep = 1,
                         custom_features = my_pca_folds)
-#> 
-#> Running ML models with fold 1 
-#> 
-#> Running ML models with fold 2 
-#> 
-#> Running ML models with fold 3 
-#> 
-#> Running LASSO ....................
-#> 
-#> Running KNN ....................
-#> Best ML model found:  LASSO 
-#> Returning model trained
 res_own$Custom_output$Parameters
 #>   n_pc
 #> 1    4
@@ -247,10 +219,6 @@ components computed inside each fold.
 ``` r
 
 pred_own <- compute_prediction(res_own, X[-train_idx, ], target_var = y[-train_idx])
-#> Building the features of the test samples with what was learned on the training samples...
-#> Predicting target variable using provided ML model.................................................
-#> 
-#> Prediction finished!.................................................
 plot_classification_performance(pred_own)$ROC
 ```
 
@@ -351,63 +319,6 @@ genes, means, SDs and loadings learned on the training samples, and
 `modules` is kept so that you can see, in `res$Custom_output`, which
 genes make each feature of the final model.
 
-### Returning several things for `project()`
-
-The next examples use the data of the PCA example and this training
-call:
-
-``` r
-
-run <- function(custom_features, ...) {
-  train_models(features_train = X[train_idx, ], target_var = y[train_idx], task_type = "classification",
-               positive_class = "1", methods = "LASSO", k_folds = 3, n_rep = 1,
-               custom_features = custom_features, ...)
-}
-```
-
-`fit()` can return as many elements as `project()` needs: they are given
-to `project()` in `fitted` and kept in `res$Custom_output`. Here the
-features are standardized, grouped by k-means on their correlation, and
-each group is summarized by the mean of its features, so `project()`
-needs the training means, SDs and groups:
-
-``` r
-
-group_project <- function(fitted, x) {
-  z <- sweep(sweep(as.matrix(x[, names(fitted$center)]), 2, fitted$center), 2, fitted$scale, "/")
-  sapply(fitted$groups, function(g) rowMeans(z[, g, drop = FALSE]))
-}
-group_fit <- function(x, k) {
-  center <- colMeans(x)
-  scale <- apply(x, 2, stats::sd)
-  z <- sweep(sweep(as.matrix(x), 2, center), 2, scale, "/")
-  cluster <- stats::kmeans(stats::cor(z), centers = k, nstart = 10)$cluster    # features grouped by correlation
-  groups <- split(names(cluster), paste0("Group", cluster))
-  fitted <- list(center = center, scale = scale, groups = groups)               # everything project() needs
-  c(list(features = group_project(fitted, x)), fitted)
-}
-
-set.seed(1)
-res_groups <- run(fold_features(group_fit, group_project, tunable = list(k = c(2, 3))))
-#> 
-#> Running ML models with fold 1 
-#> 
-#> Running ML models with fold 2 
-#> 
-#> Running ML models with fold 3 
-#> 
-#> Running LASSO ....................
-#> Best ML model found:  LASSO 
-#> Returning model trained
-res_groups$Custom_output$groups      # features of each group in the final model
-#> $Group1
-#> [1] "Cl.thickness"    "Cell.size"       "Cell.shape"      "Marg.adhesion"  
-#> [5] "Epith.c.size"    "Bare.nuclei"     "Bl.cromatin"     "Normal.nucleoli"
-#> 
-#> $Group2
-#> [1] "Mitoses"
-```
-
 ### Using the outcome
 
 Analyses that use the outcome (differential expression, univariate
@@ -428,17 +339,10 @@ top_t_folds <- fold_features(
   project = function(fitted, x) x[, fitted$keep, drop = FALSE],
   tunable = list(n = c(3, 6)))
 
-res_top <- run(top_t_folds)
-#> 
-#> Running ML models with fold 1 
-#> 
-#> Running ML models with fold 2 
-#> 
-#> Running ML models with fold 3 
-#> 
-#> Running LASSO ....................
-#> Best ML model found:  LASSO 
-#> Returning model trained
+res_top <- train_models(features_train = X[train_idx, ], target_var = y[train_idx],
+                        task_type = "classification", positive_class = "1",
+                        methods = "LASSO", k_folds = 3, n_rep = 1,
+                        custom_features = top_t_folds)
 res_top$Custom_output$keep
 #> [1] "Cell.shape"      "Bare.nuclei"     "Cell.size"       "Bl.cromatin"    
 #> [5] "Cl.thickness"    "Normal.nucleoli"
@@ -470,17 +374,11 @@ center_fit <- function(x, cohort) {
   c(list(features = center_project(fitted, x, cohort)), fitted)
 }
 
-res_cohort <- run(fold_features(center_fit, center_project), batch_var = cohort[train_idx])
-#> 
-#> Running ML models with fold 1 
-#> 
-#> Running ML models with fold 2 
-#> 
-#> Running ML models with fold 3 
-#> 
-#> Running LASSO ....................
-#> Best ML model found:  LASSO 
-#> Returning model trained
+res_cohort <- train_models(features_train = X[train_idx, ], target_var = y[train_idx],
+                           task_type = "classification", positive_class = "1",
+                           methods = "LASSO", k_folds = 3, n_rep = 1,
+                           custom_features = fold_features(center_fit, center_project),
+                           batch_var = cohort[train_idx])
 names(res_cohort$Custom_output$means)
 #> [1] "A" "B" "C"
 ```
@@ -493,17 +391,11 @@ are applied, inside the folds, to the features built by your functions:
 
 ``` r
 
-res_scaled <- run(my_pca_folds, scaling = "pooled", feature_selection = "auc")
-#> 
-#> Running ML models with fold 1 
-#> 
-#> Running ML models with fold 2 
-#> 
-#> Running ML models with fold 3 
-#> 
-#> Running LASSO ....................
-#> Best ML model found:  LASSO 
-#> Returning model trained
+res_scaled <- train_models(features_train = X[train_idx, ], target_var = y[train_idx],
+                           task_type = "classification", positive_class = "1",
+                           methods = "LASSO", k_folds = 3, n_rep = 1,
+                           custom_features = my_pca_folds,
+                           scaling = "pooled", feature_selection = "auc")
 res_scaled$Custom_output$Selected_features
-#> [1] "PC1" "PC2" "PC4" "PC3"
+#> [1] "PC1" "PC2"
 ```

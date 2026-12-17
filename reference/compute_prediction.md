@@ -164,6 +164,15 @@ more for each):
   must contain the variables of the baselines. Draw it with
   [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md).
 
+- `Label_shuffle`:
+
+  Only for models trained with `train_models(shuffle_labels = TRUE)`:
+  the `Summary` and `Null_distribution` of
+  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md),
+  with the test AUROC (survival: C-index) of the model selected in each
+  shuffle (`Test_AUROC`, `Test_CINDEX`) and its p-value. Draw it with
+  [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md).
+
 For classification, the points of the ROC and precision-recall curves
 (attribute `"metrics"`) and their 95% bootstrap bands (attribute
 `"curve_bands"`) are kept for

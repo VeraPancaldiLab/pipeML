@@ -77,14 +77,12 @@ Compare and choose the models:
   every model on the test set.
 - [`select_model()`](https://verapancaldilab.github.io/pipeML/reference/select_model.md):
   make another trained model the selected one.
-- [`compute_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/compute_label_shuffle.md)
+- `train_models(baselines = )`, `train_models(shuffle_labels = TRUE)`
   and
-  [`plot_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/plot_label_shuffle.md):
-  the whole pipeline rerun on shuffled training labels (chance level).
-- `train_models(baselines = )` and
   [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md):
   baseline models (clinical variables, a signature) compared with the
-  main model on the same test samples.
+  main model on the same test samples, and the whole pipeline rerun on
+  shuffled training labels (chance level).
 
 Explain the model:
 
@@ -119,15 +117,15 @@ Features built inside the folds:
 - [`fold_features()`](https://verapancaldilab.github.io/pipeML/reference/fold_features.md):
   turn your own analysis into a fold function.
 
-Several cohorts and fold processing:
+Several cohorts:
 
 - [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md):
   leave-one-dataset-out validation across cohorts in one call.
-- [`with_fold_processing()`](https://verapancaldilab.github.io/pipeML/reference/with_fold_processing.md)
-  and
-  [`prepare_test_features()`](https://verapancaldilab.github.io/pipeML/reference/prepare_test_features.md):
-  imputation, feature selection and scaling learned inside each fold,
-  and applied to new samples.
+
+Imputation, feature selection and scaling are learned inside each fold
+with `train_models(impute = , feature_selection = , scaling = )`, and
+applied to the test samples by
+[`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md).
 
 Classification and survival share the same options: choice of models and
 grids, random search, stacked ensemble, decision threshold, clinical
@@ -143,8 +141,8 @@ workflows are written to a temporary folder and removed once read.
 
 | Workflow | When to use it | Tutorial |
 |----|----|----|
-| **Standard** | Your features are fixed values per sample (e.g. clinical variables, cell-type proportions computed per sample). | Classification, Survival analysis |
-| **Leave-One-Dataset-Out** | Your samples come from several cohorts and you want to test generalization across them. | Multi-cohort validation (LODO) |
+| **Standard** | Your features are fixed values per sample (e.g. clinical variables, cell-type proportions computed per sample). | Classification tasks, Survival tasks |
+| **Leave-One-Dataset-Out** | Your samples come from several cohorts and you want to test generalization across them. | Multi-cohort analysis |
 | **Custom folds** | Your features are global dataset features, computed from several samples at once (e.g. differential expression, PCA, co-expression modules, gene set scores), so they must be learned inside each fold to avoid leakage. Use a prebuilt fold function or write your own; its parameters can be tuned. | Leakage-aware custom cross-validation, Prebuilt fold functions for omics data |
 
 All workflows work for classification and survival tasks, and all of
@@ -156,15 +154,15 @@ article](https://verapancaldilab.github.io/pipeML/articles/a3_shap.md)).
 Step-by-step tutorials are available in the **Articles** section of the
 navigation bar:
 
-- **Classification** — train, tune and select classification models,
-  predict on a test set, compare the models, shuffled labels, and the
-  options of
+- **Classification tasks** — train, tune and select classification
+  models, predict on a test set, compare the models, shuffled labels,
+  and the options of
   [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
-- **Survival analysis** — the same workflow for time-to-event outcomes,
+- **Survival tasks** — the same workflow for time-to-event outcomes,
   with risk groups and Kaplan-Meier curves
-- **Interpreting models** — SHAP values, permutation importance and
-  partial dependence
-- **Multi-cohort validation** — leave-one-dataset-out validation across
+- **Interpreting models with SHAP values** — SHAP values, permutation
+  importance and partial dependence
+- **Multi-cohort analysis** — leave-one-dataset-out validation across
   cohorts
 - **Leakage-aware custom cross-validation** — recompute sample-dependent
   features inside each fold, with or without tunable parameters, and

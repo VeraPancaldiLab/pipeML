@@ -24,7 +24,7 @@ test data
 
 Uncertainty of the cross-validation performance, performance of all the
 models on new data, choice of another model, and comparison with
-shuffled labels and baseline models
+baseline models and shuffled labels
 
 - [`compute_leaderboard()`](https://verapancaldilab.github.io/pipeML/reference/compute_leaderboard.md)
   : Compare the cross-validation performance of the trained models
@@ -32,10 +32,6 @@ shuffled labels and baseline models
   : Predict test samples with several of the trained models
 - [`select_model()`](https://verapancaldilab.github.io/pipeML/reference/select_model.md)
   : Use another of the trained models
-- [`compute_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/compute_label_shuffle.md)
-  : Performance of the whole pipeline with shuffled training labels
-- [`plot_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/plot_label_shuffle.md)
-  : Plot the performance with shuffled training labels
 - [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md)
   : Plot the comparison with the baseline models
 
@@ -52,18 +48,12 @@ Model interpretability
 - [`plot_partial_dependence()`](https://verapancaldilab.github.io/pipeML/reference/plot_partial_dependence.md)
   : Partial dependence plot
 
-## Multi-cohort validation and fold-aware processing
+## Multi-cohort analysis
 
-Leave-one-dataset-out validation, and processing learned inside the
-folds
+Leave-one-dataset-out validation
 
 - [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
   : Leave-one-dataset-out (LODO) training and prediction
-- [`with_fold_processing()`](https://verapancaldilab.github.io/pipeML/reference/with_fold_processing.md)
-  : Add feature selection and scaling to a fold construction function
-- [`prepare_test_features()`](https://verapancaldilab.github.io/pipeML/reference/prepare_test_features.md)
-  : Apply the imputation, feature selection and scaling learned on the
-  training samples to new samples
 
 ## Features built inside the folds
 
