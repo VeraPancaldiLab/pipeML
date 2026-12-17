@@ -56,7 +56,7 @@ omics methods can be added without changing the rest of the pipeline.
 validation, model comparison, prediction and interpretation) and
 integrates with R/Bioconductor workflows.
 
-![](reference/figures/pipeML.svg?raw=true)
+![](reference/figures/MLpipeline.png?raw=true)
 
 *Figure 1. General structure of the `pipeML` machine learning pipeline.*
 
