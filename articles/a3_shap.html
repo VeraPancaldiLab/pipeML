@@ -144,20 +144,7 @@ tuned hyperparameters are not affected, as they come from the folds.</p>
 <span>                    task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
 <span>                    positive_class <span class="op">=</span> <span class="st">"1"</span>,</span>
 <span>                    k_folds <span class="op">=</span> <span class="fl">3</span>,</span>
-<span>                    n_rep <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Registered S3 methods overwritten by 'spls':</span></span>
-<span><span class="co">#&gt;   method         from </span></span>
-<span><span class="co">#&gt;   predict.splsda caret</span></span>
-<span><span class="co">#&gt;   print.splsda   caret</span></span>
-<span><span class="co">#&gt; 1Number of variables: 9 </span></span>
-<span><span class="co">#&gt; Number of observations: 479 </span></span>
-<span><span class="co">#&gt; Number of classes: 2 </span></span>
-<span><span class="co">#&gt; Estimating optimal shrinkage intensity lambda.freq (frequencies): 0.025 </span></span>
-<span><span class="co">#&gt; Estimating variances (pooled across classes)</span></span>
-<span><span class="co">#&gt; Estimating optimal shrinkage intensity lambda.var (variance vector): 0.121 </span></span>
-<span><span class="co">#&gt; Computing inverse correlation matrix (pooled across classes)</span></span>
-<span><span class="co">#&gt; Specified shrinkage intensity lambda (correlation matrix): 0.5 </span></span>
-<span><span class="co">#&gt; Prediction uses 9 features.</span></span></code></pre></div>
+<span>                    n_rep <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span>
 <span><span class="va">shap</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_shap_values.html">compute_shap_values</a></span><span class="op">(</span>model_trained <span class="op">=</span> <span class="va">res</span><span class="op">)</span></span>

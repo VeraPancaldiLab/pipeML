@@ -69,19 +69,6 @@ res <- train_models(features_train = X[train_idx, ],
                     positive_class = "1",
                     k_folds = 3,
                     n_rep = 1)
-#> Registered S3 methods overwritten by 'spls':
-#>   method         from 
-#>   predict.splsda caret
-#>   print.splsda   caret
-#> 1Number of variables: 9 
-#> Number of observations: 479 
-#> Number of classes: 2 
-#> Estimating optimal shrinkage intensity lambda.freq (frequencies): 0.025 
-#> Estimating variances (pooled across classes)
-#> Estimating optimal shrinkage intensity lambda.var (variance vector): 0.121 
-#> Computing inverse correlation matrix (pooled across classes)
-#> Specified shrinkage intensity lambda (correlation matrix): 0.5 
-#> Prediction uses 9 features.
 ```
 
 ``` r

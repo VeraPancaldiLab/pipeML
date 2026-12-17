@@ -155,7 +155,8 @@ decision rule, not only the ranking, transfers to a new cohort. With
 from models that did not see their cohort, as the held-out cohort.
 `Pooled_metrics` gives, for each model, its metrics over all the
 held-out cohorts together (the sums of its true and false positives and
-negatives in the cohorts):
+negatives in the cohorts); here its sensitivity and specificity (it also
+has PPV, NPV, balanced accuracy, F1 and MCC):
 
 ``` r
 
@@ -170,29 +171,15 @@ lodo$Performance[, c("Cohort", "Model", "Threshold", "Test_Sensitivity", "Test_S
 #> 7 Cohort3 LASSO 0.5465775        1.0000000       0.00000000
 #> 8 Cohort3   KNN 0.1666667        1.0000000       0.07142857
 #> 9 Cohort3  CART 0.1875000        1.0000000       0.00000000
-lodo$Pooled_metrics
-#>    Model Threshold           Metric    Estimate       Lower      Upper
-#> 1  LASSO        NA      Sensitivity  0.80769231  0.71153846 0.90384615
-#> 2  LASSO        NA      Specificity  0.21052632  0.07894737 0.34210526
-#> 3  LASSO        NA              PPV  0.58333333  0.53521127 0.63492600
-#> 4  LASSO        NA              NPV  0.44444444  0.23518100 0.66666667
-#> 5  LASSO        NA BalancedAccuracy  0.50910931  0.43117409 0.59311741
-#> 6  LASSO        NA               F1  0.67741935  0.61157025 0.73951234
-#> 7  LASSO        NA              MCC  0.02249606 -0.18069120 0.22326003
-#> 8    KNN        NA      Sensitivity  0.63461538  0.50000000 0.76923077
-#> 9    KNN        NA      Specificity  0.26315789  0.13157895 0.42105263
-#> 10   KNN        NA              PPV  0.54098361  0.46666667 0.60871264
-#> 11   KNN        NA              NPV  0.34482759  0.19442204 0.48387097
-#> 12   KNN        NA BalancedAccuracy  0.44888664  0.35172065 0.54352227
-#> 13   KNN        NA               F1  0.58407080  0.48647386 0.66666667
-#> 14   KNN        NA              MCC -0.10804234 -0.31200964 0.09058702
-#> 15  CART        NA      Sensitivity  0.78846154  0.67307692 0.88509615
-#> 16  CART        NA      Specificity  0.18421053  0.07894737 0.31578947
-#> 17  CART        NA              PPV  0.56944444  0.51938413 0.61973168
-#> 18  CART        NA              NPV  0.38888889  0.18181818 0.60000000
-#> 19  CART        NA BalancedAccuracy  0.48633603  0.40232794 0.56781377
-#> 20  CART        NA               F1  0.66129032  0.58620690 0.72307692
-#> 21  CART        NA              MCC -0.03374410 -0.23447106 0.16421061
+pooled <- lodo$Pooled_metrics
+pooled[pooled$Metric %in% c("Sensitivity", "Specificity"), ]
+#>    Model Threshold      Metric  Estimate      Lower     Upper
+#> 1  LASSO        NA Sensitivity 0.8076923 0.71153846 0.9038462
+#> 2  LASSO        NA Specificity 0.2105263 0.07894737 0.3421053
+#> 8    KNN        NA Sensitivity 0.6346154 0.50000000 0.7692308
+#> 9    KNN        NA Specificity 0.2631579 0.13157895 0.4210526
+#> 15  CART        NA Sensitivity 0.7884615 0.67307692 0.8850962
+#> 16  CART        NA Specificity 0.1842105 0.07894737 0.3157895
 ```
 
 It also draws the curves of all the models in one held-out cohort

@@ -157,20 +157,7 @@ score and log-loss how close its probabilities are to the outcomes
 <span>                    positive_class <span class="op">=</span> <span class="st">"1"</span>,</span>
 <span>                    metric <span class="op">=</span> <span class="st">"AUROC"</span>,</span>
 <span>                    k_folds <span class="op">=</span> <span class="fl">3</span>,</span>
-<span>                    n_rep <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Registered S3 methods overwritten by 'spls':</span></span>
-<span><span class="co">#&gt;   method         from </span></span>
-<span><span class="co">#&gt;   predict.splsda caret</span></span>
-<span><span class="co">#&gt;   print.splsda   caret</span></span>
-<span><span class="co">#&gt; 1Number of variables: 9 </span></span>
-<span><span class="co">#&gt; Number of observations: 479 </span></span>
-<span><span class="co">#&gt; Number of classes: 2 </span></span>
-<span><span class="co">#&gt; Estimating optimal shrinkage intensity lambda.freq (frequencies): 0.025 </span></span>
-<span><span class="co">#&gt; Estimating variances (pooled across classes)</span></span>
-<span><span class="co">#&gt; Estimating optimal shrinkage intensity lambda.var (variance vector): 0.121 </span></span>
-<span><span class="co">#&gt; Computing inverse correlation matrix (pooled across classes)</span></span>
-<span><span class="co">#&gt; Specified shrinkage intensity lambda (correlation matrix): 0.5 </span></span>
-<span><span class="co">#&gt; Prediction uses 9 features.</span></span></code></pre></div>
+<span>                    n_rep <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 <p>Printing the result gives the selected model and its cross-validation
 performance:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -669,42 +656,174 @@ test set. Its <code>Chance_pvalue</code> is computed as in
 with the max-T correction for the number of models:</p>
 <div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pred_models</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction_models.html">compute_prediction_models</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">X_test</span>, <span class="va">y_test</span><span class="op">)</span></span>
-<span><span class="va">pred_models</span><span class="op">$</span><span class="va">Summary</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Model"</span>, <span class="st">"Selected"</span>, <span class="st">"CV_AUROC"</span>, <span class="st">"Test_AUROC"</span>, <span class="st">"Test_AUROC_lower"</span>,</span>
-<span>                        <span class="st">"Test_AUROC_upper"</span>, <span class="st">"Chance_pvalue"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt;          Model Selected  CV_AUROC Test_AUROC Test_AUROC_lower Test_AUROC_upper</span></span>
-<span><span class="co">#&gt; 1        RIDGE     TRUE 0.9957989  0.9951691        0.9871542        1.0000000</span></span>
-<span><span class="co">#&gt; 2          SDA    FALSE 0.9957949  0.9944005        0.9862731        0.9996734</span></span>
-<span><span class="co">#&gt; 3   SVM_radial    FALSE 0.9957425  0.9945103        0.9862676        0.9994538</span></span>
-<span><span class="co">#&gt; 4       GLMNET    FALSE 0.9957416  0.9954985        0.9890179        0.9997804</span></span>
-<span><span class="co">#&gt; 5       SPLSDA    FALSE 0.9955073  0.9948397        0.9879227        1.0000000</span></span>
-<span><span class="co">#&gt; 6          PAM    FALSE 0.9954025  0.9939614        0.9859464        0.9995608</span></span>
-<span><span class="co">#&gt; 7   SVM_linear    FALSE 0.9953471  0.9959376        0.9898990        0.9998902</span></span>
-<span><span class="co">#&gt; 8        LASSO    FALSE 0.9948914  0.9936320        0.9847387        1.0000000</span></span>
-<span><span class="co">#&gt; 9       RANGER    FALSE 0.9930845  0.9950593        0.9875906        1.0000000</span></span>
-<span><span class="co">#&gt; 10 NAIVE_BAYES    FALSE 0.9930341  0.9935222        0.9848430        0.9993412</span></span>
-<span><span class="co">#&gt; 11         KNN    FALSE 0.9918849  0.9921498        0.9795784        0.9997255</span></span>
-<span><span class="co">#&gt; 12     XGboost    FALSE 0.9902445  0.9906675        0.9782554        0.9998902</span></span>
-<span><span class="co">#&gt; 13          RF    FALSE 0.9900715  0.9933575        0.9831920        0.9998902</span></span>
-<span><span class="co">#&gt; 14         BAG    FALSE 0.9851775  0.9947299        0.9869304        0.9995622</span></span>
-<span><span class="co">#&gt; 15         C50    FALSE 0.9842453  0.9954985        0.9885815        0.9995608</span></span>
-<span><span class="co">#&gt; 16        CART    FALSE 0.9428797  0.9425231        0.8984752        0.9785944</span></span>
-<span><span class="co">#&gt;    Chance_pvalue</span></span>
-<span><span class="co">#&gt; 1    0.000999001</span></span>
-<span><span class="co">#&gt; 2    0.000999001</span></span>
-<span><span class="co">#&gt; 3    0.000999001</span></span>
-<span><span class="co">#&gt; 4    0.000999001</span></span>
-<span><span class="co">#&gt; 5    0.000999001</span></span>
-<span><span class="co">#&gt; 6    0.000999001</span></span>
-<span><span class="co">#&gt; 7    0.000999001</span></span>
-<span><span class="co">#&gt; 8    0.000999001</span></span>
-<span><span class="co">#&gt; 9    0.000999001</span></span>
-<span><span class="co">#&gt; 10   0.000999001</span></span>
-<span><span class="co">#&gt; 11   0.000999001</span></span>
-<span><span class="co">#&gt; 12   0.000999001</span></span>
-<span><span class="co">#&gt; 13   0.000999001</span></span>
-<span><span class="co">#&gt; 14   0.000999001</span></span>
-<span><span class="co">#&gt; 15   0.000999001</span></span>
-<span><span class="co">#&gt; 16   0.000999001</span></span></code></pre></div>
+<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">pred_models</span><span class="op">$</span><span class="va">Summary</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Model"</span>, <span class="st">"Selected"</span>, <span class="st">"CV_AUROC"</span>, <span class="st">"Test_AUROC"</span>, <span class="st">"Test_AUROC_lower"</span>,</span>
+<span>                                     <span class="st">"Test_AUROC_upper"</span>, <span class="st">"Chance_pvalue"</span><span class="op">)</span><span class="op">]</span>, digits <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<colgroup>
+<col width="13%">
+<col width="10%">
+<col width="10%">
+<col width="12%">
+<col width="19%">
+<col width="19%">
+<col width="15%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Model</th>
+<th align="left">Selected</th>
+<th align="right">CV_AUROC</th>
+<th align="right">Test_AUROC</th>
+<th align="right">Test_AUROC_lower</th>
+<th align="right">Test_AUROC_upper</th>
+<th align="right">Chance_pvalue</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">RIDGE</td>
+<td align="left">TRUE</td>
+<td align="right">0.996</td>
+<td align="right">0.995</td>
+<td align="right">0.987</td>
+<td align="right">1.000</td>
+<td align="right">0.001</td>
+</tr>
+<tr class="even">
+<td align="left">SDA</td>
+<td align="left">FALSE</td>
+<td align="right">0.996</td>
+<td align="right">0.994</td>
+<td align="right">0.986</td>
+<td align="right">1.000</td>
+<td align="right">0.001</td>
+</tr>
+<tr class="odd">
+<td align="left">SVM_radial</td>
+<td align="left">FALSE</td>
+<td align="right">0.996</td>
+<td align="right">0.995</td>
+<td align="right">0.986</td>
+<td align="right">0.999</td>
+<td align="right">0.001</td>
+</tr>
+<tr class="even">
+<td align="left">GLMNET</td>
+<td align="left">FALSE</td>
+<td align="right">0.996</td>
+<td align="right">0.995</td>
+<td align="right">0.989</td>
+<td align="right">1.000</td>
+<td align="right">0.001</td>
+</tr>
+<tr class="odd">
+<td align="left">SPLSDA</td>
+<td align="left">FALSE</td>
+<td align="right">0.996</td>
+<td align="right">0.995</td>
+<td align="right">0.988</td>
+<td align="right">1.000</td>
+<td align="right">0.001</td>
+</tr>
+<tr class="even">
+<td align="left">PAM</td>
+<td align="left">FALSE</td>
+<td align="right">0.995</td>
+<td align="right">0.994</td>
+<td align="right">0.986</td>
+<td align="right">1.000</td>
+<td align="right">0.001</td>
+</tr>
+<tr class="odd">
+<td align="left">SVM_linear</td>
+<td align="left">FALSE</td>
+<td align="right">0.995</td>
+<td align="right">0.996</td>
+<td align="right">0.990</td>
+<td align="right">1.000</td>
+<td align="right">0.001</td>
+</tr>
+<tr class="even">
+<td align="left">LASSO</td>
+<td align="left">FALSE</td>
+<td align="right">0.995</td>
+<td align="right">0.994</td>
+<td align="right">0.985</td>
+<td align="right">1.000</td>
+<td align="right">0.001</td>
+</tr>
+<tr class="odd">
+<td align="left">RANGER</td>
+<td align="left">FALSE</td>
+<td align="right">0.993</td>
+<td align="right">0.995</td>
+<td align="right">0.988</td>
+<td align="right">1.000</td>
+<td align="right">0.001</td>
+</tr>
+<tr class="even">
+<td align="left">NAIVE_BAYES</td>
+<td align="left">FALSE</td>
+<td align="right">0.993</td>
+<td align="right">0.994</td>
+<td align="right">0.985</td>
+<td align="right">0.999</td>
+<td align="right">0.001</td>
+</tr>
+<tr class="odd">
+<td align="left">KNN</td>
+<td align="left">FALSE</td>
+<td align="right">0.992</td>
+<td align="right">0.992</td>
+<td align="right">0.980</td>
+<td align="right">1.000</td>
+<td align="right">0.001</td>
+</tr>
+<tr class="even">
+<td align="left">XGboost</td>
+<td align="left">FALSE</td>
+<td align="right">0.990</td>
+<td align="right">0.991</td>
+<td align="right">0.978</td>
+<td align="right">1.000</td>
+<td align="right">0.001</td>
+</tr>
+<tr class="odd">
+<td align="left">RF</td>
+<td align="left">FALSE</td>
+<td align="right">0.990</td>
+<td align="right">0.993</td>
+<td align="right">0.983</td>
+<td align="right">1.000</td>
+<td align="right">0.001</td>
+</tr>
+<tr class="even">
+<td align="left">BAG</td>
+<td align="left">FALSE</td>
+<td align="right">0.985</td>
+<td align="right">0.995</td>
+<td align="right">0.987</td>
+<td align="right">1.000</td>
+<td align="right">0.001</td>
+</tr>
+<tr class="odd">
+<td align="left">C50</td>
+<td align="left">FALSE</td>
+<td align="right">0.984</td>
+<td align="right">0.995</td>
+<td align="right">0.989</td>
+<td align="right">1.000</td>
+<td align="right">0.001</td>
+</tr>
+<tr class="even">
+<td align="left">CART</td>
+<td align="left">FALSE</td>
+<td align="right">0.943</td>
+<td align="right">0.943</td>
+<td align="right">0.898</td>
+<td align="right">0.979</td>
+<td align="right">0.001</td>
+</tr>
+</tbody>
+</table>
 <div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">curves_models</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_classification_performance.html">plot_classification_performance</a></span><span class="op">(</span><span class="va">pred_models</span>, models <span class="op">=</span> <span class="va">pred_models</span><span class="op">$</span><span class="va">Summary</span><span class="op">$</span><span class="va">Model</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">curves_models</span><span class="op">$</span><span class="va">ROC</span></span></code></pre></div>

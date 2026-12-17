@@ -75,19 +75,6 @@ res <- train_models(features_train = X_train,
                     metric = "AUROC",
                     k_folds = 3,
                     n_rep = 1)
-#> Registered S3 methods overwritten by 'spls':
-#>   method         from 
-#>   predict.splsda caret
-#>   print.splsda   caret
-#> 1Number of variables: 9 
-#> Number of observations: 479 
-#> Number of classes: 2 
-#> Estimating optimal shrinkage intensity lambda.freq (frequencies): 0.025 
-#> Estimating variances (pooled across classes)
-#> Estimating optimal shrinkage intensity lambda.var (variance vector): 0.121 
-#> Computing inverse correlation matrix (pooled across classes)
-#> Specified shrinkage intensity lambda (correlation matrix): 0.5 
-#> Prediction uses 9 features.
 ```
 
 Printing the result gives the selected model and its cross-validation
@@ -523,43 +510,28 @@ number of models:
 ``` r
 
 pred_models <- compute_prediction_models(res, X_test, y_test)
-pred_models$Summary[, c("Model", "Selected", "CV_AUROC", "Test_AUROC", "Test_AUROC_lower",
-                        "Test_AUROC_upper", "Chance_pvalue")]
-#>          Model Selected  CV_AUROC Test_AUROC Test_AUROC_lower Test_AUROC_upper
-#> 1        RIDGE     TRUE 0.9957989  0.9951691        0.9871542        1.0000000
-#> 2          SDA    FALSE 0.9957949  0.9944005        0.9862731        0.9996734
-#> 3   SVM_radial    FALSE 0.9957425  0.9945103        0.9862676        0.9994538
-#> 4       GLMNET    FALSE 0.9957416  0.9954985        0.9890179        0.9997804
-#> 5       SPLSDA    FALSE 0.9955073  0.9948397        0.9879227        1.0000000
-#> 6          PAM    FALSE 0.9954025  0.9939614        0.9859464        0.9995608
-#> 7   SVM_linear    FALSE 0.9953471  0.9959376        0.9898990        0.9998902
-#> 8        LASSO    FALSE 0.9948914  0.9936320        0.9847387        1.0000000
-#> 9       RANGER    FALSE 0.9930845  0.9950593        0.9875906        1.0000000
-#> 10 NAIVE_BAYES    FALSE 0.9930341  0.9935222        0.9848430        0.9993412
-#> 11         KNN    FALSE 0.9918849  0.9921498        0.9795784        0.9997255
-#> 12     XGboost    FALSE 0.9902445  0.9906675        0.9782554        0.9998902
-#> 13          RF    FALSE 0.9900715  0.9933575        0.9831920        0.9998902
-#> 14         BAG    FALSE 0.9851775  0.9947299        0.9869304        0.9995622
-#> 15         C50    FALSE 0.9842453  0.9954985        0.9885815        0.9995608
-#> 16        CART    FALSE 0.9428797  0.9425231        0.8984752        0.9785944
-#>    Chance_pvalue
-#> 1    0.000999001
-#> 2    0.000999001
-#> 3    0.000999001
-#> 4    0.000999001
-#> 5    0.000999001
-#> 6    0.000999001
-#> 7    0.000999001
-#> 8    0.000999001
-#> 9    0.000999001
-#> 10   0.000999001
-#> 11   0.000999001
-#> 12   0.000999001
-#> 13   0.000999001
-#> 14   0.000999001
-#> 15   0.000999001
-#> 16   0.000999001
+knitr::kable(pred_models$Summary[, c("Model", "Selected", "CV_AUROC", "Test_AUROC", "Test_AUROC_lower",
+                                     "Test_AUROC_upper", "Chance_pvalue")], digits = 3)
 ```
+
+| Model | Selected | CV_AUROC | Test_AUROC | Test_AUROC_lower | Test_AUROC_upper | Chance_pvalue |
+|:---|:---|---:|---:|---:|---:|---:|
+| RIDGE | TRUE | 0.996 | 0.995 | 0.987 | 1.000 | 0.001 |
+| SDA | FALSE | 0.996 | 0.994 | 0.986 | 1.000 | 0.001 |
+| SVM_radial | FALSE | 0.996 | 0.995 | 0.986 | 0.999 | 0.001 |
+| GLMNET | FALSE | 0.996 | 0.995 | 0.989 | 1.000 | 0.001 |
+| SPLSDA | FALSE | 0.996 | 0.995 | 0.988 | 1.000 | 0.001 |
+| PAM | FALSE | 0.995 | 0.994 | 0.986 | 1.000 | 0.001 |
+| SVM_linear | FALSE | 0.995 | 0.996 | 0.990 | 1.000 | 0.001 |
+| LASSO | FALSE | 0.995 | 0.994 | 0.985 | 1.000 | 0.001 |
+| RANGER | FALSE | 0.993 | 0.995 | 0.988 | 1.000 | 0.001 |
+| NAIVE_BAYES | FALSE | 0.993 | 0.994 | 0.985 | 0.999 | 0.001 |
+| KNN | FALSE | 0.992 | 0.992 | 0.980 | 1.000 | 0.001 |
+| XGboost | FALSE | 0.990 | 0.991 | 0.978 | 1.000 | 0.001 |
+| RF | FALSE | 0.990 | 0.993 | 0.983 | 1.000 | 0.001 |
+| BAG | FALSE | 0.985 | 0.995 | 0.987 | 1.000 | 0.001 |
+| C50 | FALSE | 0.984 | 0.995 | 0.989 | 1.000 | 0.001 |
+| CART | FALSE | 0.943 | 0.943 | 0.898 | 0.979 | 0.001 |
 
 ``` r
 
