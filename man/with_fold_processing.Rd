@@ -61,21 +61,4 @@ with \code{prepare_test_features()}: \code{train_models()} stores this step with
 The wrapped function takes an extra argument \code{cohort} (cohort of each row of \code{data}), needed for
 \code{scaling = "within_cohort"} and \code{"combat"}: \code{train_models()} gives it \code{batch_var}.
 }
-\examples{
-data(data_example_classification)
-X <- data_example_classification[, setdiff(colnames(data_example_classification), "target")]
-y <- data_example_classification$target
-set.seed(123)
-train_idx <- caret::createDataPartition(y, p = 0.7, list = FALSE)
-# Scaling, and selection of the 20 features with the highest univariate AUROC,
-# learned inside each fold
-res <- train_models(features_train = X[train_idx, ], target_var = y[train_idx],
-                    task_type = "classification", positive_class = "1",
-                    methods = "LASSO", k_folds = 3, n_rep = 1,
-                    custom_features = with_fold_processing(scaling = "pooled",
-                                                           feature_selection = "auc"))
-res$Custom_output$Selected_features
-# compute_prediction() applies the same selection and scaling, learned on all training samples
-pred <- compute_prediction(res, X[-train_idx, ], target_var = y[-train_idx])
-pred$Performance
-}
+\keyword{internal}

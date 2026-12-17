@@ -1,5 +1,6 @@
-# Pre-built features computed inside each fold (added 2026-12-11), made with fold_features(). The functions of the
-# same names in multideconv and CellTFusion (old fold construction functions) are kept there for now.
+# Pre-built features computed inside each fold (added 2026-12-11), made with fold_features(). multideconv's own
+# prepare_multideconv_folds() was removed (2026-12-17): this one replaces it. CellTFusion's old fold function is kept
+# there for now.
 
 #' Deconvolution subgroups computed inside each fold (multideconv)
 #'

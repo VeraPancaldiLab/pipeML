@@ -2,18 +2,25 @@
 
 ## New features
 
-* `compute_label_shuffle()` reruns the whole pipeline (all models, tuning and selection) on shuffled training labels
-  (within each cohort with `batch_var`), and gives the cross-validation and test AUROC (C-index) with shuffled
-  labels: mean, SD, percentiles and the p-value of the real model. Always 100 shuffles (smallest p-value
-  1/101). `plot_label_shuffle()` draws them. `train_models()` keeps its arguments in `attr(res, "arguments")` for it.
+* `train_models(shuffle_labels = TRUE)` reruns the whole pipeline (all models, tuning and selection) on shuffled
+  training labels (within each cohort with `batch_var`) 100 times and stores the cross-validation AUROC (C-index) of
+  each shuffle in `res$Label_shuffle`; `compute_prediction()` adds the test AUROC (C-index) of each shuffle
+  (`$Label_shuffle`): mean, SD, percentiles and the p-value of the real model (smallest p-value 1/101).
+  `plot_baselines()` draws them (`$Shuffle`). Not available in `compute_lodo()`.
 * `train_models(baselines = )`: baseline models (column names of the features, e.g. a signature or the clinical
   covariates, or a data frame of other variables) trained with the same folds, models, tuning and selection rule as
   the main model. `compute_prediction()` and `compute_lodo()` return `Baseline_comparison`: the test AUROC (C-index)
   of each model and the paired bootstrap difference with the main model, with its 95% interval and p-value (per
   held-out cohort and pooled for `compute_lodo()`). `plot_baselines()` draws it. Without `baselines`, nothing changes.
-* `plot_baselines()` draws bars with 95% intervals; for survival it returns `list(CINDEX, KM)`, with the Kaplan-Meier
-  curves of the risk groups of every model.
-* Articles: new "Baselines comparisons"; shuffled labels in the classification article; "Prebuilt fold functions for
+* `plot_baselines()` returns a named list: the bars with 95% intervals (`AUROC` or `CINDEX`), the ROC curves of every
+  model with 95% pointwise bootstrap bands (`ROC`, classification) or the Kaplan-Meier curves of the risk groups of
+  every model with their 95% confidence bands (`KM`, survival), and `Shuffle` with `shuffle_labels = TRUE`.
+* `with_fold_processing()` and `prepare_test_features()` are internal: `train_models(impute, feature_selection,
+  scaling, covariates)` and `compute_lodo()` apply them, and `compute_prediction()`/`predict()` build the test features.
+* Articles renamed (Classification tasks, Survival tasks, Interpreting models with SHAP values, Multi-cohort analysis,
+  Leakage-aware custom cross-validation, Prebuilt fold functions for omics data, Baselines comparisons); new
+  "Baselines comparisons"; shuffled labels in the classification article; metrics (AUROC, AUPRC, Brier score,
+  log-loss) defined; progress messages hidden; "Prebuilt fold functions for
   omics data" follows the paper's table; every article is shorter, and the survival article shows each option of
   `train_models()` with an example.
 

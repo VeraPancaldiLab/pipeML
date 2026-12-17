@@ -16,13 +16,13 @@ navbar:
     articles:
       text: Articles
       menu:
-      - text: "Classification"
+      - text: "Classification tasks"
         href: articles/a1_classification.html
-      - text: "Survival analysis"
+      - text: "Survival tasks"
         href: articles/a2_survival.html
       - text: "Interpreting models with SHAP values"
         href: articles/a3_shap.html
-      - text: "Multi-cohort validation"
+      - text: "Multi-cohort analysis"
         href: articles/a4_lodo.html
       - text: "Leakage-aware custom cross-validation"
         href: articles/a5_custom_folds.html
@@ -54,13 +54,11 @@ reference:
   - plot_survival_performance
 - title: Model comparison
   desc: >
-    Uncertainty of the cross-validation performance, performance of all the models on new data, choice of another model, and comparison with shuffled labels and baseline models
+    Uncertainty of the cross-validation performance, performance of all the models on new data, choice of another model, and comparison with baseline models and shuffled labels
   contents:
   - compute_leaderboard
   - compute_prediction_models
   - select_model
-  - compute_label_shuffle
-  - plot_label_shuffle
   - plot_baselines
 - title: Variable importance
   desc: >
@@ -70,13 +68,11 @@ reference:
   - plot_shap_summary
   - compute_permutation_importance
   - plot_partial_dependence
-- title: Multi-cohort validation and fold-aware processing
+- title: Multi-cohort analysis
   desc: >
-    Leave-one-dataset-out validation, and processing learned inside the folds
+    Leave-one-dataset-out validation
   contents:
   - compute_lodo
-  - with_fold_processing
-  - prepare_test_features
 - title: Features built inside the folds
   desc: >
     fold_features() turns a fit() and a project() function into custom_features; the prepare_*_folds() functions

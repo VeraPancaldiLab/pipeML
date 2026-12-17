@@ -12,6 +12,18 @@ knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>"
 )
+# hide the progress messages of pipeML in the rendered article
+progress <- "^(#> )?(Running |Best ML model found|Returning model trained|Predicting |Prediction finished|Building the features of the test samples|Held-out cohort|Creating stratified|Computing SHAP values|SHAP analysis finished|Shuffle [0-9]+ of|Training the baseline)"
+for (h in c("output", "message")) local({
+  default <- knitr::knit_hooks$get(h)
+  knitr::knit_hooks$set(setNames(list(function(x, options) {
+    lines <- strsplit(x, "\n")[[1]]
+    drop <- grepl(progress, lines)
+    if (any(drop)) lines <- lines[!drop & !grepl("^(#>)?\\s*$", lines)]
+    if (!length(lines)) return("")
+    default(paste0(paste(lines, collapse = "\n"), "\n"), options)
+  }), h))
+})
 ```
 
 ```{r setup}
@@ -233,40 +245,6 @@ pred_wgcna$Performance
 
 Notice why `fit()` returns more than the features: `project()` needs the genes, means, SDs and loadings learned on the training samples, and `modules` is kept so that you can see, in `res$Custom_output`, which genes make each feature of the final model.
 
-### Returning several things for `project()`
-
-The next examples use the data of the PCA example and this training call:
-
-```{r}
-run <- function(custom_features, ...) {
-  train_models(features_train = X[train_idx, ], target_var = y[train_idx], task_type = "classification",
-               positive_class = "1", methods = "LASSO", k_folds = 3, n_rep = 1,
-               custom_features = custom_features, ...)
-}
-```
-
-`fit()` can return as many elements as `project()` needs: they are given to `project()` in `fitted` and kept in `res$Custom_output`. Here the features are standardized, grouped by k-means on their correlation, and each group is summarized by the mean of its features, so `project()` needs the training means, SDs and groups:
-
-```{r}
-group_project <- function(fitted, x) {
-  z <- sweep(sweep(as.matrix(x[, names(fitted$center)]), 2, fitted$center), 2, fitted$scale, "/")
-  sapply(fitted$groups, function(g) rowMeans(z[, g, drop = FALSE]))
-}
-group_fit <- function(x, k) {
-  center <- colMeans(x)
-  scale <- apply(x, 2, stats::sd)
-  z <- sweep(sweep(as.matrix(x), 2, center), 2, scale, "/")
-  cluster <- stats::kmeans(stats::cor(z), centers = k, nstart = 10)$cluster    # features grouped by correlation
-  groups <- split(names(cluster), paste0("Group", cluster))
-  fitted <- list(center = center, scale = scale, groups = groups)               # everything project() needs
-  c(list(features = group_project(fitted, x)), fitted)
-}
-
-set.seed(1)
-res_groups <- run(fold_features(group_fit, group_project, tunable = list(k = c(2, 3))))
-res_groups$Custom_output$groups      # features of each group in the final model
-```
-
 ### Using the outcome
 
 Analyses that use the outcome (differential expression, univariate tests...) take it from the argument `y` of `fit()`: a factor with levels `"no"` and `"yes"` (`"yes"` = `positive_class`), or a `survival::Surv` object for survival. Here the `n` features with the largest t statistic are kept:
@@ -281,7 +259,10 @@ top_t_folds <- fold_features(
   project = function(fitted, x) x[, fitted$keep, drop = FALSE],
   tunable = list(n = c(3, 6)))
 
-res_top <- run(top_t_folds)
+res_top <- train_models(features_train = X[train_idx, ], target_var = y[train_idx],
+                        task_type = "classification", positive_class = "1",
+                        methods = "LASSO", k_folds = 3, n_rep = 1,
+                        custom_features = top_t_folds)
 res_top$Custom_output$keep
 ```
 
@@ -306,7 +287,11 @@ center_fit <- function(x, cohort) {
   c(list(features = center_project(fitted, x, cohort)), fitted)
 }
 
-res_cohort <- run(fold_features(center_fit, center_project), batch_var = cohort[train_idx])
+res_cohort <- train_models(features_train = X[train_idx, ], target_var = y[train_idx],
+                           task_type = "classification", positive_class = "1",
+                           methods = "LASSO", k_folds = 3, n_rep = 1,
+                           custom_features = fold_features(center_fit, center_project),
+                           batch_var = cohort[train_idx])
 names(res_cohort$Custom_output$means)
 ```
 
@@ -315,7 +300,11 @@ names(res_cohort$Custom_output$means)
 The arguments `scaling` and `feature_selection` of `train_models()` are applied, inside the folds, to the features built by your functions:
 
 ```{r}
-res_scaled <- run(my_pca_folds, scaling = "pooled", feature_selection = "auc")
+res_scaled <- train_models(features_train = X[train_idx, ], target_var = y[train_idx],
+                           task_type = "classification", positive_class = "1",
+                           methods = "LASSO", k_folds = 3, n_rep = 1,
+                           custom_features = my_pca_folds,
+                           scaling = "pooled", feature_selection = "auc")
 res_scaled$Custom_output$Selected_features
 ```
 

@@ -8,18 +8,28 @@ plot_baselines(x)
 }
 \arguments{
 \item{x}{Output of \code{compute_prediction()} or \code{compute_lodo()} for models trained with
-\code{baselines}.}
+\code{baselines}, or output of \code{compute_prediction()} or \code{train_models()} (cross-validation only) for
+models trained with \code{shuffle_labels = TRUE}.}
 }
 \value{
-A ggplot object; for survival, a list with \code{CINDEX} (the bars) and \code{KM} (the Kaplan-Meier
-curves, one panel per model).
+A named list of ggplot objects: \code{AUROC} (survival: \code{CINDEX}, the bars) and \code{ROC}
+(survival: \code{KM}) with baselines, \code{Shuffle} with shuffled labels.
 }
 \description{
-Bars of the test AUROC (survival: C-index) of the main model and of each baseline of
-\code{train_models(baselines = )}, with their 95\% bootstrap intervals, and the difference between the main model
-and each baseline with its p-value. For survival, also the Kaplan-Meier curves of the low-risk and high-risk test
-samples of each model (split at the threshold of each model, as in \code{compute_prediction()}). For
-\code{compute_lodo()}, one panel per held-out cohort, and the mean over the cohorts (\code{Pooled}).
+Draws the comparison of the main model with the baselines of \code{train_models(baselines = )} and with the
+models trained on shuffled labels of \code{train_models(shuffle_labels = TRUE)}:
+\itemize{
+\item bars of the test AUROC (survival: C-index) of the main model and of each baseline, with their 95\%
+bootstrap intervals, and the difference between the main model and each baseline with its p-value;
+\item classification: the ROC curves of the main model and of each baseline on the test samples, with 95\%
+pointwise bootstrap bands (the same resamples as the bars);
+\item survival: the Kaplan-Meier curves of the low-risk and high-risk test samples of each model (split at the
+threshold of each model, as in \code{compute_prediction()}), with 95\% confidence bands;
+\item with shuffled labels: histograms of the cross-validation (and test) AUROC or C-index of the pipeline
+trained on shuffled labels, with the observed value of the model (blue line) and its p-value.
+}
+For \code{compute_lodo()}, one panel per held-out cohort, and the mean over the cohorts (\code{Pooled}) for the
+bars.
 }
 \examples{
 data(data_example_classification)
@@ -33,5 +43,7 @@ res <- train_models(features_train = X[train_idx, ], target_var = y[train_idx],
                     baselines = list(thickness = "Cl.thickness"))
 pred <- compute_prediction(res, X[-train_idx, ], target_var = y[-train_idx])
 pred$Baseline_comparison
-plot_baselines(pred)
+plots <- plot_baselines(pred)
+plots$AUROC
+plots$ROC
 }

@@ -1,105 +1,36 @@
-# Checks of a trained model (added 2026-12-13): performance with shuffled training labels (compute_label_shuffle()),
-# and comparison with baseline models trained on other variables (train_models(baselines = )).
+# Checks of a trained model (added 2026-12-13): performance with shuffled training labels
+# (train_models(shuffle_labels = TRUE)), and comparison with baseline models trained on other variables
+# (train_models(baselines = )).
 
-#' Performance of the whole pipeline with shuffled training labels
+#' Train the models again on shuffled training labels
 #'
-#' Trains the models again with the same arguments as \code{train_models()} (all models, tuning and model selection),
-#' after shuffling the outcome of the training samples, and records the cross-validation AUROC (survival: C-index) of
-#' the selected model and, with \code{test_data}, its test AUROC. Shuffled labels carry no information, so these values
-#' show the performance reached by chance by the whole pipeline: with many features and few samples, the best of
-#' many models tuned on many hyperparameters can reach a high cross-validation AUROC on noise.
+#' Internal helper of \code{train_models(shuffle_labels = TRUE)}: trains the models again with the same arguments
+#' (all models, tuning and model selection), after shuffling the outcome of the training samples, 100 times. The
+#' labels are shuffled among all the training samples, or within each cohort when \code{batch_var} was given (the
+#' number of positives, or of events, of each cohort stays the same). Survival times and events are shuffled
+#' together. When every model predicts the same value for all the samples (no model can be selected), the pipeline
+#' predicts a constant: the shuffle gets an AUROC (C-index) of 0.5 and \code{Selected_model = "none"}. A shuffle
+#' whose training fails for another reason is kept with \code{NA} values, with a warning.
 #'
-#' The labels are shuffled among all the training samples, or within each cohort when \code{batch_var} was given to
-#' \code{train_models()} (the number of positives, or of events, of each cohort stays the same). Survival times and
-#' events are shuffled together. The labels are shuffled 100 times; each shuffle runs the whole training, so this
-#' takes 100 times the time of \code{train_models()}. With 100 shuffles the smallest p-value is 1/101 (about 0.01);
-#' a p-value to report would need 1000 shuffles.
-#'
-#' @param res Output of \code{train_models()}. Its arguments are stored with it and used again (baselines excepted).
+#' @param res Output of \code{train_models()}, with its arguments in \code{attr(res, "arguments")}.
 #' @param features_train The training features given to \code{train_models()}.
-#' @param test_data Optional test features, as in \code{compute_prediction()}.
-#' @param target_var,time_var,event_var Outcome of the test samples, as in \code{compute_prediction()} (only with
-#'   \code{test_data}).
-#'
-#' @return A list with:
-#' \describe{
-#'   \item{\code{Summary}}{One row per metric (\code{CV_AUROC}, \code{Test_AUROC}; survival \code{CV_CINDEX},
-#'     \code{Test_CINDEX}): the \code{Observed} value of \code{res}, the mean, SD, 2.5th, 50th and 97.5th percentiles
-#'     of the values with shuffled labels (\code{Null_mean}, \code{Null_SD}, \code{Null_lower}, \code{Null_median},
-#'     \code{Null_upper}) and \code{Pvalue}, the share of shuffles at least as good as the observed value,
-#'     \code{(1 + #shuffles >= observed) / (100 + 1)}.}
-#'   \item{\code{Null_distribution}}{One row per shuffle: \code{Shuffle}, the model selected (\code{Selected_model})
-#'     and its values.}
-#' }
-#' When every model predicts the same value for all the samples (no model can be selected), the pipeline predicts a
-#' constant: the shuffle gets an AUROC of 0.5 and \code{Selected_model = "none"}. A shuffle whose training fails for
-#' another reason is kept with \code{NA} values, with a warning. Draw it with
-#' \code{plot_label_shuffle()}.
-#'
-#' @details The shuffles come from the random numbers of the session: call \code{set.seed()} before this function.
-#'   The observed values are those of the selected model of \code{res}; in each shuffle, the model is selected as
-#'   \code{train_models()} does (by its \code{metric}).
-#'
-#' @examples
-#' \dontrun{
-#' # 100 trainings: takes a few minutes
-#' data(data_example_classification)
-#' X <- data_example_classification[, setdiff(colnames(data_example_classification), "target")]
-#' y <- data_example_classification$target
-#' set.seed(123)
-#' train_idx <- caret::createDataPartition(y, p = 0.7, list = FALSE)
-#' res <- train_models(features_train = X[train_idx, ], target_var = y[train_idx],
-#'                     task_type = "classification", positive_class = "1",
-#'                     methods = "LASSO", k_folds = 3, n_rep = 1)
-#' shuffled <- compute_label_shuffle(res, X[train_idx, ], test_data = X[-train_idx, ],
-#'                                   target_var = y[-train_idx])
-#' shuffled$Summary
-#' plot_label_shuffle(shuffled)
-#' }
-#' @export
-compute_label_shuffle <- function(res, features_train, test_data = NULL, target_var = NULL, time_var = NULL,
-                                  event_var = NULL) {
-  label_shuffle(res, features_train, test_data, target_var, time_var, event_var, n_shuffles = 100)
-}
-
-#' Body of compute_label_shuffle()
-#'
-#' Internal: the same with a number of shuffles (100 in \code{compute_label_shuffle()}; fewer in the tests).
-#'
-#' @inheritParams compute_label_shuffle
-#' @param n_shuffles Number of shuffles.
-#' @return See \code{compute_label_shuffle()}.
+#' @param n_shuffles Number of shuffles (100; fewer in the tests, through the option \code{pipeML.n_shuffles}).
+#' @return A list with \code{Summary} and \code{Null_distribution} (see \code{shuffle_summary()}), and
+#'   \code{Models}: the model selected in each shuffle (\code{"constant"} or \code{NULL} when none), kept so that
+#'   \code{compute_prediction()} can predict the test samples with it.
 #' @keywords internal
-label_shuffle <- function(res, features_train, test_data, target_var, time_var, event_var, n_shuffles) {
+shuffle_training <- function(res, features_train, n_shuffles = getOption("pipeML.n_shuffles", 100)) {
   args <- attr(res, "arguments")
-  if (!inherits(res, "pipeml_fit") || is.null(args)) stop("`res` must be the output of train_models().\n")
   survival <- attr(res, "task_type") == "survival"
-  n <- length(if (survival) args$time_var else args$target_var)
-  if (NROW(features_train) != n) {
-    stop("`features_train` must be the training features given to train_models() (", n, " samples).\n")
-  }
-  if (!is.null(test_data)) {
-    if (survival && (is.null(time_var) || is.null(event_var))) stop("Give `time_var` and `event_var` of the test samples.\n")
-    if (!survival && is.null(target_var)) stop("Give `target_var` of the test samples.\n")
-    check_sample_vectors(test_data, target_var = target_var, time_var = time_var, event_var = event_var,
-                         data_name = "`test_data`")
-  }
+  n <- NROW(features_train)
   args$features_train <- features_train
   args$output_dir <- NULL
+  args$shuffle_labels <- FALSE
   metric <- if (survival) "CINDEX" else "AUROC"
-
-  cv_value <- function(fit) fit$CV_metrics[[paste0("Mean_", metric)]][fit$CV_metrics$model == selected_model_name(fit)]
-  test_value <- function(fit) {
-    if (is.null(test_data)) return(NA_real_)
-    score <- unname(stats::predict(fit, test_data))
-    if (survival) return(survival::concordancefit(survival::Surv(time_var, as.numeric(event_var)), score,
-                                                  reverse = TRUE)$concordance)
-    auroc_rank(score, target_var == fit$Model$Positive_class)
-  }
 
   # Shuffled row order of the outcome, within each cohort if there are cohorts
   groups <- if (is.null(args$batch_var)) rep(1, n) else args$batch_var
-  null <- lapply(seq_len(n_shuffles), function(s) {
+  runs <- lapply(seq_len(n_shuffles), function(s) {
     message("Shuffle ", s, " of ", n_shuffles)
     idx <- seq_len(n)
     for (g in split(seq_len(n), groups)) idx[g] <- g[sample.int(length(g))]
@@ -107,31 +38,75 @@ label_shuffle <- function(res, features_train, test_data, target_var, time_var, 
     for (name in c("target_var", "time_var", "event_var")) {
       if (!is.null(args[[name]])) shuffled[[name]] <- unname(args[[name]][idx])
     }
-    fit <- tryCatch({
+    tryCatch({
       utils::capture.output(fit <- suppressWarnings(suppressMessages(do.call(train_models, shuffled))))
-      fit
+      # Only what predict() needs: the selected model
+      list(selected = selected_model_name(fit), cv = cv_metric_value(fit, metric),
+           model = structure(list(Model = fit$Model), class = class(fit), task_type = attr(fit, "task_type")))
     }, error = function(e) {
       # Every model predicts the same value: no signal, the pipeline predicts a constant (AUROC 0.5)
-      if (grepl("every model predicts the same value", conditionMessage(e))) return("constant")
+      if (grepl("every model predicts the same value", conditionMessage(e))) {
+        return(list(selected = "none", cv = 0.5, model = "constant"))
+      }
       warning("Shuffle ", s, " failed: ", conditionMessage(e), call. = FALSE)
-      NULL
+      list(selected = NA_character_, cv = NA_real_, model = NULL)
     })
-    if (identical(fit, "constant")) {
-      return(data.frame(Shuffle = s, Selected_model = "none", CV = 0.5, Test = if (is.null(test_data)) NA_real_ else 0.5))
-    }
-    if (is.null(fit)) return(data.frame(Shuffle = s, Selected_model = NA_character_, CV = NA_real_, Test = NA_real_))
-    data.frame(Shuffle = s, Selected_model = selected_model_name(fit), CV = cv_value(fit), Test = test_value(fit))
   })
-  null <- do.call(rbind, null)
-  metrics <- paste0(c("CV_", "Test_"), metric)
-  names(null)[3:4] <- metrics
-  observed <- c(cv_value(res), test_value(res))
-  if (is.null(test_data)) {
-    null <- null[, 1:3]
-    metrics <- metrics[1]
-    observed <- observed[1]
+  null <- data.frame(Shuffle = seq_len(n_shuffles), Selected_model = vapply(runs, `[[`, character(1), "selected"))
+  null[[paste0("CV_", metric)]] <- vapply(runs, `[[`, numeric(1), "cv")
+  out <- shuffle_summary(null, stats::setNames(cv_metric_value(res, metric), paste0("CV_", metric)))
+  out$Models <- lapply(runs, `[[`, "model")
+  out
+}
+
+#' Cross-validation value of the selected model
+#' @param fit Output of \code{train_models()}.
+#' @param metric \code{"AUROC"} or \code{"CINDEX"}.
+#' @return A number.
+#' @keywords internal
+cv_metric_value <- function(fit, metric) {
+  fit$CV_metrics[[paste0("Mean_", metric)]][fit$CV_metrics$model == selected_model_name(fit)]
+}
+
+#' Test values of the models trained on shuffled labels
+#'
+#' Internal helper of \code{compute_prediction()}: AUROC (survival: C-index) of the model selected in each shuffle of
+#' \code{train_models(shuffle_labels = TRUE)} on the test samples, against the observed value of the model.
+#'
+#' @param shuffle \code{$Label_shuffle} of the output of \code{train_models()}.
+#' @param observed_score Predictions of the model on the test samples.
+#' @param test_data,target_var,time_var,event_var Test samples, as in \code{compute_prediction()}.
+#' @param positive_class Positive class of the model (classification).
+#' @return See \code{shuffle_summary()}.
+#' @keywords internal
+shuffle_test <- function(shuffle, observed_score, test_data, target_var, time_var, event_var, positive_class) {
+  survival <- !is.null(time_var)
+  metric <- if (survival) "CINDEX" else "AUROC"
+  value <- function(score) {
+    if (survival) return(survival::concordancefit(survival::Surv(time_var, as.numeric(event_var)), score,
+                                                  reverse = TRUE)$concordance)
+    auroc_rank(score, target_var == positive_class)
   }
-  summary <- data.frame(Metric = metrics, Observed = observed, row.names = NULL)
+  null <- shuffle$Null_distribution
+  null[[paste0("Test_", metric)]] <- vapply(shuffle$Models, function(m) {
+    if (is.null(m)) return(NA_real_)
+    if (identical(m, "constant")) return(0.5)
+    value(unname(stats::predict(m, test_data)))
+  }, numeric(1))
+  observed <- stats::setNames(c(shuffle$Summary$Observed[1], value(observed_score)), paste0(c("CV_", "Test_"), metric))
+  shuffle_summary(null, observed)
+}
+
+#' Summary of the values reached on shuffled labels
+#' @param null One row per shuffle: \code{Shuffle}, \code{Selected_model} and one column per metric.
+#' @param observed Named vector: observed value of each metric.
+#' @return A list with \code{Summary} (one row per metric: \code{Observed}, the mean, SD, 2.5th, 50th and 97.5th
+#'   percentiles of the shuffles, and \code{Pvalue = (1 + #shuffles >= observed) / (#shuffles + 1)}) and
+#'   \code{Null_distribution} (\code{null}).
+#' @keywords internal
+shuffle_summary <- function(null, observed) {
+  metrics <- names(observed)
+  summary <- data.frame(Metric = metrics, Observed = unname(observed), row.names = NULL)
   values <- null[metrics]
   summary$Null_mean <- vapply(values, mean, numeric(1), na.rm = TRUE)
   summary$Null_SD <- vapply(values, stats::sd, numeric(1), na.rm = TRUE)
@@ -148,16 +123,14 @@ label_shuffle <- function(res, features_train, test_data, target_var, time_var, 
 
 #' Plot the performance with shuffled training labels
 #'
-#' Histogram of the cross-validation (and test) AUROC or C-index of the shuffles of \code{compute_label_shuffle()},
-#' with the observed value of the model (blue line); the panel titles give the observed value and its p-value. The dashed line is 0.5, a random prediction.
+#' Internal helper of \code{plot_baselines()}: histogram of the cross-validation (and test) AUROC or C-index of the
+#' shuffles, with the observed value of the model (blue line); the panel titles give the observed value and its
+#' p-value. The dashed line is 0.5, a random prediction.
 #'
-#' @param x Output of \code{compute_label_shuffle()}.
+#' @param x \code{$Label_shuffle} of the output of \code{train_models()} or \code{compute_prediction()}.
 #' @return A ggplot object.
-#' @examples
-#' # See ?compute_label_shuffle
-#' @export
+#' @keywords internal
 plot_label_shuffle <- function(x) {
-  if (is.null(x$Null_distribution)) stop("`x` must be the output of compute_label_shuffle().\n")
   summary <- x$Summary
   null <- tidyr::pivot_longer(x$Null_distribution, cols = dplyr::all_of(summary$Metric), names_to = "Metric",
                               values_to = "Value")
@@ -179,16 +152,26 @@ plot_label_shuffle <- function(x) {
 
 #' Plot the comparison with the baseline models
 #'
-#' Bars of the test AUROC (survival: C-index) of the main model and of each baseline of
-#' \code{train_models(baselines = )}, with their 95% bootstrap intervals, and the difference between the main model
-#' and each baseline with its p-value. For survival, also the Kaplan-Meier curves of the low-risk and high-risk test
-#' samples of each model (split at the threshold of each model, as in \code{compute_prediction()}). For
-#' \code{compute_lodo()}, one panel per held-out cohort, and the mean over the cohorts (\code{Pooled}).
+#' Draws the comparison of the main model with the baselines of \code{train_models(baselines = )} and with the
+#' models trained on shuffled labels of \code{train_models(shuffle_labels = TRUE)}:
+#' \itemize{
+#'   \item bars of the test AUROC (survival: C-index) of the main model and of each baseline, with their 95%
+#'     bootstrap intervals, and the difference between the main model and each baseline with its p-value;
+#'   \item classification: the ROC curves of the main model and of each baseline on the test samples, with 95%
+#'     pointwise bootstrap bands (the same resamples as the bars);
+#'   \item survival: the Kaplan-Meier curves of the low-risk and high-risk test samples of each model (split at the
+#'     threshold of each model, as in \code{compute_prediction()}), with 95% confidence bands;
+#'   \item with shuffled labels: histograms of the cross-validation (and test) AUROC or C-index of the pipeline
+#'     trained on shuffled labels, with the observed value of the model (blue line) and its p-value.
+#' }
+#' For \code{compute_lodo()}, one panel per held-out cohort, and the mean over the cohorts (\code{Pooled}) for the
+#' bars.
 #'
 #' @param x Output of \code{compute_prediction()} or \code{compute_lodo()} for models trained with
-#'   \code{baselines}.
-#' @return A ggplot object; for survival, a list with \code{CINDEX} (the bars) and \code{KM} (the Kaplan-Meier
-#'   curves, one panel per model).
+#'   \code{baselines}, or output of \code{compute_prediction()} or \code{train_models()} (cross-validation only) for
+#'   models trained with \code{shuffle_labels = TRUE}.
+#' @return A named list of ggplot objects: \code{AUROC} (survival: \code{CINDEX}, the bars) and \code{ROC}
+#'   (survival: \code{KM}) with baselines, \code{Shuffle} with shuffled labels.
 #' @examples
 #' data(data_example_classification)
 #' X <- data_example_classification[, setdiff(colnames(data_example_classification), "target")]
@@ -201,18 +184,35 @@ plot_label_shuffle <- function(x) {
 #'                     baselines = list(thickness = "Cl.thickness"))
 #' pred <- compute_prediction(res, X[-train_idx, ], target_var = y[-train_idx])
 #' pred$Baseline_comparison
-#' plot_baselines(pred)
+#' plots <- plot_baselines(pred)
+#' plots$AUROC
+#' plots$ROC
 #' @export
 plot_baselines <- function(x) {
   table <- x$Baseline_comparison
-  if (is.null(table)) {
+  if (is.null(table) && is.null(x$Label_shuffle)) {
     stop("`x` must be the output of compute_prediction() or compute_lodo() for models trained with ",
-         "train_models(baselines = ).\n")
+         "train_models(baselines = ), or of train_models(shuffle_labels = TRUE).\n")
   }
+  plots <- list()
+  if (!is.null(table)) plots <- baseline_plots(table)
+  if (!is.null(x$Label_shuffle)) plots$Shuffle <- plot_label_shuffle(x$Label_shuffle)
+  plots
+}
+
+#' Plots of the comparison with the baselines
+#' @param table \code{Baseline_comparison} of \code{compute_prediction()} or \code{compute_lodo()}.
+#' @return A named list: the bars (\code{AUROC} or \code{CINDEX}) and the curves (\code{ROC} or \code{KM}).
+#' @keywords internal
+baseline_plots <- function(table) {
   groups <- attr(table, "risk_groups")
+  roc <- attr(table, "roc")
+  metric <- table$Metric[1]
   if (is.null(table$Cohort)) table$Cohort <- "Test set"
-  table$Cohort <- factor(table$Cohort, levels = unique(table$Cohort))
-  table$Model <- factor(table$Model, levels = unique(table$Model))
+  cohorts <- unique(table$Cohort)
+  table$Cohort <- factor(table$Cohort, levels = cohorts)
+  models <- unique(table$Model)
+  table$Model <- factor(table$Model, levels = models)
   table$label <- ifelse(is.na(table$Difference), "",
                         paste0("Diff. ", sprintf("%+.2f", table$Difference), "\np = ", signif(table$Difference_pvalue, 2)))
   bars <- ggplot2::ggplot(table, ggplot2::aes(x = Model, y = Estimate, fill = Model == "Main")) +
@@ -223,28 +223,63 @@ plot_baselines <- function(x) {
     ggplot2::scale_fill_manual(values = c(`TRUE` = "#1f78b4", `FALSE` = "grey70"), guide = "none") +
     ggplot2::scale_y_continuous(limits = c(0, NA), expand = ggplot2::expansion(mult = c(0, 0.2))) +
     ggplot2::facet_wrap(~Cohort, nrow = 1) +
-    ggplot2::labs(x = NULL, y = paste("Test", table$Metric[1]),
+    ggplot2::labs(x = NULL, y = paste("Test", if (metric == "CINDEX") "C-index" else metric),
                   title = "Main model against the baseline models",
                   subtitle = "Error bars: 95% bootstrap interval. Diff.: main model minus baseline (paired bootstrap)") +
     ggplot2::theme_bw()
-  if (is.null(groups)) return(bars)
+  # One colour per model, the main model in blue
+  colours <- stats::setNames(c("#1f78b4", "#e66101", "#5e3c99", "#4dac26", "#d01c8b", "#7f7f7f")[seq_along(models)],
+                             models)
 
-  # Survival: Kaplan-Meier curves of the risk groups of each model
+  if (!is.null(roc)) { # classification: ROC curves with their bootstrap bands
+    if (is.null(roc$Cohort)) roc$Cohort <- "Test set"
+    roc$Cohort <- factor(roc$Cohort, levels = cohorts)
+    roc$Model <- factor(roc$Model, levels = models)
+    curves <- ggplot2::ggplot(roc, ggplot2::aes(x = fpr, y = tpr, colour = Model, fill = Model)) +
+      ggplot2::geom_ribbon(ggplot2::aes(ymin = lower, ymax = upper), alpha = 0.15, colour = NA) +
+      ggplot2::geom_line(linewidth = 0.8) +
+      ggplot2::geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "grey40") +
+      ggplot2::scale_colour_manual(values = colours, name = NULL) +
+      ggplot2::scale_fill_manual(values = colours, name = NULL) +
+      ggplot2::coord_equal() +
+      ggplot2::facet_wrap(~Cohort) +
+      ggplot2::labs(x = "False positive rate (1 - specificity)", y = "True positive rate (sensitivity)",
+                    title = "ROC curves of the main model and of the baseline models",
+                    subtitle = "Bands: 95% pointwise bootstrap interval") +
+      ggplot2::theme_bw() +
+      ggplot2::theme(legend.position = "bottom")
+    return(stats::setNames(list(bars, curves), c(metric, "ROC")))
+  }
+  if (is.null(groups)) return(stats::setNames(list(bars), metric))
+
+  # Survival: Kaplan-Meier curves of the risk groups of each model, with their 95% confidence bands
   if (is.null(groups$Cohort)) groups$Cohort <- "Test set"
   curves <- do.call(rbind, lapply(split(groups, list(groups$Cohort, groups$Model, groups$group), drop = TRUE), function(g) {
     fit <- survival::survfit(survival::Surv(time, event) ~ 1, data = g)
-    data.frame(Cohort = g$Cohort[1], Model = g$Model[1], group = g$group[1],
-               time = c(0, fit$time), survival = c(1, fit$surv))
+    step <- data.frame(time = c(0, fit$time), survival = c(1, fit$surv), lower = c(1, fit$lower), upper = c(1, fit$upper))
+    # Step shape for the band: each value is kept until the next time
+    band <- data.frame(time = c(step$time[1], rep(step$time[-1], each = 2)),
+                       lower = c(rep(step$lower[-nrow(step)], each = 2), step$lower[nrow(step)]),
+                       upper = c(rep(step$upper[-nrow(step)], each = 2), step$upper[nrow(step)]))
+    rbind(cbind(Cohort = g$Cohort[1], Model = g$Model[1], group = g$group[1], part = "line",
+                data.frame(time = step$time, survival = step$survival, lower = NA_real_, upper = NA_real_)),
+          cbind(Cohort = g$Cohort[1], Model = g$Model[1], group = g$group[1], part = "band",
+                data.frame(time = band$time, survival = NA_real_, lower = band$lower, upper = band$upper)))
   }))
-  curves$Model <- factor(curves$Model, levels = levels(table$Model))
+  curves$Model <- factor(curves$Model, levels = models)
   curves$Cohort <- factor(curves$Cohort, levels = unique(groups$Cohort))
   curves$group <- factor(curves$group, levels = c("Low risk", "High risk"))
-  km <- ggplot2::ggplot(curves, ggplot2::aes(x = time, y = survival, colour = group)) +
-    ggplot2::geom_step() +
-    ggplot2::scale_colour_manual(values = c(`Low risk` = "#2a78d6", `High risk` = "#d62a2a"), name = NULL) +
-    ggplot2::scale_y_continuous(limits = c(0, 1)) +
+  risk_colours <- c(`Low risk` = "#2a78d6", `High risk` = "#d62a2a")
+  km <- ggplot2::ggplot(mapping = ggplot2::aes(x = time, colour = group, fill = group)) +
+    ggplot2::geom_ribbon(data = curves[curves$part == "band", ], ggplot2::aes(ymin = lower, ymax = upper),
+                         alpha = 0.15, colour = NA, na.rm = TRUE) +
+    ggplot2::geom_step(data = curves[curves$part == "line", ], ggplot2::aes(y = survival)) +
+    ggplot2::scale_colour_manual(values = risk_colours, name = NULL) +
+    ggplot2::scale_fill_manual(values = risk_colours, name = NULL) +
+    ggplot2::coord_cartesian(ylim = c(0, 1)) +
     ggplot2::labs(x = "Time", y = "Survival probability",
-                  title = "Risk groups of the main model and of the baseline models") +
+                  title = "Risk groups of the main model and of the baseline models",
+                  subtitle = "Bands: 95% confidence interval of the Kaplan-Meier curve") +
     ggplot2::theme_bw() +
     ggplot2::theme(legend.position = "bottom")
   km <- if (nlevels(curves$Cohort) == 1) km + ggplot2::facet_wrap(~Model) else km + ggplot2::facet_grid(Cohort ~ Model)
@@ -272,6 +307,7 @@ train_baselines <- function(baselines, features, arguments) {
   if (!exists(".Random.seed", envir = globalenv(), inherits = FALSE)) stats::runif(1)
   arguments[c("custom_features", "covariates", "baselines", "output_dir")] <- list(NULL)
   arguments$feature_selection <- "none"
+  arguments$shuffle_labels <- FALSE
   fits <- lapply(stats::setNames(names(baselines), names(baselines)), function(name) {
     message("Training the baseline '", name, "'...")
     variables <- baselines[[name]]
@@ -375,6 +411,19 @@ compare_baselines <- function(res, main_score, test_data, target_var, time_var, 
   boot <- vapply(scores, function(s) vapply(resamples, value, numeric(1), s = s), numeric(B))
   selected <- c(selected_model_name(res), vapply(res$Baselines, selected_model_name, character(1)))
   out <- comparison_table(estimate, boot, if (survival) "CINDEX" else "AUROC", selected)
+  if (!survival) { # ROC curve of each model on a grid, with its band from the same resamples, for plot_baselines()
+    grid <- seq(0, 1, length.out = 101)
+    curve <- function(s, i) {
+      r <- roc_points(s[i], strata[i])
+      roc_at_grid(r$fpr, r$tpr, grid)
+    }
+    attr(out, "roc") <- do.call(rbind, lapply(names(scores), function(m) {
+      band <- vapply(resamples, function(i) curve(scores[[m]], i), numeric(length(grid)))
+      data.frame(Model = m, fpr = grid, tpr = curve(scores[[m]], seq_along(strata)),
+                 lower = apply(band, 1, stats::quantile, probs = 0.025, na.rm = TRUE, names = FALSE),
+                 upper = apply(band, 1, stats::quantile, probs = 0.975, na.rm = TRUE, names = FALSE))
+    }))
+  }
   if (survival) { # risk groups of each model, at its own threshold (as compute_prediction()), for plot_baselines()
     thresholds <- c(list(Main = res$Model$Threshold), lapply(res$Baselines, function(fit) fit$Model$Threshold))
     attr(out, "risk_groups") <- do.call(rbind, lapply(names(scores), function(m) {
@@ -423,7 +472,7 @@ pool_baselines <- function(tables) {
   tables <- lapply(tables, function(t) {
     keep <- t$Model %in% models
     structure(t[keep, , drop = FALSE], boot = attr(t, "boot")[, keep, drop = FALSE],
-              risk_groups = attr(t, "risk_groups"))
+              risk_groups = attr(t, "risk_groups"), roc = attr(t, "roc"))
   })
   estimate <- Reduce(`+`, lapply(tables, function(t) stats::setNames(t$Estimate, t$Model))) / length(tables)
   boot <- Reduce(`+`, lapply(tables, attr, "boot")) / length(tables)
@@ -437,5 +486,26 @@ pool_baselines <- function(tables) {
     if (!is.null(g)) cbind(Cohort = co, g[g$Model %in% models, , drop = FALSE])
   })
   if (!all(vapply(groups, is.null, logical(1)))) attr(out, "risk_groups") <- do.call(rbind, groups)
+  roc <- lapply(names(tables), function(co) {
+    r <- attr(tables[[co]], "roc")
+    if (!is.null(r)) cbind(Cohort = co, r[r$Model %in% models, , drop = FALSE])
+  })
+  if (!all(vapply(roc, is.null, logical(1)))) attr(out, "roc") <- do.call(rbind, roc)
   out
+}
+
+#' Points of the ROC curve
+#'
+#' False and true positive rates at each distinct score, from the highest; tied scores give one point (the end of
+#' their group), so the curve does not depend on the order of the samples.
+#' @param score Predicted scores (higher: positive).
+#' @param positive Logical: positive samples.
+#' @return A list with \code{fpr} and \code{tpr}.
+#' @keywords internal
+roc_points <- function(score, positive) {
+  o <- order(score, decreasing = TRUE)
+  s <- score[o]
+  p <- positive[o]
+  last <- !duplicated(s, fromLast = TRUE)
+  list(fpr = cumsum(!p)[last] / sum(!p), tpr = cumsum(p)[last] / sum(p))
 }

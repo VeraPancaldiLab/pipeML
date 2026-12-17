@@ -24,21 +24,4 @@ The selected features and the covariates of the new samples, with missing values
 \description{
 Apply the imputation, feature selection and scaling learned on the training samples to new samples
 }
-\examples{
-data(data_example_classification)
-X <- data_example_classification[, setdiff(colnames(data_example_classification), "target")]
-y <- data_example_classification$target
-set.seed(123)
-train_idx <- caret::createDataPartition(y, p = 0.7, list = FALSE)
-# Scaling, and selection of the 20 features with the highest univariate AUROC,
-# learned inside each fold
-res <- train_models(features_train = X[train_idx, ], target_var = y[train_idx],
-                    task_type = "classification", positive_class = "1",
-                    methods = "LASSO", k_folds = 3, n_rep = 1,
-                    custom_features = with_fold_processing(scaling = "pooled",
-                                                           feature_selection = "auc"))
-res$Custom_output$Selected_features
-# The same selection and scaling, learned on all training samples, applied to new samples
-X_test <- prepare_test_features(X[-train_idx, ], res$Custom_output)
-head(X_test)
-}
+\keyword{internal}

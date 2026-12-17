@@ -48,8 +48,7 @@ Compare and choose the models:
 - `compute_leaderboard()`: cross-validation performance of every model compared with the selected one, and its chance level.
 - `compute_prediction_models()`: every model on the test set.
 - `select_model()`: make another trained model the selected one.
-- `compute_label_shuffle()` and `plot_label_shuffle()`: the whole pipeline rerun on shuffled training labels (chance level).
-- `train_models(baselines = )` and `plot_baselines()`: baseline models (clinical variables, a signature) compared with the main model on the same test samples.
+- `train_models(baselines = )`, `train_models(shuffle_labels = TRUE)` and `plot_baselines()`: baseline models (clinical variables, a signature) compared with the main model on the same test samples, and the whole pipeline rerun on shuffled training labels (chance level).
 
 Explain the model:
 
@@ -61,10 +60,11 @@ Features built inside the folds:
 - `prepare_pca_folds()`, `prepare_nmf_folds()`, `prepare_mofa_folds()`, `prepare_wgcna_folds()`, `prepare_wtcna_folds()`, `prepare_gsva_folds()`, `prepare_deg_folds()`, `prepare_differential_TFs_folds()`, `prepare_moon_folds()`, `prepare_easier_folds()`, `prepare_racing_folds()`, `prepare_multideconv_folds()`, `prepare_celltfusion_folds()`: prebuilt fold functions for omics data, given to `train_models(custom_features = )`.
 - `fold_features()`: turn your own analysis into a fold function.
 
-Several cohorts and fold processing:
+Several cohorts:
 
 - `compute_lodo()`: leave-one-dataset-out validation across cohorts in one call.
-- `with_fold_processing()` and `prepare_test_features()`: imputation, feature selection and scaling learned inside each fold, and applied to new samples.
+
+Imputation, feature selection and scaling are learned inside each fold with `train_models(impute = , feature_selection = , scaling = )`, and applied to the test samples by `compute_prediction()`.
 
 Classification and survival share the same options: choice of models and grids, random search, stacked ensemble, decision threshold, clinical covariates, imputation, scaling and feature selection inside the folds, leaderboard, prediction with every model and permutation chance level (calibration of the probabilities is for classification only).
 
@@ -75,8 +75,8 @@ Nothing is written to the working directory unless asked: the plots are saved on
 
 | Workflow | When to use it | Tutorial |
 |---|---|---|
-| **Standard** | Your features are fixed values per sample (e.g. clinical variables, cell-type proportions computed per sample). | Classification, Survival analysis |
-| **Leave-One-Dataset-Out** | Your samples come from several cohorts and you want to test generalization across them. | Multi-cohort validation (LODO) |
+| **Standard** | Your features are fixed values per sample (e.g. clinical variables, cell-type proportions computed per sample). | Classification tasks, Survival tasks |
+| **Leave-One-Dataset-Out** | Your samples come from several cohorts and you want to test generalization across them. | Multi-cohort analysis |
 | **Custom folds** | Your features are global dataset features, computed from several samples at once (e.g. differential expression, PCA, co-expression modules, gene set scores), so they must be learned inside each fold to avoid leakage. Use a prebuilt fold function or write your own; its parameters can be tuned. | Leakage-aware custom cross-validation, Prebuilt fold functions for omics data |
 
 All workflows work for classification and survival tasks, and all of them support prediction on a test set and SHAP values (see the [SHAP article](a3_shap.html)).
@@ -85,10 +85,10 @@ All workflows work for classification and survival tasks, and all of them suppor
 
 Step-by-step tutorials are available in the **Articles** section of the navigation bar:
 
-- **Classification** — train, tune and select classification models, predict on a test set, compare the models, shuffled labels, and the options of `train_models()`
-- **Survival analysis** — the same workflow for time-to-event outcomes, with risk groups and Kaplan-Meier curves
-- **Interpreting models** — SHAP values, permutation importance and partial dependence
-- **Multi-cohort validation** — leave-one-dataset-out validation across cohorts
+- **Classification tasks** — train, tune and select classification models, predict on a test set, compare the models, shuffled labels, and the options of `train_models()`
+- **Survival tasks** — the same workflow for time-to-event outcomes, with risk groups and Kaplan-Meier curves
+- **Interpreting models with SHAP values** — SHAP values, permutation importance and partial dependence
+- **Multi-cohort analysis** — leave-one-dataset-out validation across cohorts
 - **Leakage-aware custom cross-validation** — recompute sample-dependent features inside each fold, with or without tunable parameters, and write your own fold function
 - **Prebuilt fold functions for omics data** — the prebuilt fold functions: method and an example for each
 - **Baselines comparisons** — comparison of the model with clinical variables or published signatures

@@ -1,8 +1,8 @@
 ---
-title: "Classification"
+title: "Classification tasks"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Classification}
+  %\VignetteIndexEntry{Classification tasks}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -12,9 +12,21 @@ knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>"
 )
+# hide the progress messages of pipeML in the rendered article
+progress <- "^(#> )?(Running |Best ML model found|Returning model trained|Predicting |Prediction finished|Building the features of the test samples|Held-out cohort|Creating stratified|Computing SHAP values|SHAP analysis finished|Shuffle [0-9]+ of|Training the baseline)"
+for (h in c("output", "message")) local({
+  default <- knitr::knit_hooks$get(h)
+  knitr::knit_hooks$set(setNames(list(function(x, options) {
+    lines <- strsplit(x, "\n")[[1]]
+    drop <- grepl(progress, lines)
+    if (any(drop)) lines <- lines[!drop & !grepl("^(#>)?\\s*$", lines)]
+    if (!length(lines)) return("")
+    default(paste0(paste(lines, collapse = "\n"), "\n"), options)
+  }), h))
+})
 ```
 
-```{r setup}
+```{r setup, message = FALSE}
 library(pipeML)
 library(dplyr)
 ```
@@ -44,6 +56,15 @@ y_test  <- y[-train_idx]
 - **metric**: tuning and selection metric: `"AUROC"` (default), `"AUPRC"`, `"Brier"` or `"LogLoss"`
 - **k_folds**, **n_rep**: folds and repetitions of the cross-validation
 - **ncores**, **output_dir**: parallel cores, folder where the plots are saved
+
+The four metrics measure different things, from the predicted probability of the positive class of each sample:
+
+- **AUROC** (area under the ROC curve): the probability that a random positive sample gets a higher probability than a random negative one. It only depends on the order of the samples: 0.5 is random, 1 is perfect.
+- **AUPRC** (area under the precision-recall curve): the average precision (share of true positives among the samples predicted positive) over all the levels of recall (share of the positives found). A random model gets the proportion of positives, so it is more informative than the AUROC when positives are rare.
+- **Brier score**: the mean squared difference between the predicted probability and the outcome (1 for a positive, 0 for a negative). 0 is perfect; lower is better.
+- **Log-loss**: the mean of -log(probability given to the observed class). It punishes confident wrong predictions much more than the Brier score. 0 is perfect; lower is better.
+
+AUROC and AUPRC measure how well the model ranks the samples, Brier score and log-loss how close its probabilities are to the outcomes (calibration and ranking together).
 
 ```{r}
 set.seed(123)
@@ -146,7 +167,7 @@ res_cal$Model$Calibration # a and b; b < 1: the model was overconfident
 
 ### **Clinical covariates and missing values**
 
-`covariates` names clinical columns of `features_train` (age, sex, stage...). They are always kept (never removed by feature selection, never given to a fold construction function), categorical ones become 0/1 columns, and LASSO, RIDGE and GLMNET do not penalize them. `impute = "median"` fills missing values with medians learned inside each fold.
+A covariate is a known variable of each sample that may affect the outcome on its own, such as age, sex or tumour stage. `covariates` names such columns of `features_train`, so that the model always uses them next to the other features; the other features then show what they add to the known factors. They are always kept (never removed by feature selection, never given to a fold construction function), categorical ones become 0/1 columns, and LASSO, RIDGE and GLMNET do not penalize them. `impute = "median"` fills missing values with medians learned inside each fold.
 
 ```{r, eval=FALSE}
 X_train$stage <- factor(clinical_train$stage, levels = c("I", "II", "III"))
@@ -189,7 +210,7 @@ How the intervals and p-values of `Performance` are obtained:
 
 - **95% intervals**: the test samples are resampled with replacement 1000 times, positives and negatives separately (stratified bootstrap), and the metric is computed on each resample; the interval goes from the 2.5th to the 97.5th percentile.
 - **AUROC and AUPRC**: the observed classes of the test samples are shuffled 1000 times, keeping the predictions, which gives the values reached by chance (about 0.5 for the AUROC, the proportion of positives for the AUPRC). `Chance_pvalue = (1 + number of shuffles with a value >= the observed one) / (1000 + 1)`, so the smallest possible p-value is 1/1001.
-- **Brier score and log-loss**: `Baseline` is the score of a model that gives every sample the proportion of positives. `Chance_pvalue` is the share of the 1000 bootstrap resamples in which the model scores no better than the baseline, `(1 + number of resamples with a score >= Baseline) / (1000 + 1)` (lower is better for both scores).
+- **Brier score and log-loss**: shuffling the classes gives a worse score than a model without information, so they are compared with `Baseline`, the score of a model that predicts the proportion of positives for every sample (no information about the sample). The 1000 bootstrap resamples of the intervals give the score of the model on each resample, and `Chance_pvalue = (1 + number of resamples where the model is not better than Baseline) / (1000 + 1)`; lower is better for both scores, so "not better" means a score at least as high as `Baseline`.
 
 The decision threshold of `res_thr` ([Decision threshold](#decision-threshold)) is applied unchanged to the test set:
 
@@ -271,21 +292,21 @@ Choosing a model because it predicts the test set best makes its test performanc
 
 ### **Shuffled training labels** {#shuffled-training-labels}
 
-With many features, few samples and many models, the best model can reach a high cross-validation AUROC on noise. `compute_label_shuffle()` takes the output of `train_models()` and its training features, shuffles the training labels 100 times (within each cohort when `batch_var` was given), and reruns everything: all the models, the tuning and the selection. It gives the cross-validation AUROC of the selected model in each shuffle and, with test data, its test AUROC. Each shuffle takes the time of one `train_models()`, so here the model is LASSO only:
+With many features, few samples and many models, the best model can reach a high cross-validation AUROC on noise. With `shuffle_labels = TRUE`, `train_models()` trains the models again 100 times after shuffling the training labels (within each cohort when `batch_var` is given): all the models, the tuning and the selection. Shuffled labels carry no information, so these runs show what the whole pipeline reaches by chance. `compute_prediction()` then also predicts the test samples with the model selected in each shuffle. Each shuffle takes the time of one training, so here the model is LASSO only:
 
-```{r, message = FALSE}
+```{r}
 set.seed(3)
 res_lasso <- train_models(features_train = X_train, target_var = y_train,
                           task_type = "classification", positive_class = "1",
-                          methods = "LASSO", k_folds = 3, n_rep = 1)
-shuffled <- compute_label_shuffle(res_lasso, X_train, test_data = X_test, target_var = y_test)
-shuffled$Summary
+                          methods = "LASSO", k_folds = 3, n_rep = 1, shuffle_labels = TRUE)
+pred_lasso <- compute_prediction(res_lasso, X_test, target_var = y_test)
+pred_lasso$Label_shuffle$Summary
 ```
 
-`Pvalue = (1 + number of shuffles with an AUROC >= the observed one) / (100 + 1)`, so it cannot be below 1/101. `Null_mean`, `Null_SD` and the percentiles describe the AUROC reached on shuffled labels.
+`Pvalue = (1 + number of shuffles with an AUROC >= the observed one) / (100 + 1)`, so it cannot be below 1/101. `Null_mean`, `Null_SD` and the percentiles describe the AUROC reached on shuffled labels. `plot_baselines()` draws them:
 
 ```{r fig-shuffle, fig.cap="Figure 9. AUROC of the pipeline with shuffled training labels (grey) and with the real labels (blue).", fig.align='center', out.width='90%', fig.width=8, fig.height=3.5}
-plot_label_shuffle(shuffled)
+plot_baselines(pred_lasso)$Shuffle
 ```
 
 With 9 features and one model, the AUROC on shuffled labels stays close to 0.5. With thousands of omics features and 16 models it can move well above 0.5, and the observed AUROC must be read against it.

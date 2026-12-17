@@ -139,15 +139,15 @@
 #'       arguments)
 #'   }
 #'   With tunable arguments, the file of a fold contains a list with one such element per combination. Use
-#'   \code{with_fold_processing()} to add imputation, feature selection and scaling learned inside the folds (it
-#'   receives \code{batch_var} for within-cohort scaling); \code{compute_prediction()} then applies them to the test
-#'   samples.
+#'   \code{impute}, \code{feature_selection} and \code{scaling} to add imputation, feature selection and scaling
+#'   learned inside the folds, after the features are built; \code{compute_prediction()} then applies them to the
+#'   test samples.
 #' @param scaling \code{"none"} (default), \code{"pooled"} (each feature centred and scaled with the mean and SD of
 #'   the training samples of each fold, applied to its validation samples and, for the final model, to the test
 #'   samples), \code{"within_cohort"} (each cohort of \code{batch_var} with its own mean and SD; needs
 #'   \code{batch_var}) or \code{"combat"} (batch effects between the cohorts of \code{batch_var} removed by ComBat,
 #'   learned on the training samples; a new cohort gets its own location and scale, from its features only). Learned inside the folds, after \code{custom_features}. The default is \code{"none"} here
-#'   but \code{"pooled"} in \code{compute_lodo()} and \code{with_fold_processing()}: in \code{train_models()},
+#'   but \code{"pooled"} in \code{compute_lodo()}: in \code{train_models()},
 #'   any scaling makes the classification models train one after another (\code{ncores} is not used), and SHAP
 #'   values, permutation importance and partial dependence are then given on the scaled features. glmnet and the
 #'   SVMs scale the features themselves and tree models do not depend on scale; KNN does, so scale features of
@@ -223,6 +223,14 @@
 #'   are coded as 0/1 columns, as covariates. They are stored in \code{$Baselines}, and \code{compute_prediction()}
 #'   and \code{compute_lodo()} compare them with the main model on the same test samples (\code{Baseline_comparison},
 #'   \code{plot_baselines()}). \code{NULL} (default): no baseline.
+#' @param shuffle_labels Logical. \code{TRUE}: after training, the models are trained again 100 times with the
+#'   same arguments (all models, tuning and selection), after shuffling the outcome of the training samples (within
+#'   each cohort when \code{batch_var} is given; survival times and events together). Shuffled labels carry no
+#'   information, so the cross-validation AUROC (survival: C-index) of the model selected in each shuffle shows what
+#'   the whole pipeline reaches by chance: with many features and few samples, the best of many tuned models can
+#'   reach a high cross-validation AUROC on noise. Stored in \code{$Label_shuffle}; \code{compute_prediction()} adds
+#'   the test AUROC (C-index) of the shuffles, and \code{plot_baselines()} draws them. It takes 100 times the time of
+#'   the training. Default \code{FALSE}.
 #'
 #' @details
 #' Classification trains and tunes up to 16 algorithms with \pkg{caret}: bagged trees (\code{BAG},
@@ -333,11 +341,18 @@
 #'   \item{Custom_output_per_model}{Only with tunable arguments of \code{custom_features}: its custom output for each model
 #'     (used by \code{select_model()}).}
 #'   \item{Baselines}{Only with \code{baselines}: the output of \code{train_models()} for each baseline.}
+#'   \item{Label_shuffle}{Only with \code{shuffle_labels = TRUE}: \code{Summary} (\code{Metric}
+#'     (\code{CV_AUROC} or \code{CV_CINDEX}), the \code{Observed} value of the selected model, the mean, SD, 2.5th,
+#'     50th and 97.5th percentiles of the values with shuffled labels (\code{Null_mean}, \code{Null_SD},
+#'     \code{Null_lower}, \code{Null_median}, \code{Null_upper}) and \code{Pvalue}, \code{(1 + #shuffles >=
+#'     observed) / (100 + 1)}), \code{Null_distribution} (one row per shuffle: the model selected,
+#'     \code{Selected_model}, \code{"none"} when every model predicted a constant, counted as 0.5, and its value) and
+#'     \code{Models} (the model selected in each shuffle).}
 #' }
 #' The arguments of the call (except \code{features_train} and \code{baselines}) are kept in
-#' \code{attr(res, "arguments")}, so that \code{compute_label_shuffle()} can train the models again.
-#' With a \code{test} function in \code{custom_features}, or with covariates, imputation or
-#' \code{with_fold_processing()}, \code{Model$Test_features} holds the function building the test features and the
+#' \code{attr(res, "arguments")}, so that the baselines and the shuffles are trained in the same way.
+#' With a \code{test} function in \code{custom_features}, or with covariates, imputation, scaling or feature
+#' selection, \code{Model$Test_features} holds the function building the test features and the
 #' custom output of the selected model.
 #'
 #' @examples
@@ -383,13 +398,13 @@ train_models = function(features_train, task_type = c("classification", "surviva
                         scaling = c("none", "pooled", "within_cohort", "combat"),
                         feature_selection = c("none", "auc", "lasso", "boruta"), covariates = NULL,
                         impute = c("none", "median"), calibrate = FALSE, threshold = NULL, ncores = NULL,
-                        output_dir = NULL, baselines = NULL){
+                        output_dir = NULL, baselines = NULL, shuffle_labels = FALSE){
 
   inner_cv <- match.arg(inner_cv)
   scaling <- match.arg(scaling)
   feature_selection <- match.arg(feature_selection)
   impute <- match.arg(impute)
-  arguments <- as.list(environment()) # kept for compute_label_shuffle() and the baselines
+  arguments <- as.list(environment()) # kept for the shuffles and the baselines
 
   # ---------------------------------------------------------------------------
   # Validate task_type and required arguments
@@ -568,6 +583,8 @@ train_models = function(features_train, task_type = c("classification", "surviva
   # Variables of the data-frame baselines: not used by the main model, removed from its test data
   attr(training, "baseline_columns") <- unlist(lapply(Filter(is.data.frame, arguments$baselines), colnames))
   class(training) <- c("pipeml_fit", class(training))
+  # Pipeline trained again on shuffled labels (after everything else, so the results above do not change)
+  if (isTRUE(shuffle_labels)) training$Label_shuffle <- shuffle_training(training, features_train)
 
   return(training)
 

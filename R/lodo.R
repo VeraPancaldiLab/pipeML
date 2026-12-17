@@ -30,7 +30,7 @@
 #'   cohorts, e.g. \code{function(out, x) multideconv::replicate_deconvolution_subgroups(out, x)}; required with
 #'   \code{build}), \code{fixed} (list of fixed arguments of \code{build}) and \code{cohort_arg} (name of an
 #'   argument of \code{build} that receives the cohort of the training samples of each split, e.g. \code{"batch"}
-#'   for \code{multideconv::prepare_multideconv_folds}).
+#'   for a fold construction function with a \code{batch} argument).
 #' @param scaling \code{"pooled"} (default): each feature is centred and scaled with the mean and SD of all the
 #'   training samples, and these values are applied to the validation samples of each fold and to the held-out
 #'   cohort. \code{"within_cohort"}: each cohort is centred and scaled with its own mean and SD, so that differences
@@ -125,6 +125,10 @@ compute_lodo <- function(features, target_var = NULL, positive_class = NULL, coh
   }
   cohort <- as.character(cohort)
   dots <- list(...)
+  if (isTRUE(dots$shuffle_labels)) {
+    stop("`shuffle_labels` is not available in compute_lodo(): use train_models(shuffle_labels = TRUE) on the ",
+         "training cohorts.\n")
+  }
 
   # Covariates coded as numbers (levels learned on all the cohorts: the outcome is not used)
   setup <- setup_covariates(features, covariates, impute, NULL, NULL)
@@ -329,24 +333,7 @@ parse_custom_features <- function(custom_features) {
 #' @return A fold construction function (class \code{pipeml_fold_processing}). Its custom output for the final model
 #'   is a list with \code{Features} (the custom output of \code{fold_fun}), \code{Selected_features},
 #'   \code{Scaling}, \code{Imputation} (medians) and \code{Covariates}.
-#' @examples
-#' data(data_example_classification)
-#' X <- data_example_classification[, setdiff(colnames(data_example_classification), "target")]
-#' y <- data_example_classification$target
-#' set.seed(123)
-#' train_idx <- caret::createDataPartition(y, p = 0.7, list = FALSE)
-#' # Scaling, and selection of the 20 features with the highest univariate AUROC,
-#' # learned inside each fold
-#' res <- train_models(features_train = X[train_idx, ], target_var = y[train_idx],
-#'                     task_type = "classification", positive_class = "1",
-#'                     methods = "LASSO", k_folds = 3, n_rep = 1,
-#'                     custom_features = with_fold_processing(scaling = "pooled",
-#'                                                            feature_selection = "auc"))
-#' res$Custom_output$Selected_features
-#' # compute_prediction() applies the same selection and scaling, learned on all training samples
-#' pred <- compute_prediction(res, X[-train_idx, ], target_var = y[-train_idx])
-#' pred$Performance
-#' @export
+#' @keywords internal
 with_fold_processing <- function(fold_fun = NULL, scaling = c("pooled", "within_cohort", "combat", "none"),
                                  feature_selection = c("none", "auc", "lasso", "boruta"),
                                  impute = c("none", "median"), covariates = NULL) {
@@ -490,24 +477,7 @@ prepare_identity_folds <- function(data, folds = NULL, bestune = NULL) {
 #' @param cohort Cohort of each new sample, for within-cohort scaling and ComBat. \code{NULL}: the new samples are
 #'   one new cohort, scaled with their own mean and SD (ComBat: their own location and scale).
 #' @return The selected features and the covariates of the new samples, with missing values filled and scaled.
-#' @examples
-#' data(data_example_classification)
-#' X <- data_example_classification[, setdiff(colnames(data_example_classification), "target")]
-#' y <- data_example_classification$target
-#' set.seed(123)
-#' train_idx <- caret::createDataPartition(y, p = 0.7, list = FALSE)
-#' # Scaling, and selection of the 20 features with the highest univariate AUROC,
-#' # learned inside each fold
-#' res <- train_models(features_train = X[train_idx, ], target_var = y[train_idx],
-#'                     task_type = "classification", positive_class = "1",
-#'                     methods = "LASSO", k_folds = 3, n_rep = 1,
-#'                     custom_features = with_fold_processing(scaling = "pooled",
-#'                                                            feature_selection = "auc"))
-#' res$Custom_output$Selected_features
-#' # The same selection and scaling, learned on all training samples, applied to new samples
-#' X_test <- prepare_test_features(X[-train_idx, ], res$Custom_output)
-#' head(X_test)
-#' @export
+#' @keywords internal
 prepare_test_features <- function(test_data, custom_output, cohort = NULL) {
   check_sample_vectors(test_data, cohort = cohort, data_name = "`test_data`")
   test_data <- as.data.frame(test_data)

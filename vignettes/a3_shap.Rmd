@@ -12,9 +12,21 @@ knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>"
 )
+# hide the progress messages of pipeML in the rendered article
+progress <- "^(#> )?(Running |Best ML model found|Returning model trained|Predicting |Prediction finished|Building the features of the test samples|Held-out cohort|Creating stratified|Computing SHAP values|SHAP analysis finished|Shuffle [0-9]+ of|Training the baseline)"
+for (h in c("output", "message")) local({
+  default <- knitr::knit_hooks$get(h)
+  knitr::knit_hooks$set(setNames(list(function(x, options) {
+    lines <- strsplit(x, "\n")[[1]]
+    drop <- grepl(progress, lines)
+    if (any(drop)) lines <- lines[!drop & !grepl("^(#>)?\\s*$", lines)]
+    if (!length(lines)) return("")
+    default(paste0(paste(lines, collapse = "\n"), "\n"), options)
+  }), h))
+})
 ```
 
-```{r setup}
+```{r setup, message = FALSE}
 library(pipeML)
 library(dplyr)
 ```

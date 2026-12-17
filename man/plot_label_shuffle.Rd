@@ -7,15 +7,14 @@
 plot_label_shuffle(x)
 }
 \arguments{
-\item{x}{Output of \code{compute_label_shuffle()}.}
+\item{x}{\code{$Label_shuffle} of the output of \code{train_models()} or \code{compute_prediction()}.}
 }
 \value{
 A ggplot object.
 }
 \description{
-Histogram of the cross-validation (and test) AUROC or C-index of the shuffles of \code{compute_label_shuffle()},
-with the observed value of the model (blue line); the panel titles give the observed value and its p-value. The dashed line is 0.5, a random prediction.
+Internal helper of \code{plot_baselines()}: histogram of the cross-validation (and test) AUROC or C-index of the
+shuffles, with the observed value of the model (blue line); the panel titles give the observed value and its
+p-value. The dashed line is 0.5, a random prediction.
 }
-\examples{
-# See ?compute_label_shuffle
-}
+\keyword{internal}

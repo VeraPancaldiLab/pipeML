@@ -88,6 +88,10 @@ positive when the main model is better), with its 95\% interval (\code{Differenc
 other side of 0). All come from the same 1000 bootstrap resamples of the test samples for all the models
 (paired), stratified by class (survival: by event), drawn after the other results. The test data must contain
 the variables of the baselines. Draw it with \code{plot_baselines()}.}
+\item{\code{Label_shuffle}}{Only for models trained with \code{train_models(shuffle_labels = TRUE)}: the
+\code{Summary} and \code{Null_distribution} of \code{train_models()}, with the test AUROC (survival:
+C-index) of the model selected in each shuffle (\code{Test_AUROC}, \code{Test_CINDEX}) and its p-value. Draw
+it with \code{plot_baselines()}.}
 }
 For classification, the points of the ROC and precision-recall curves (attribute \code{"metrics"}) and their 95\%
 bootstrap bands (attribute \code{"curve_bands"}) are kept for \code{plot_classification_performance()}.

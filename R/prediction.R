@@ -71,6 +71,10 @@
 #'     other side of 0). All come from the same 1000 bootstrap resamples of the test samples for all the models
 #'     (paired), stratified by class (survival: by event), drawn after the other results. The test data must contain
 #'     the variables of the baselines. Draw it with \code{plot_baselines()}.}
+#'   \item{\code{Label_shuffle}}{Only for models trained with \code{train_models(shuffle_labels = TRUE)}: the
+#'     \code{Summary} and \code{Null_distribution} of \code{train_models()}, with the test AUROC (survival:
+#'     C-index) of the model selected in each shuffle (\code{Test_AUROC}, \code{Test_CINDEX}) and its p-value. Draw
+#'     it with \code{plot_baselines()}.}
 #' }
 #' For classification, the points of the ROC and precision-recall curves (attribute \code{"metrics"}) and their 95%
 #' bootstrap bands (attribute \code{"curve_bands"}) are kept for \code{plot_classification_performance()}.
@@ -127,6 +131,11 @@ compute_prediction = function(model, test_data, target_var = NULL, time_var = NU
   if (!is.null(model$Baselines)) {
     out$Baseline_comparison <- compare_baselines(model, prediction_scores(out), test_data, target_var, time_var, event_var)
     attr(out$Baseline_comparison, "boot") <- NULL
+  }
+  # Models trained on shuffled labels (train_models(shuffle_labels = TRUE)): their test AUROC (C-index)
+  if (!is.null(model$Label_shuffle)) {
+    out$Label_shuffle <- shuffle_test(model$Label_shuffle, prediction_scores(out), test_data, target_var, time_var,
+                                      event_var, model$Model$Positive_class)
   }
   out
 }

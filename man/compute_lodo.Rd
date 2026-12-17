@@ -44,7 +44,7 @@ building the features of the held-out samples with the custom output of \code{bu
 cohorts, e.g. \code{function(out, x) multideconv::replicate_deconvolution_subgroups(out, x)}; required with
 \code{build}), \code{fixed} (list of fixed arguments of \code{build}) and \code{cohort_arg} (name of an
 argument of \code{build} that receives the cohort of the training samples of each split, e.g. \code{"batch"}
-for \code{multideconv::prepare_multideconv_folds}).}
+for a fold construction function with a \code{batch} argument).}
 
 \item{scaling}{\code{"pooled"} (default): each feature is centred and scaled with the mean and SD of all the
 training samples, and these values are applied to the validation samples of each fold and to the held-out
