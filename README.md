@@ -64,7 +64,7 @@ integrates with R/Bioconductor workflows.
 
 <p align="center">
 
-<img src="man/figures/pipeML.svg?raw=true"/>
+<img src="man/figures/MLpipeline.png?raw=true"/>
 
 </p>
 

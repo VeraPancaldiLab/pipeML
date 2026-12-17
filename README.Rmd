@@ -53,7 +53,7 @@ In `pipeML`, each feature construction step is a *fold function*: it learns its 
 
 <p align="center">
 
-<img src="man/figures/pipeML.svg?raw=true"/>
+<img src="man/figures/MLpipeline.png?raw=true"/>
 
 </p>
 
