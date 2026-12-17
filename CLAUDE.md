@@ -642,11 +642,17 @@ follow the contract.
 - `prepare_racing_folds(deconv, cc_network, expr_threshold, zero_threshold)`
   (`R/prepare_folds_racing.R`): NNLS cell-type profiles on training,
   passed as `cell_expr_profile` to
-  [`RaCInG::prepare_input_files()`](https://VeraPancaldiLab.github.io/RaCInG_package/reference/prepare_input_files.html)
+  [`RaCInG::prepare_input_files()`](https://rdrr.io/pkg/RaCInG/man/prepare_input_files.html)
   (pairs/L/R fixed); everything else in RaCInG is per patient (checked);
   `zero_threshold` applied on training columns. `deconv` = matrix
   covering new samples, or a function of TPM. RaCInG fails on 1 sample:
-  the row is duplicated. Remotes `VeraPancaldiLab/RaCInG_package`.
+  the row is duplicated. RaCInG is not in DESCRIPTION since 2026-12-17
+  (user’s decision: the repository became private and CI could not
+  install the Remotes); its functions are called through
+  [`getExportedValue()`](https://rdrr.io/r/base/ns-reflect.html) (else R
+  CMD check WARNING) and
+  [`require_package()`](https://verapancaldilab.github.io/pipeML/reference/require_package.md)
+  stops if it is missing.
 - `prepare_mofa_folds(views, n_factors, scale_views)`
   (`R/prepare_folds_mofa.R`): MOFA2 (basilisk) on training; every sample
   = posterior mean `(W'TW + I)^-1 W'T x` (T = 1/var of training
@@ -1159,8 +1165,9 @@ follow the contract.
   [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)’s
   scaling.
 - [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md)
-  (point + 95% CI per model, facet per cohort, labels Δ and p; `\u0394`
-  escape in code) and
+  (point + 95% CI per model, facet per cohort, labels “Diff.” and p;
+  ASCII only: the pdf device used by R CMD check examples cannot draw Δ,
+  CI failed on 2026-12-13) and
   [`plot_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/plot_label_shuffle.md)
   (histograms, observed line, observed and p in the facet titles).
 

@@ -81,13 +81,13 @@ pred <- compute_prediction(res, X[-train_idx, ], target_var = y[-train_idx])
 #> Prediction finished!.................................................
 pred$Baseline_comparison
 #>       Model Selected_model Metric  Estimate     Lower     Upper Difference
-#> 1      Main          LASSO  AUROC 0.9944005 0.9859464 1.0000000         NA
-#> 2 thickness          LASSO  AUROC 0.9182587 0.8657718 0.9609698 0.07614185
-#> 3      size          LASSO  AUROC 0.9816096 0.9650266 0.9950593 0.01279095
+#> 1      Main          LASSO  AUROC 0.9944005 0.9852877 1.0000000         NA
+#> 2 thickness          LASSO  AUROC 0.9182587 0.8682477 0.9615942 0.07614185
+#> 3      size          LASSO  AUROC 0.9816096 0.9635993 0.9940231 0.01279095
 #>   Difference_lower Difference_upper Difference_pvalue
 #> 1               NA               NA                NA
-#> 2      0.033154919        0.1281483       0.001998002
-#> 3      0.003402229        0.0251990       0.001998002
+#> 2      0.033260595       0.12716293       0.001998002
+#> 3      0.003949824       0.02510019       0.001998002
 ```
 
 ``` r
@@ -192,10 +192,10 @@ lodo$Baseline_comparison[, c("Cohort", "Model", "Estimate", "Difference", "Diffe
 #> 2      A thickness 0.8811486 0.11409396       0.001998002
 #> 3      B      Main 0.9931588         NA                NA
 #> 4      B thickness 0.9344595 0.05869932       0.001998002
-#> 5      C      Main 0.9937925         NA                NA
-#> 6      C thickness 0.9089711 0.08482143       0.001998002
-#> 7 Pooled      Main 0.9940646         NA                NA
-#> 8 Pooled thickness 0.9081930 0.08587157       0.001998002
+#> 5      C      Main 0.9978741         NA                NA
+#> 6      C thickness 0.9089711 0.08890306       0.001998002
+#> 7 Pooled      Main 0.9954252         NA                NA
+#> 8 Pooled thickness 0.9081930 0.08723212       0.001998002
 ```
 
 ``` r
@@ -235,19 +235,19 @@ shuffled <- compute_label_shuffle(res_lasso, X[train_idx, ],
                                   test_data = X[-train_idx, ], target_var = y[-train_idx])
 shuffled$Summary
 #>       Metric  Observed Null_mean    Null_SD Null_lower Null_median Null_upper
-#> 1   CV_AUROC 0.9955715 0.5200356 0.02488702  0.5000000   0.5117953  0.5829819
-#> 2 Test_AUROC 0.9936320 0.5000955 0.24769846  0.0429142   0.5000000  0.9669974
+#> 1   CV_AUROC 0.9955715 0.5231379 0.02247493 0.50000000   0.5201231  0.5823484
+#> 2 Test_AUROC 0.9936320 0.5052613 0.24684238 0.03942413   0.5000000  0.9737127
 #>       Pvalue
 #> 1 0.00990099
 #> 2 0.00990099
 head(shuffled$Null_distribution)
 #>   Shuffle Selected_model  CV_AUROC Test_AUROC
-#> 1       1          LASSO 0.5927191  0.4149100
-#> 2       2           none 0.5000000  0.5000000
-#> 3       3          LASSO 0.5037168  0.5163592
-#> 4       4           none 0.5000000  0.5000000
-#> 5       5          LASSO 0.5093319  0.9373628
-#> 6       6          LASSO 0.5411902  0.3745059
+#> 1       1          LASSO 0.5151725 0.02426438
+#> 2       2           none 0.5000000 0.50000000
+#> 3       3          LASSO 0.5125277 0.09557532
+#> 4       4          LASSO 0.5208420 0.35869565
+#> 5       5           none 0.5000000 0.50000000
+#> 6       6          LASSO 0.5572330 0.47167325
 ```
 
 ``` r

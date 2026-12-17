@@ -630,10 +630,10 @@ features that are directly interpretable.</p>
 <span><span class="co">#&gt; Prediction finished!.................................................</span></span>
 <span><span class="va">pred_deg</span><span class="op">$</span><span class="va">Performance</span></span>
 <span><span class="co">#&gt;    Metric  Estimate     Lower     Upper  Baseline Chance_pvalue</span></span>
-<span><span class="co">#&gt; 1   AUROC 0.5961538 0.3365385 0.8461538 0.5000000     0.2757243</span></span>
-<span><span class="co">#&gt; 2   AUPRC 0.7085646 0.5140454 0.9178613 0.6190476     0.2997003</span></span>
-<span><span class="co">#&gt; 3   Brier 0.2489545 0.1568918 0.3435994 0.2358277     0.5764236</span></span>
-<span><span class="co">#&gt; 4 LogLoss 0.7090313 0.4770303 0.9471258 0.6645284     0.6033966</span></span></code></pre></div>
+<span><span class="co">#&gt; 1   AUROC 0.5865385 0.3362981 0.8461538 0.5000000     0.2817183</span></span>
+<span><span class="co">#&gt; 2   AUPRC 0.7070670 0.5140024 0.9178771 0.6190476     0.2757243</span></span>
+<span><span class="co">#&gt; 3   Brier 0.2482118 0.1584460 0.3441955 0.2358277     0.5784216</span></span>
+<span><span class="co">#&gt; 4 LogLoss 0.7122836 0.4833415 0.9678096 0.6645284     0.6273726</span></span></code></pre></div>
 <p>Pathways instead of genes:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res_ora</span> <span class="op">&lt;-</span> <span class="fu">train</span><span class="op">(</span><span class="fu"><a href="../reference/prepare_deg_folds.html">prepare_deg_folds</a></span><span class="op">(</span>method <span class="op">=</span> <span class="st">"limma"</span>, n_genes <span class="op">=</span> <span class="fl">200</span>, enrichment <span class="op">=</span> <span class="st">"ORA"</span>,</span>

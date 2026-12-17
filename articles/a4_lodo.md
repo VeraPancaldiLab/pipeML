@@ -133,15 +133,11 @@ for (cohort in unique(traitData$Cohort)) {
 #> metrics are not meaningful.
 #> 
 #> Prediction finished!.................................................
-#> Warning: `trials` should be <= 3 for this object.
-#> ℹ Predictions generated using 3 trials.
-#> Warning: `trials` should be <= 3 for this object.
-#> ℹ Predictions generated using 3 trials.
-#> `trials` should be <= 3 for this object.
-#> ℹ Predictions generated using 3 trials.
-#> `trials` should be <= 3 for this object.
-#> ℹ Predictions generated using 3 trials.
 #> Warning: `trials` should be <= 1 for this object.
+#> ℹ Predictions generated using 1 trials.
+#> `trials` should be <= 1 for this object.
+#> ℹ Predictions generated using 1 trials.
+#> `trials` should be <= 1 for this object.
 #> ℹ Predictions generated using 1 trials.
 #> `trials` should be <= 1 for this object.
 #> ℹ Predictions generated using 1 trials.
@@ -210,12 +206,9 @@ for (cohort in unique(traitData$Cohort)) {
 #> Computing inverse correlation matrix (pooled across classes)
 #> Specified shrinkage intensity lambda (correlation matrix): 0.1 
 #> Prediction uses 15 features.
-#> Best ML model found:  PAM 
+#> Best ML model found:  C50 
 #> Returning model trained
 #> Predicting target variable using provided ML model.................................................
-#> Warning: Near-constant predictions on the test set (SD of the predicted
-#> probabilities = 0.031, below 0.05): the AUROC is unstable and threshold-based
-#> metrics are not meaningful.
 #> 
 #> Prediction finished!.................................................
 ```
@@ -226,7 +219,7 @@ AUROC of each left-out cohort:
 
 sapply(prediction, function(x) x$Performance$Estimate[x$Performance$Metric == "AUROC"])
 #>   Cohort1   Cohort2   Cohort3 
-#> 0.6289593 0.5980861 0.7589286
+#> 0.6289593 0.5789474 0.5334821
 ```
 
 ## **`compute_lodo()`: the whole loop in one call**
@@ -338,15 +331,15 @@ lodo <- compute_lodo(features_all,
 #> Prediction finished!.................................................
 lodo$Performance[, c("Cohort", "Model", "Selected", "CV_AUROC", "Test_AUROC", "Chance_pvalue")]
 #>    Cohort Model Selected  CV_AUROC Test_AUROC Chance_pvalue
-#> 1 Cohort1 LASSO     TRUE 0.7509158  0.6561086   0.154845155
-#> 2 Cohort1   KNN    FALSE 0.6863877  0.4185520   0.961038961
-#> 3 Cohort1  CART    FALSE 0.6249306  0.4208145   0.960039960
-#> 4 Cohort2 LASSO     TRUE 0.7399916  0.5980861   0.310689311
-#> 5 Cohort2   KNN    FALSE 0.6013657  0.5526316   0.496503497
-#> 6 Cohort2  CART    FALSE 0.5859428  0.5478469   0.517482517
-#> 7 Cohort3 LASSO     TRUE 0.5347222  0.8080357   0.006993007
-#> 8 Cohort3   KNN    FALSE 0.5052083  0.6741071   0.123876124
-#> 9 Cohort3  CART    FALSE 0.4340278  0.6852679   0.109890110
+#> 1 Cohort1 LASSO     TRUE 0.7509158  0.6561086   0.178821179
+#> 2 Cohort1   KNN    FALSE 0.6863877  0.4185520   0.963036963
+#> 3 Cohort1  CART    FALSE 0.6249306  0.4208145   0.962037962
+#> 4 Cohort2 LASSO     TRUE 0.7577946  0.5980861   0.298701299
+#> 5 Cohort2   KNN    FALSE 0.6530724  0.4593301   0.809190809
+#> 6 Cohort2  CART    FALSE 0.6265825  0.5478469   0.510489510
+#> 7 Cohort3 LASSO     TRUE 0.5233135  0.8080357   0.003996004
+#> 8 Cohort3   KNN    FALSE 0.4916777  0.5580357   0.522477522
+#> 9 Cohort3  CART    FALSE 0.4636243  0.6852679   0.091908092
 ```
 
 `Performance` has the same columns as
@@ -420,38 +413,38 @@ negatives in the cohorts):
 
 lodo$Performance[, c("Cohort", "Model", "Threshold", "Test_Sensitivity", "Test_Specificity")]
 #>    Cohort Model Threshold Test_Sensitivity Test_Specificity
-#> 1 Cohort1 LASSO 0.5333848        0.7647059        0.3076923
-#> 2 Cohort1   KNN 0.5000000        0.5882353        0.3846154
-#> 3 Cohort1  CART 0.5683761        0.5882353        0.2307692
-#> 4 Cohort2 LASSO 0.5303553        0.5789474        0.3636364
-#> 5 Cohort2   KNN 0.4090909        0.8947368        0.1818182
-#> 6 Cohort2  CART 0.6864035        0.7894737        0.3636364
-#> 7 Cohort3 LASSO 0.5506341        1.0000000        0.0000000
-#> 8 Cohort3   KNN 0.3303571        1.0000000        0.2142857
-#> 9 Cohort3  CART 0.2380952        0.8750000        0.3571429
+#> 1 Cohort1 LASSO 0.5333848        0.7647059       0.30769231
+#> 2 Cohort1   KNN 0.5000000        0.5882353       0.38461538
+#> 3 Cohort1  CART 0.5683761        0.5882353       0.23076923
+#> 4 Cohort2 LASSO 0.5224332        0.6842105       0.36363636
+#> 5 Cohort2   KNN 0.6428571        0.3684211       0.36363636
+#> 6 Cohort2  CART 0.6491228        0.7894737       0.36363636
+#> 7 Cohort3 LASSO 0.5465775        1.0000000       0.00000000
+#> 8 Cohort3   KNN 0.1666667        1.0000000       0.07142857
+#> 9 Cohort3  CART 0.1875000        1.0000000       0.00000000
 lodo$Pooled_metrics
-#>    Model Threshold           Metric    Estimate       Lower     Upper
-#> 1  LASSO        NA      Sensitivity  0.76923077  0.65384615 0.8653846
-#> 2  LASSO        NA      Specificity  0.21052632  0.07894737 0.3421053
-#> 3  LASSO        NA              PPV  0.57142857  0.51428571 0.6290599
-#> 4  LASSO        NA              NPV  0.40000000  0.20000000 0.6000000
-#> 5  LASSO        NA BalancedAccuracy  0.48987854  0.39878543 0.5809717
-#> 6  LASSO        NA               F1  0.65573770  0.57627119 0.7213459
-#> 7  LASSO        NA              MCC -0.02404930 -0.24049304 0.1912460
-#> 8    KNN        NA      Sensitivity  0.82692308  0.71153846 0.9230769
-#> 9    KNN        NA      Specificity  0.26315789  0.13157895 0.3947368
-#> 10   KNN        NA              PPV  0.60563380  0.55404886 0.6619718
-#> 11   KNN        NA              NPV  0.52631579  0.33333333 0.7333333
-#> 12   KNN        NA BalancedAccuracy  0.54504049  0.46457490 0.6301240
-#> 13   KNN        NA               F1  0.69918699  0.63247863 0.7619048
-#> 14   KNN        NA              MCC  0.10902361 -0.08067856 0.3244024
-#> 15  CART        NA      Sensitivity  0.75000000  0.63461538 0.8653846
-#> 16  CART        NA      Specificity  0.31578947  0.18421053 0.4736842
-#> 17  CART        NA              PPV  0.60000000  0.53968254 0.6615385
-#> 18  CART        NA              NPV  0.48000000  0.31818182 0.6400000
-#> 19  CART        NA BalancedAccuracy  0.53289474  0.44534413 0.6225076
-#> 20  CART        NA               F1  0.66666667  0.58925945 0.7343917
-#> 21  CART        NA              MCC  0.07254763 -0.11994783 0.2734487
+#>    Model Threshold           Metric    Estimate       Lower      Upper
+#> 1  LASSO        NA      Sensitivity  0.80769231  0.71153846 0.90384615
+#> 2  LASSO        NA      Specificity  0.21052632  0.07894737 0.34210526
+#> 3  LASSO        NA              PPV  0.58333333  0.53521127 0.63492600
+#> 4  LASSO        NA              NPV  0.44444444  0.23518100 0.66666667
+#> 5  LASSO        NA BalancedAccuracy  0.50910931  0.43117409 0.59311741
+#> 6  LASSO        NA               F1  0.67741935  0.61157025 0.73951234
+#> 7  LASSO        NA              MCC  0.02249606 -0.18069120 0.22326003
+#> 8    KNN        NA      Sensitivity  0.63461538  0.50000000 0.76923077
+#> 9    KNN        NA      Specificity  0.26315789  0.13157895 0.42105263
+#> 10   KNN        NA              PPV  0.54098361  0.46666667 0.60871264
+#> 11   KNN        NA              NPV  0.34482759  0.19442204 0.48387097
+#> 12   KNN        NA BalancedAccuracy  0.44888664  0.35172065 0.54352227
+#> 13   KNN        NA               F1  0.58407080  0.48647386 0.66666667
+#> 14   KNN        NA              MCC -0.10804234 -0.31200964 0.09058702
+#> 15  CART        NA      Sensitivity  0.78846154  0.67307692 0.88509615
+#> 16  CART        NA      Specificity  0.18421053  0.07894737 0.31578947
+#> 17  CART        NA              PPV  0.56944444  0.51938413 0.61973168
+#> 18  CART        NA              NPV  0.38888889  0.18181818 0.60000000
+#> 19  CART        NA BalancedAccuracy  0.48633603  0.40232794 0.56781377
+#> 20  CART        NA               F1  0.66129032  0.58620690 0.72307692
+#> 21  CART        NA              MCC -0.03374410 -0.23447106 0.16421061
 ```
 
 It also draws the curves of all the models in one held-out cohort

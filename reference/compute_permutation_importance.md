@@ -82,10 +82,10 @@ res <- train_models(features_train = X[train_idx, ], target_var = y[train_idx],
 imp <- compute_permutation_importance(res, test_data = X[-train_idx, ], target_var = y[-train_idx])
 head(imp)
 #>           Feature   Importance           SD
-#> 1     Bare.nuclei 0.0281400966 0.0033047890
-#> 2    Cl.thickness 0.0060606061 0.0034170725
-#> 3       Cell.size 0.0017018006 0.0018770458
-#> 4 Normal.nucleoli 0.0011857708 0.0008064827
-#> 5     Bl.cromatin 0.0009881423 0.0010831978
-#> 6      Cell.shape 0.0008563900 0.0015875206
+#> 1     Bare.nuclei 0.0273056653 0.0050724823
+#> 2    Cl.thickness 0.0060496267 0.0018970618
+#> 3       Cell.size 0.0012955643 0.0025538911
+#> 4     Bl.cromatin 0.0012296882 0.0010006688
+#> 5 Normal.nucleoli 0.0011528327 0.0007157666
+#> 6      Cell.shape 0.0007905138 0.0012937228
 ```

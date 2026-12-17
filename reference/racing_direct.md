@@ -2,9 +2,9 @@
 
 Internal helper of
 [`prepare_racing_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_racing_folds.md):
-[`RaCInG::prepare_input_files()`](https://VeraPancaldiLab.github.io/RaCInG_package/reference/prepare_input_files.html)
+[`RaCInG::prepare_input_files()`](https://rdrr.io/pkg/RaCInG/man/prepare_input_files.html)
 (files in a temporary folder) and
-[`RaCInG::compute_racing_kernel()`](https://VeraPancaldiLab.github.io/RaCInG_package/reference/compute_racing_kernel.html),
+[`RaCInG::compute_racing_kernel()`](https://rdrr.io/pkg/RaCInG/man/compute_racing_kernel.html),
 keeping every feature.
 
 ## Usage

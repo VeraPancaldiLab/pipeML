@@ -481,7 +481,7 @@ res_tuned2 <- run(fold_features(pca_fit, pca_project,
 #> Returning model trained
 res_tuned2$Custom_output$Parameters
 #>   n_pc scale
-#> 1    4 FALSE
+#> 1    4  TRUE
 ```
 
 #### Returning several things for `project()`
@@ -982,6 +982,6 @@ res_hand <- train_models(features_train = X[train_idx, ],
 res_hand
 #> pipeML model (classification)
 #> Selected model: LASSO - trained on 479 samples and 3 features
-#> Cross-validation AUROC (mean over 3 resamples): 0.995 (SD 0.001)
+#> Cross-validation AUROC (mean over 3 resamples): 0.995 (SD 0.004)
 #> 1 models compared: see summary() and autoplot()
 ```

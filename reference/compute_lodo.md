@@ -256,13 +256,13 @@ lodo <- compute_lodo(X, target_var = y, positive_class = "1", cohort = cohort,
 #> Prediction finished!.................................................
 lodo$Performance
 #>   Cohort Model Selected  CV_AUROC  CV_AUPRC Test_AUROC Test_AUROC_lower
-#> 1      A LASSO     TRUE 0.9949224 0.9894836  0.9955824        0.9896313
-#> 2      B LASSO     TRUE 0.9959867 0.9921713  0.9936655        0.9849578
-#> 3      C LASSO     TRUE 0.9936680 0.9871162  0.9937925        0.9841815
+#> 1      A LASSO     TRUE 0.9949224 0.9894836  0.9955824        0.9903959
+#> 2      B LASSO     TRUE 0.9956645 0.9914496  0.9936655        0.9840372
+#> 3      C LASSO     TRUE 0.9947678 0.9893338  0.9937925        0.9847789
 #>   Test_AUROC_upper Test_AUPRC Test_AUPRC_lower Test_AUPRC_upper Chance_pvalue
-#> 1        0.9991505  0.9917223        0.9807456        0.9984093   0.000999001
-#> 2        0.9996622  0.9860664        0.9663317        0.9993669   0.000999001
-#> 3        1.0000000  0.9852730        0.9612566        1.0000000   0.000999001
+#> 1        0.9992354  0.9917223        0.9820924        0.9985123   0.000999001
+#> 2        0.9997466  0.9860664        0.9644486        0.9995282   0.000999001
+#> 3        1.0000000  0.9852730        0.9642098        1.0000000   0.000999001
 #>   Threshold Test_Sensitivity Test_Sensitivity_lower Test_Sensitivity_upper
 #> 1       0.5        0.8987342              0.8227848              0.9620253
 #> 2       0.5        0.9500000              0.9000000              0.9875000

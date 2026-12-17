@@ -66,8 +66,8 @@ of each cell type by non-negative least squares of the bulk expression on the ce
 of the cohort, keeps the ligand-receptor pairs whose ligand and receptor reach <code>expr_threshold</code> in these
 profiles, and drops the features that are zero in a fraction <code>zero_threshold</code> of the samples. These steps
 use the other samples, so they are learned on the training samples of each fold; the features of each sample are
-then computed from its own cell fractions and ligand-receptor expression (<code><a href="https://VeraPancaldiLab.github.io/RaCInG_package/reference/prepare_input_files.html" class="external-link">RaCInG::prepare_input_files()</a></code>
-with the training profiles, <code><a href="https://VeraPancaldiLab.github.io/RaCInG_package/reference/compute_racing_kernel.html" class="external-link">RaCInG::compute_racing_kernel()</a></code>). Requires the RaCInG package
+then computed from its own cell fractions and ligand-receptor expression (<code><a href="https://rdrr.io/pkg/RaCInG/man/prepare_input_files.html" class="external-link">RaCInG::prepare_input_files()</a></code>
+with the training profiles, <code><a href="https://rdrr.io/pkg/RaCInG/man/compute_racing_kernel.html" class="external-link">RaCInG::compute_racing_kernel()</a></code>). Requires the RaCInG package
 (<code>pak::pkg_install("VeraPancaldiLab/RaCInG_package")</code>) and its dependencies.</p>
     </div>
 

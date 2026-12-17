@@ -49,11 +49,11 @@ pred <- compute_prediction(res, X[-train_idx, ], target_var = y[-train_idx])
 #> 
 #> Prediction finished!.................................................
 pred$Baseline_comparison
-#>       Model Selected_model Metric  Estimate     Lower     Upper Difference
-#> 1      Main          LASSO  AUROC 0.9944005 0.9859464 1.0000000         NA
-#> 2 thickness          LASSO  AUROC 0.9182587 0.8635046 0.9608037 0.07614185
+#>       Model Selected_model Metric  Estimate     Lower    Upper Difference
+#> 1      Main          LASSO  AUROC 0.9944005 0.9852849 1.000000         NA
+#> 2 thickness          LASSO  AUROC 0.9182587 0.8626167 0.959047 0.07614185
 #>   Difference_lower Difference_upper Difference_pvalue
 #> 1               NA               NA                NA
-#> 2        0.0339221        0.1320858       0.001998002
+#> 2       0.03419933        0.1323026       0.001998002
 plot_baselines(pred)
 ```

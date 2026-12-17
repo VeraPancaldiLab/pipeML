@@ -105,21 +105,21 @@ res <- train_models(features_train = X[train_idx, ], target_var = y[train_idx],
 pred_models <- compute_prediction_models(res, X[-train_idx, ], y[-train_idx])
 pred_models$Summary
 #>   Model Selected  CV_AUROC  CV_AUPRC Test_AUROC Test_AUROC_lower
-#> 1 LASSO     TRUE 0.9952908 0.9910317  0.9944005        0.9853947
-#> 2   KNN    FALSE 0.9918162 0.9854407  0.9936320        0.9848416
-#> 3  CART    FALSE 0.9613660 0.9203233  0.9425231        0.8982762
+#> 1 LASSO     TRUE 0.9952908 0.9910317  0.9944005        0.9853892
+#> 2   KNN    FALSE 0.9918162 0.9854407  0.9936320        0.9822121
+#> 3  CART    FALSE 0.9613660 0.9203233  0.9425231        0.9008550
 #>   Test_AUROC_upper Test_AUPRC Test_AUPRC_lower Test_AUPRC_upper Chance_pvalue
-#> 1        1.0000000  0.9861640        0.9643219        1.0000000   0.000999001
-#> 2        1.0000000  0.9773882        0.9420430        1.0000000   0.000999001
-#> 3        0.9773359  0.9343747        0.8838986        0.9746011   0.000999001
+#> 1        1.0000000  0.9861640        0.9637231        1.0000000   0.000999001
+#> 2        1.0000000  0.9773882        0.9329073        1.0000000   0.000999001
+#> 3        0.9783816  0.9343747        0.8824323        0.9754986   0.000999001
 #>   Threshold Test_Sensitivity Test_Sensitivity_lower Test_Sensitivity_upper
-#> 1       0.5        0.8939394              0.8030303              0.9696970
+#> 1       0.5        0.8939394              0.8030303              0.9545455
 #> 2       0.5        0.9545455              0.8939394              1.0000000
-#> 3       0.5        0.8636364              0.7727273              0.9393939
+#> 3       0.5        0.8636364              0.7875000              0.9393939
 #>   Test_Specificity Test_Specificity_lower Test_Specificity_upper N_features
 #> 1        0.9782609              0.9492754                      1          9
 #> 2        0.9782609              0.9492754                      1          9
-#> 3        0.9782609              0.9565217                      1          9
+#> 3        0.9782609              0.9492754                      1          9
 #>   Prediction_SD
 #> 1     0.4064052
 #> 2     0.4437958

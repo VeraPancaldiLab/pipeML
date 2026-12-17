@@ -35,6 +35,35 @@
 ### Bug fixes
 
 - [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+  (classification): a model none of whose hyperparameter combinations
+  has class probabilities in every fold (e.g. an SVM in small folds) is
+  excluded with a warning; the run stopped with “No hyperparameter
+  combination could compute class probabilities in every fold”.
+
+- [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+  (classification): every model fit has its own seed, drawn from one
+  base seed of the run (as in survival): one per fold and hyperparameter
+  setting in the cross-validation (caret’s resample seeds), one for the
+  final fits. The random models (`RF`, `RANGER`, `BAG`, `XGboost`, …) no
+  longer depend on the random numbers used by a fold construction
+  function or by the other models: with the same features, the
+  cross-validation and the final models are the same with and without
+  `custom_features`. Results of random models change compared with
+  earlier versions (same
+  [`set.seed()`](https://rdrr.io/r/base/Random.html)).
+
+- `prepare_nmf_folds(seed = 123)`: NMF starts from the same seed in
+  every fit (it started from a random point, so the factors depended on
+  the random numbers of the session, also for the final model).
+
+- [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+  with `custom_features` (classification): a model that cannot be fitted
+  in a fold (e.g. `SPLSDA` with its sparsest `eta`, “infinite or missing
+  values in ‘x’”) no longer stops the whole training: that
+  hyperparameter combination is excluded with a warning, as caret does
+  in its own resampling and as the survival models already did.
+
+- [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
   with `custom_features`: `mtry` of the random forests (`RF`, `RANGER`)
   is chosen on the features of the folds; when the features built on all
   training samples are fewer, it is now capped at their number for the

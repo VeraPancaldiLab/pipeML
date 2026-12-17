@@ -14,9 +14,9 @@ in these profiles, and drops the features that are zero in a fraction
 they are learned on the training samples of each fold; the features of
 each sample are then computed from its own cell fractions and
 ligand-receptor expression
-([`RaCInG::prepare_input_files()`](https://VeraPancaldiLab.github.io/RaCInG_package/reference/prepare_input_files.html)
+([`RaCInG::prepare_input_files()`](https://rdrr.io/pkg/RaCInG/man/prepare_input_files.html)
 with the training profiles,
-[`RaCInG::compute_racing_kernel()`](https://VeraPancaldiLab.github.io/RaCInG_package/reference/compute_racing_kernel.html)).
+[`RaCInG::compute_racing_kernel()`](https://rdrr.io/pkg/RaCInG/man/compute_racing_kernel.html)).
 Requires the RaCInG package
 (`pak::pkg_install("VeraPancaldiLab/RaCInG_package")`) and its
 dependencies.

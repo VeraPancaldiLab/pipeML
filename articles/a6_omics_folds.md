@@ -481,10 +481,10 @@ pred_deg <- compute_prediction(res_deg, expression_test, target_var = response_t
 #> Prediction finished!.................................................
 pred_deg$Performance
 #>    Metric  Estimate     Lower     Upper  Baseline Chance_pvalue
-#> 1   AUROC 0.5961538 0.3365385 0.8461538 0.5000000     0.2757243
-#> 2   AUPRC 0.7085646 0.5140454 0.9178613 0.6190476     0.2997003
-#> 3   Brier 0.2489545 0.1568918 0.3435994 0.2358277     0.5764236
-#> 4 LogLoss 0.7090313 0.4770303 0.9471258 0.6645284     0.6033966
+#> 1   AUROC 0.5865385 0.3362981 0.8461538 0.5000000     0.2817183
+#> 2   AUPRC 0.7070670 0.5140024 0.9178771 0.6190476     0.2757243
+#> 3   Brier 0.2482118 0.1584460 0.3441955 0.2358277     0.5784216
+#> 4 LogLoss 0.7122836 0.4833415 0.9678096 0.6645284     0.6273726
 ```
 
 Pathways instead of genes:

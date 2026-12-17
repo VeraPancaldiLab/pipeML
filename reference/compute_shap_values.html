@@ -128,26 +128,26 @@ performance with the cross-validation performance before interpreting them.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">shap</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Cl.thickness   Cell.size    Cell.shape Marg.adhesion  Epith.c.size</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  -0.021201410 -0.03667577 -2.141363e-03  1.495376e-03  0.0001416111</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13  0.003454356 -0.01331742  3.253687e-04  1.992244e-05 -0.0000778273</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 14 -0.084675736 -0.04408348 -3.920104e-05  4.783014e-04 -0.0001040774</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 20  0.008805314 -0.04139313 -4.324527e-04 -7.938516e-04  0.0004034681</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 23 -0.034811630 -0.03468698 -3.922820e-04 -3.533120e-04  0.0002040467</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 27 -0.037686551 -0.02491391 -1.782177e-03  3.758668e-04  0.0004713126</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    Bare.nuclei Bl.cromatin Normal.nucleoli      Mitoses</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  -0.24368490 -0.02371439    -0.016740984 -0.005952278</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13 -0.09795164 -0.00101067     0.008032304 -0.007667281</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 14 -0.14924451 -0.02833175    -0.017866007 -0.006310596</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 20 -0.24581745 -0.02600050    -0.016334189 -0.003572725</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 23 -0.23900710 -0.03383946    -0.015271040 -0.004647838</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 27 -0.24096626 -0.03471007    -0.014608863 -0.004325429</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  -0.023838879 -0.03651148  3.387781e-04 -1.658836e-03 -5.018772e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13  0.003250604 -0.01295300 -4.291609e-05  1.383452e-04  4.929172e-08</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14 -0.085755721 -0.04481194 -5.792478e-04 -1.507545e-05  2.286764e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20  0.008199766 -0.04014569  7.059188e-05 -6.141023e-04  8.525973e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23 -0.034396309 -0.03482156  2.040817e-04  6.934204e-04 -1.499154e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 27 -0.035980284 -0.02530153  1.763208e-04 -1.450983e-03 -1.939667e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Bare.nuclei  Bl.cromatin Normal.nucleoli      Mitoses</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5   -0.2449725 -0.022840988    -0.014638313 -0.003849963</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13  -0.0984178 -0.000623629     0.008180386 -0.007724931</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14  -0.1485991 -0.027348573    -0.017646051 -0.005650079</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20  -0.2467862 -0.024087660    -0.016466332 -0.006158500</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23  -0.2388423 -0.035900845    -0.014622678 -0.003620265</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 27  -0.2397182 -0.035762649    -0.014151439 -0.004017679</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Global importance: mean absolute SHAP value of each feature</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">shap</span><span class="op">)</span><span class="op">)</span>, decreasing <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Bare.nuclei    Cl.thickness     Bl.cromatin       Cell.size Normal.nucleoli </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    0.2741948083    0.0499174055    0.0453041445    0.0419611305    0.0186525021 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         Mitoses   Marg.adhesion      Cell.shape    Epith.c.size </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    0.0068281125    0.0010388870    0.0009364146    0.0009158768 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    0.2739825451    0.0500262409    0.0453717349    0.0420968135    0.0186683795 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         Mitoses    Epith.c.size      Cell.shape   Marg.adhesion </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    0.0068370095    0.0011222686    0.0009474791    0.0009130937 </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>
