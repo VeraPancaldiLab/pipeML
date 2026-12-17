@@ -13,7 +13,7 @@ knitr::opts_chunk$set(
   comment = "#>"
 )
 # hide the progress messages of pipeML in the rendered article
-progress <- "^(#> )?(Running |Best ML model found|Returning model trained|Predicting |Prediction finished|Building the features of the test samples|Held-out cohort|Creating stratified|Computing SHAP values|SHAP analysis finished|Shuffle [0-9]+ of|Training the baseline)"
+progress <- "^(#> )?(Running |Best ML model found|Returning model trained|Predicting |Prediction finished|Building the features of the test samples|Held-out cohort|Creating stratified|Computing SHAP values|SHAP analysis finished|Shuffle [0-9]+ of|Training the baseline|Registered S3 methods overwritten|\\s+method\\s+from|\\s+(predict|print)\\.splsda|1?Number of (variables|observations|classes)|Estimating |Computing inverse|Specified shrinkage|Prediction uses)"
 for (h in c("output", "message")) local({
   default <- knitr::knit_hooks$get(h)
   knitr::knit_hooks$set(setNames(list(function(x, options) {
@@ -23,6 +23,13 @@ for (h in c("output", "message")) local({
     if (!length(lines)) return("")
     default(paste0(paste(lines, collapse = "\n"), "\n"), options)
   }), h))
+})
+# glmnet >= 5.0 warns about its Cox tie-handling default at every fit of an elastic-net Cox model
+default_warning <- knitr::knit_hooks$get("warning")
+knitr::knit_hooks$set(warning = function(x, options) {
+  x <- x[!grepl("default Cox tie-handling", x)]
+  if (!length(x)) return("")
+  default_warning(x, options)
 })
 ```
 
@@ -263,8 +270,8 @@ compute_leaderboard(res, metric = "AUROC")
 
 ```{r}
 pred_models <- compute_prediction_models(res, X_test, y_test)
-pred_models$Summary[, c("Model", "Selected", "CV_AUROC", "Test_AUROC", "Test_AUROC_lower",
-                        "Test_AUROC_upper", "Chance_pvalue")]
+knitr::kable(pred_models$Summary[, c("Model", "Selected", "CV_AUROC", "Test_AUROC", "Test_AUROC_lower",
+                                     "Test_AUROC_upper", "Chance_pvalue")], digits = 3)
 ```
 
 ```{r fig-models, fig.cap="Figure 7. ROC curves of the five best models in cross-validation, on the test set.", fig.align='center', out.width='70%'}

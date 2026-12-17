@@ -13,7 +13,7 @@ knitr::opts_chunk$set(
   comment = "#>"
 )
 # hide the progress messages of pipeML in the rendered article
-progress <- "^(#> )?(Running |Best ML model found|Returning model trained|Predicting |Prediction finished|Building the features of the test samples|Held-out cohort|Creating stratified|Computing SHAP values|SHAP analysis finished|Shuffle [0-9]+ of|Training the baseline)"
+progress <- "^(#> )?(Running |Best ML model found|Returning model trained|Predicting |Prediction finished|Building the features of the test samples|Held-out cohort|Creating stratified|Computing SHAP values|SHAP analysis finished|Shuffle [0-9]+ of|Training the baseline|Registered S3 methods overwritten|\\s+method\\s+from|\\s+(predict|print)\\.splsda|1?Number of (variables|observations|classes)|Estimating |Computing inverse|Specified shrinkage|Prediction uses)"
 for (h in c("output", "message")) local({
   default <- knitr::knit_hooks$get(h)
   knitr::knit_hooks$set(setNames(list(function(x, options) {
@@ -23,6 +23,13 @@ for (h in c("output", "message")) local({
     if (!length(lines)) return("")
     default(paste0(paste(lines, collapse = "\n"), "\n"), options)
   }), h))
+})
+# glmnet >= 5.0 warns about its Cox tie-handling default at every fit of an elastic-net Cox model
+default_warning <- knitr::knit_hooks$get("warning")
+knitr::knit_hooks$set(warning = function(x, options) {
+  x <- x[!grepl("default Cox tie-handling", x)]
+  if (!length(x)) return("")
+  default_warning(x, options)
 })
 ```
 
@@ -94,11 +101,12 @@ Cohorts often differ in scale (sequencing platform, normalization), so `compute_
 plot_classification_performance(lodo)$ROC
 ```
 
-With `threshold = "youden"` (passed to `train_models()`), the decision threshold of each model is chosen on the out-of-fold predictions of the training cohorts and applied unchanged to the held-out cohort, so its sensitivity and specificity show whether the decision rule, not only the ranking, transfers to a new cohort. With `inner_cv = "leave_one_cohort_out"`, the out-of-fold predictions come from models that did not see their cohort, as the held-out cohort. `Pooled_metrics` gives, for each model, its metrics over all the held-out cohorts together (the sums of its true and false positives and negatives in the cohorts):
+With `threshold = "youden"` (passed to `train_models()`), the decision threshold of each model is chosen on the out-of-fold predictions of the training cohorts and applied unchanged to the held-out cohort, so its sensitivity and specificity show whether the decision rule, not only the ranking, transfers to a new cohort. With `inner_cv = "leave_one_cohort_out"`, the out-of-fold predictions come from models that did not see their cohort, as the held-out cohort. `Pooled_metrics` gives, for each model, its metrics over all the held-out cohorts together (the sums of its true and false positives and negatives in the cohorts); here its sensitivity and specificity (it also has PPV, NPV, balanced accuracy, F1 and MCC):
 
 ```{r}
 lodo$Performance[, c("Cohort", "Model", "Threshold", "Test_Sensitivity", "Test_Specificity")]
-lodo$Pooled_metrics
+pooled <- lodo$Pooled_metrics
+pooled[pooled$Metric %in% c("Sensitivity", "Specificity"), ]
 ```
 
 It also draws the curves of all the models in one held-out cohort (`cohort`), or of one model in every held-out cohort (`models`):
