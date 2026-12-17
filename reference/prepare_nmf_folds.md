@@ -16,7 +16,13 @@ and nnls packages.
 ## Usage
 
 ``` r
-prepare_nmf_folds(rank = 5, method = "brunet", nrun = 1, tunable = list())
+prepare_nmf_folds(
+  rank = 5,
+  method = "brunet",
+  nrun = 1,
+  seed = 123,
+  tunable = list()
+)
 ```
 
 ## Arguments
@@ -34,6 +40,12 @@ prepare_nmf_folds(rank = 5, method = "brunet", nrun = 1, tunable = list())
 - nrun:
 
   Number of runs of the algorithm (the best fit is kept). Default 1.
+
+- seed:
+
+  Seed of the random starting point of NMF, the same in every fit, so
+  that the factors do not depend on the random numbers of the session.
+  Default 123.
 
 - tunable:
 

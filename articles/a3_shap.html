@@ -40,10 +40,10 @@
 <li><a class="dropdown-item" href="../articles/a1_classification.html">Classification</a></li>
     <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival analysis</a></li>
     <li><a class="dropdown-item" href="../articles/a3_shap.html">Interpreting models with SHAP values</a></li>
-    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation (LODO)</a></li>
+    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
-    <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Fold functions for omics</a></li>
-    <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Model checks: shuffled labels and baselines</a></li>
+    <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Prebuilt fold functions for omics data</a></li>
+    <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Baselines comparisons</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -199,24 +199,6 @@ of the final model:</p>
 with more than 200 training samples the background samples are drawn at
 random: call <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> before
 <code><a href="../reference/compute_shap_values.html">compute_shap_values()</a></code> to get the same values again.</p>
-<p>The average prediction of the model on the training samples is stored
-in the attribute <code>baseline</code>. For each sample, the baseline
-plus the sum of its SHAP values equals its predicted probability:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">baseline</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">shap</span>, <span class="st">"baseline"</span><span class="op">)</span></span>
-<span><span class="va">baseline</span></span>
-<span><span class="co">#&gt; [1] 0.3438931</span></span>
-<span></span>
-<span><span class="va">X_model</span> <span class="op">&lt;-</span> <span class="va">res</span><span class="op">$</span><span class="va">Model</span><span class="op">$</span><span class="va">trainingData</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">shap</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>prediction <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">Model</span>, <span class="va">X_model</span>, type <span class="op">=</span> <span class="st">"prob"</span><span class="op">)</span><span class="op">[</span>, <span class="st">"yes"</span><span class="op">]</span>,</span>
-<span>           baseline_plus_shap <span class="op">=</span> <span class="va">baseline</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">shap</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    prediction baseline_plus_shap</span></span>
-<span><span class="co">#&gt; 4  0.66465150         0.66465150</span></span>
-<span><span class="co">#&gt; 5  0.11723471         0.11723471</span></span>
-<span><span class="co">#&gt; 6  0.97411448         0.97411448</span></span>
-<span><span class="co">#&gt; 7  0.25391891         0.25391891</span></span>
-<span><span class="co">#&gt; 8  0.09586729         0.09586729</span></span>
-<span><span class="co">#&gt; 10 0.10684279         0.10684279</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="feature-importance-across-samples">
@@ -224,7 +206,7 @@ plus the sum of its SHAP values equals its predicted probability:</p>
 </h2>
 <p>The global importance of a feature is its mean absolute SHAP value
 across samples:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">shap</span><span class="op">)</span><span class="op">)</span>, decreasing <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     Bare.nuclei       Cell.size      Cell.shape    Cl.thickness     Bl.cromatin </span></span>
 <span><span class="co">#&gt;    0.0885725949    0.0531432602    0.0526029774    0.0420101512    0.0347730603 </span></span>
@@ -235,9 +217,9 @@ across samples:</p>
 coloured by its value of the feature. It shows both the importance of
 each feature and the direction of its effect (whether high values
 increase or decrease the prediction):</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_shap_summary.html">plot_shap_summary</a></span><span class="op">(</span><span class="va">shap</span>, top_n <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></code></pre></div>
-<p><img src="a3_shap_files/figure-html/unnamed-chunk-7-1.png" class="r-plt" alt="" width="700"></p>
+<p><img src="a3_shap_files/figure-html/unnamed-chunk-6-1.png" class="r-plt" alt="" width="700"></p>
 </div>
 <div class="section level2">
 <h2 id="permutation-importance">
@@ -248,14 +230,11 @@ one feature at a time and measures how much the AUROC (C-index for
 survival) of the final model drops. It works with any model and only
 needs predictions, so it is much faster than SHAP values. Without
 <code>test_data</code>, the training samples of the final model are
-used. If the model builds its features with
-<code>custom_features</code>, give the raw test data: the features are
-built as in <code><a href="../reference/compute_prediction.html">compute_prediction()</a></code>. Each feature is shuffled
-<code>n_rep</code> times (default 10): the importance is the mean drop
-over the shuffles, with its SD; more shuffles give a more stable
-estimate, at a proportional cost. Call <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> before it
-to get the same values again.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+used. Each feature is shuffled <code>n_rep</code> times (default 10):
+the importance is the mean drop over the shuffles, with its SD; more
+shuffles give a more stable estimate, at a proportional cost. Call
+<code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> before it to get the same values again.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">imp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_permutation_importance.html">compute_permutation_importance</a></span><span class="op">(</span><span class="va">res</span>,</span>
 <span>                                      test_data <span class="op">=</span> <span class="va">X</span><span class="op">[</span><span class="op">-</span><span class="va">train_idx</span>, <span class="op">]</span>,</span>
 <span>                                      target_var <span class="op">=</span> <span class="va">y</span><span class="op">[</span><span class="op">-</span><span class="va">train_idx</span><span class="op">]</span>,</span>
@@ -281,29 +260,21 @@ samples: the feature is set to the same value for all samples and their
 predictions are averaged, for values spanning its range
 (<code>grid_size</code> quantiles of its training values, 20 by
 default).</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_partial_dependence.html">plot_partial_dependence</a></span><span class="op">(</span><span class="va">res</span>, features <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Cl.thickness"</span>, <span class="st">"Bare.nuclei"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="a3_shap_files/figure-html/unnamed-chunk-9-1.png" class="r-plt" alt="" width="700"></p>
+<p><img src="a3_shap_files/figure-html/unnamed-chunk-8-1.png" class="r-plt" alt="" width="700"></p>
 </div>
 <div class="section level2">
 <h2 id="survival-models">
 <strong>Survival models</strong><a class="anchor" aria-label="anchor" href="#survival-models"></a>
 </h2>
-<p>For survival models, the call is the same. SHAP values and the
-baseline are in risk-score units, and the feature values for
-<code>shapviz</code> are in
-<code>res_survival$Model$trainingData</code>, without its
-<code>time</code> and <code>event</code> columns (see the
-<strong>Survival analysis</strong> tutorial for
-<code>res_survival</code>; not run here):</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">shap_survival</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_shap_values.html">compute_shap_values</a></span><span class="op">(</span>model_trained <span class="op">=</span> <span class="va">res_survival</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">X_survival</span> <span class="op">&lt;-</span> <span class="va">res_survival</span><span class="op">$</span><span class="va">Model</span><span class="op">$</span><span class="va">trainingData</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">shap_survival</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">shap_survival</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="va">sv_survival</span> <span class="op">&lt;-</span> <span class="fu">shapviz</span><span class="fu">::</span><span class="fu"><a href="https://modeloriented.github.io/shapviz/reference/shapviz.html" class="external-link">shapviz</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">shap_survival</span><span class="op">)</span>, X <span class="op">=</span> <span class="va">X_survival</span>,</span>
-<span>                                baseline <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">shap_survival</span>, <span class="st">"baseline"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu">shapviz</span><span class="fu">::</span><span class="fu"><a href="https://modeloriented.github.io/shapviz/reference/sv_importance.html" class="external-link">sv_importance</a></span><span class="op">(</span><span class="va">sv_survival</span>, kind <span class="op">=</span> <span class="st">"beeswarm"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="st">"SHAP values across samples (survival, risk score)"</span><span class="op">)</span></span></code></pre></div>
+<p>For survival models, the calls are the same, and SHAP values are in
+risk-score units (see the <a href="a2_survival.html">survival
+article</a> for <code>res_survival</code>; not run here):</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span>
+<span><span class="va">shap_survival</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_shap_values.html">compute_shap_values</a></span><span class="op">(</span>model_trained <span class="op">=</span> <span class="va">res_survival</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/plot_shap_summary.html">plot_shap_summary</a></span><span class="op">(</span><span class="va">shap_survival</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="figures/SHAP_survival_beeswarm.png" class="r-plt" alt="Figure 6. SHAP values of a survival model. Positive values push the prediction towards a higher risk." width="70%"><p class="caption">
 Figure 6. SHAP values of a survival model. Positive values push the

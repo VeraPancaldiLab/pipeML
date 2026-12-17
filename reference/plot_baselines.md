@@ -1,9 +1,13 @@
 # Plot the comparison with the baseline models
 
-Test AUROC (survival: C-index) of the main model and of each baseline of
-`train_models(baselines = )`, with their 95% bootstrap intervals, and
-the difference between the main model and each baseline with its
-p-value. For
+Bars of the test AUROC (survival: C-index) of the main model and of each
+baseline of `train_models(baselines = )`, with their 95% bootstrap
+intervals, and the difference between the main model and each baseline
+with its p-value. For survival, also the Kaplan-Meier curves of the
+low-risk and high-risk test samples of each model (split at the
+threshold of each model, as in
+[`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)).
+For
 [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md),
 one panel per held-out cohort, and the mean over the cohorts (`Pooled`).
 
@@ -25,7 +29,8 @@ plot_baselines(x)
 
 ## Value
 
-A ggplot object.
+A ggplot object; for survival, a list with `CINDEX` (the bars) and `KM`
+(the Kaplan-Meier curves, one panel per model).
 
 ## Examples
 

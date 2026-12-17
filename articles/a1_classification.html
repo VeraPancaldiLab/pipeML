@@ -40,10 +40,10 @@
 <li><a class="dropdown-item" href="../articles/a1_classification.html">Classification</a></li>
     <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival analysis</a></li>
     <li><a class="dropdown-item" href="../articles/a3_shap.html">Interpreting models with SHAP values</a></li>
-    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation (LODO)</a></li>
+    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
-    <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Fold functions for omics</a></li>
-    <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Model checks: shuffled labels and baselines</a></li>
+    <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Prebuilt fold functions for omics data</a></li>
+    <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Baselines comparisons</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -158,50 +158,144 @@ cores, folder where the plots are saved</li>
 <span><span class="co">#&gt; Prediction uses 9 features.</span></span>
 <span><span class="co">#&gt; Best ML model found:  RIDGE </span></span>
 <span><span class="co">#&gt; Returning model trained</span></span></code></pre></div>
+<p>Printing the result gives the selected model and its cross-validation
+performance:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res</span></span>
 <span><span class="co">#&gt; pipeML model (classification)</span></span>
 <span><span class="co">#&gt; Selected model: RIDGE - trained on 479 samples and 9 features</span></span>
 <span><span class="co">#&gt; Cross-validation AUROC (mean over 3 resamples): 0.996 (SD 0.003)</span></span>
-<span><span class="co">#&gt; 16 models compared: see summary() and autoplot()</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span>                <span class="co"># cross-validation performance of every model (= res$CV_metrics)</span></span>
-<span><span class="co">#&gt;          model Mean_AUROC    SD_AUROC Mean_AUPRC     SD_AUPRC Mean_Brier</span></span>
-<span><span class="co">#&gt; 1        RIDGE  0.9957989 0.002621678  0.9921415 0.0050955246 0.02509571</span></span>
-<span><span class="co">#&gt; 2          SDA  0.9957949 0.002188468  0.9921775 0.0039838635 0.03090039</span></span>
-<span><span class="co">#&gt; 3   SVM_radial  0.9957425 0.002524400  0.9919902 0.0049502729 0.02257518</span></span>
-<span><span class="co">#&gt; 4       GLMNET  0.9957416 0.002517080  0.9919461 0.0049642648 0.02414006</span></span>
-<span><span class="co">#&gt; 5       SPLSDA  0.9955073 0.002608035  0.9914250 0.0047103983 0.09807997</span></span>
-<span><span class="co">#&gt; 6          PAM  0.9954025 0.001427245  0.9914595 0.0026006580 0.02768900</span></span>
-<span><span class="co">#&gt; 7   SVM_linear  0.9953471 0.001167746  0.9910373 0.0022695736 0.02299897</span></span>
-<span><span class="co">#&gt; 8        LASSO  0.9948914 0.001832131  0.9902231 0.0033707207 0.03043202</span></span>
-<span><span class="co">#&gt; 9       RANGER  0.9930845 0.001213003  0.9863730 0.0019987169 0.02513015</span></span>
-<span><span class="co">#&gt; 10 NAIVE_BAYES  0.9930341 0.001897204  0.9860556 0.0034901665 0.02558265</span></span>
-<span><span class="co">#&gt; 11         KNN  0.9918849 0.005867794  0.9847318 0.0137288405 0.02319492</span></span>
-<span><span class="co">#&gt; 12     XGboost  0.9902445 0.001368119  0.9791424 0.0008112824 0.03115122</span></span>
-<span><span class="co">#&gt; 13          RF  0.9900715 0.001880254  0.9787598 0.0026563458 0.02822005</span></span>
-<span><span class="co">#&gt; 14         BAG  0.9851775 0.005463024  0.9651129 0.0137009132 0.03244038</span></span>
-<span><span class="co">#&gt; 15         C50  0.9842453 0.001015968  0.9643006 0.0170917761 0.03645663</span></span>
-<span><span class="co">#&gt; 16        CART  0.9428797 0.040993131  0.9121324 0.0303923368 0.06143901</span></span>
-<span><span class="co">#&gt;       SD_Brier Mean_LogLoss SD_LogLoss</span></span>
-<span><span class="co">#&gt; 1  0.009591702   0.10296838 0.02507692</span></span>
-<span><span class="co">#&gt; 2  0.013020390   0.19752101 0.07622307</span></span>
-<span><span class="co">#&gt; 3  0.009178899   0.08499530 0.02274923</span></span>
-<span><span class="co">#&gt; 4  0.009320984   0.09397708 0.02381952</span></span>
-<span><span class="co">#&gt; 5  0.007162945   0.36872988 0.01604372</span></span>
-<span><span class="co">#&gt; 6  0.010549187   0.09681752 0.02531976</span></span>
-<span><span class="co">#&gt; 7  0.008283495   0.08701107 0.01736727</span></span>
-<span><span class="co">#&gt; 8  0.010199530   0.12882163 0.02491396</span></span>
-<span><span class="co">#&gt; 9  0.008048901   0.09392654 0.01967152</span></span>
-<span><span class="co">#&gt; 10 0.011692820   0.33281415 0.07090552</span></span>
-<span><span class="co">#&gt; 11 0.010576148   0.20665551 0.14398656</span></span>
-<span><span class="co">#&gt; 12 0.015583770   0.11670765 0.03837435</span></span>
-<span><span class="co">#&gt; 13 0.010002082   0.10762758 0.02619090</span></span>
-<span><span class="co">#&gt; 14 0.011716452   0.36577077 0.21639619</span></span>
-<span><span class="co">#&gt; 15 0.010298721   0.32186676 0.16865895</span></span>
-<span><span class="co">#&gt; 16 0.032638088   0.24866834 0.12027643</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">X_test</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, <span class="op">]</span><span class="op">)</span> <span class="co"># probability of the positive class</span></span>
-<span><span class="co">#&gt;          1          2          3          9         15 </span></span>
-<span><span class="co">#&gt; 0.05175109 0.82120711 0.04336938 0.03587981 0.98912959</span></span></code></pre></div>
+<span><span class="co">#&gt; 16 models compared: see summary() and autoplot()</span></span></code></pre></div>
+<p><code>summary(res)</code> (the same table as
+<code>res$CV_metrics</code>) gives the cross-validation performance of
+every model, from best to worst by the selection metric: the mean and SD
+across resamples of each metric:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span><span class="op">)</span>, digits <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<colgroup>
+<col width="11%">
+<col width="11%">
+<col width="9%">
+<col width="11%">
+<col width="9%">
+<col width="11%">
+<col width="9%">
+<col width="13%">
+<col width="11%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">model</th>
+<th align="right">Mean_AUROC</th>
+<th align="right">SD_AUROC</th>
+<th align="right">Mean_AUPRC</th>
+<th align="right">SD_AUPRC</th>
+<th align="right">Mean_Brier</th>
+<th align="right">SD_Brier</th>
+<th align="right">Mean_LogLoss</th>
+<th align="right">SD_LogLoss</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">RIDGE</td>
+<td align="right">0.996</td>
+<td align="right">0.003</td>
+<td align="right">0.992</td>
+<td align="right">0.005</td>
+<td align="right">0.025</td>
+<td align="right">0.010</td>
+<td align="right">0.103</td>
+<td align="right">0.025</td>
+</tr>
+<tr class="even">
+<td align="left">SDA</td>
+<td align="right">0.996</td>
+<td align="right">0.002</td>
+<td align="right">0.992</td>
+<td align="right">0.004</td>
+<td align="right">0.031</td>
+<td align="right">0.013</td>
+<td align="right">0.198</td>
+<td align="right">0.076</td>
+</tr>
+<tr class="odd">
+<td align="left">SVM_radial</td>
+<td align="right">0.996</td>
+<td align="right">0.003</td>
+<td align="right">0.992</td>
+<td align="right">0.005</td>
+<td align="right">0.023</td>
+<td align="right">0.009</td>
+<td align="right">0.085</td>
+<td align="right">0.023</td>
+</tr>
+<tr class="even">
+<td align="left">GLMNET</td>
+<td align="right">0.996</td>
+<td align="right">0.003</td>
+<td align="right">0.992</td>
+<td align="right">0.005</td>
+<td align="right">0.024</td>
+<td align="right">0.009</td>
+<td align="right">0.094</td>
+<td align="right">0.024</td>
+</tr>
+<tr class="odd">
+<td align="left">SPLSDA</td>
+<td align="right">0.996</td>
+<td align="right">0.003</td>
+<td align="right">0.991</td>
+<td align="right">0.005</td>
+<td align="right">0.098</td>
+<td align="right">0.007</td>
+<td align="right">0.369</td>
+<td align="right">0.016</td>
+</tr>
+<tr class="even">
+<td align="left">PAM</td>
+<td align="right">0.995</td>
+<td align="right">0.001</td>
+<td align="right">0.991</td>
+<td align="right">0.003</td>
+<td align="right">0.028</td>
+<td align="right">0.011</td>
+<td align="right">0.097</td>
+<td align="right">0.025</td>
+</tr>
+</tbody>
+</table>
+<p><code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> gives the probability of the positive class
+for new samples:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>Probability <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">X_test</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, <span class="op">]</span><span class="op">)</span><span class="op">)</span>, digits <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left"></th>
+<th align="right">Probability</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">1</td>
+<td align="right">0.052</td>
+</tr>
+<tr class="even">
+<td align="left">2</td>
+<td align="right">0.821</td>
+</tr>
+<tr class="odd">
+<td align="left">3</td>
+<td align="right">0.043</td>
+</tr>
+<tr class="even">
+<td align="left">9</td>
+<td align="right">0.036</td>
+</tr>
+<tr class="odd">
+<td align="left">15</td>
+<td align="right">0.989</td>
+</tr>
+</tbody>
+</table>
 <p>The selected model is <code>res$Model</code>, a <code>caret</code>
 <code>train</code> object trained on all training samples with its
 selected hyperparameters (<code>bestTune</code>); every model is in
@@ -209,7 +303,7 @@ selected hyperparameters (<code>bestTune</code>); every model is in
 <code>$results</code> and <code>$pred</code> hold its performance per
 resample, per hyperparameter combination, and its out-of-fold
 predictions:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res</span><span class="op">$</span><span class="va">Model</span><span class="op">$</span><span class="va">bestTune</span></span>
 <span><span class="co">#&gt;   alpha lambda</span></span>
 <span><span class="co">#&gt; 1     0  0.001</span></span>
@@ -229,20 +323,152 @@ predictions:</p>
 <p><code>ggplot2::autoplot(res)</code> plots the cross-validation
 performance of every model (mean and SD across resamples; the selected
 model in blue):</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="a1_classification_files/figure-html/fig1-1.png" class="r-plt" alt="Figure 1. Cross-validation AUROC of the trained models." width="80%"><p class="caption">
 Figure 1. Cross-validation AUROC of the trained models.
 </p>
 </div>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">res</span>, metric <span class="op">=</span> <span class="st">"AUPRC"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="a1_classification_files/figure-html/fig1b-1.png" class="r-plt" alt="Figure 2. Cross-validation AUPRC (the blue bar is still the model selected by AUROC)." width="80%"><p class="caption">
 Figure 2. Cross-validation AUPRC (the blue bar is still the model
 selected by AUROC).
 </p>
+</div>
+<p>Each option below is an argument of <code><a href="../reference/train_models.html">train_models()</a></code> and
+can be combined with the others (<code><a href="../reference/train_models.html">?train_models</a></code>). For folds
+built from cohorts (<code>batch_var</code>,
+<code>inner_cv = "leave_one_cohort_out"</code>), see the <a href="a4_lodo.html">multi-cohort article</a>.</p>
+<div class="section level3">
+<h3 id="choose-the-models">
+<strong>Models and hyperparameter grids</strong><a class="anchor" aria-label="anchor" href="#choose-the-models"></a>
+</h3>
+<ul>
+<li>
+<strong>methods</strong>: the models to train, by name, in any case
+(e.g. <code>c("GLMNET", "RF", "PAM")</code>).</li>
+<li>
+<strong>custom_models</strong>: other <a href="https://topepo.github.io/caret/available-models.html" class="external-link">caret
+models</a>, as a named list.</li>
+<li>
+<strong>tune_grids</strong>: grids replacing the default grid of
+some models (hyperparameter names in <code><a href="../reference/train_models.html">?train_models</a></code>,
+Details).</li>
+<li>
+<strong>random_search</strong>: a number of combinations drawn at
+random per model, instead of the default grids.</li>
+</ul>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">res_choice</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X_train</span>, target_var <span class="op">=</span> <span class="va">y_train</span>, task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
+<span>                           positive_class <span class="op">=</span> <span class="st">"1"</span>,</span>
+<span>                           methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GLMNET"</span>, <span class="st">"RF"</span>, <span class="st">"KNN"</span>, <span class="st">"PAM"</span><span class="op">)</span>,</span>
+<span>                           custom_models <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>PLS <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>method <span class="op">=</span> <span class="st">"pls"</span>, grid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>ncomp <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                           tune_grids <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>KNN <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>k <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">11</span>, <span class="fl">21</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="stacked-ensemble">
+<strong>Stacked ensemble</strong><a class="anchor" aria-label="anchor" href="#stacked-ensemble"></a>
+</h3>
+<p>Stacking combines several models into one: a second model (the
+meta-learner) learns how much to trust each of them from their
+out-of-fold predictions, that is, predictions made on samples the models
+did not see during training. <code>stacking = TRUE</code> adds the model
+<code>STACK</code>, a logistic regression with non-negative weights on
+the out-of-fold probabilities of the trained models; a weight of 0
+leaves a model out of the ensemble.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">res_stack</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X_train</span>, target_var <span class="op">=</span> <span class="va">y_train</span>, task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
+<span>                          positive_class <span class="op">=</span> <span class="st">"1"</span>, methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GLMNET"</span>, <span class="st">"RF"</span>, <span class="st">"KNN"</span><span class="op">)</span>, stacking <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">res_stack</span><span class="op">$</span><span class="va">ML_Models</span><span class="op">$</span><span class="va">STACK</span><span class="op">$</span><span class="va">Stack_weights</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="decision-threshold">
+<strong>Decision threshold</strong><a class="anchor" aria-label="anchor" href="#decision-threshold"></a>
+</h3>
+<p>A sample is predicted positive when its probability is at or above
+the decision threshold (0.5 by default). <code>threshold</code> chooses
+another threshold on the out-of-fold predictions of the selected model
+(never on the test set), and <code><a href="../reference/compute_prediction.html">compute_prediction()</a></code> applies
+it unchanged:</p>
+<ul>
+<li>
+<code>"youden"</code>: the threshold that maximizes Youden’s index,
+sensitivity + specificity - 1, which weighs the two kinds of errors
+equally;</li>
+<li>
+<code>c(sensitivity = 0.9)</code> or
+<code>c(specificity = 0.9)</code>: the threshold that reaches that
+sensitivity (or specificity) with the best specificity (or sensitivity),
+when missing one kind of sample costs more than the other.</li>
+</ul>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">res_thr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X_train</span>, target_var <span class="op">=</span> <span class="va">y_train</span>, task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
+<span>                        positive_class <span class="op">=</span> <span class="st">"1"</span>, methods <span class="op">=</span> <span class="st">"LASSO"</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>                        threshold <span class="op">=</span> <span class="st">"youden"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
+<span><span class="co">#&gt; Returning model trained</span></span>
+<span><span class="va">res_thr</span><span class="op">$</span><span class="va">Model</span><span class="op">$</span><span class="va">Threshold</span></span>
+<span><span class="co">#&gt; [1] 0.2548768</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="calibrated-probabilities">
+<strong>Calibrated probabilities</strong><a class="anchor" aria-label="anchor" href="#calibrated-probabilities"></a>
+</h3>
+<p>A model is calibrated when its probabilities match the observed
+frequencies: among samples predicted at 0.8, about 80% are positive.
+Platt scaling corrects the probabilities with a logistic regression of
+the outcome on their log-odds,
+<code>p_calibrated = 1 / (1 + exp(-(a + b * log(p / (1 - p)))))</code>:
+<code>b &lt; 1</code> shrinks overconfident probabilities towards the
+middle, and <code>a = 0, b = 1</code> leaves them unchanged.
+<code>calibrate = TRUE</code> fits it on the out-of-fold predictions of
+the selected model. The order of the samples, and therefore the AUROC,
+does not change; the Brier score, the log-loss and the threshold do.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">res_cal</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X_train</span>, target_var <span class="op">=</span> <span class="va">y_train</span>, task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
+<span>                        positive_class <span class="op">=</span> <span class="st">"1"</span>, methods <span class="op">=</span> <span class="st">"KNN"</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>                        calibrate <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Best ML model found:  KNN </span></span>
+<span><span class="co">#&gt; Returning model trained</span></span>
+<span><span class="va">res_cal</span><span class="op">$</span><span class="va">Model</span><span class="op">$</span><span class="va">Calibration</span> <span class="co"># a and b; b &lt; 1: the model was overconfident</span></span>
+<span><span class="co">#&gt;         a         b </span></span>
+<span><span class="co">#&gt; 0.6746396 0.1432662</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="clinical-covariates-and-missing-values">
+<strong>Clinical covariates and missing values</strong><a class="anchor" aria-label="anchor" href="#clinical-covariates-and-missing-values"></a>
+</h3>
+<p><code>covariates</code> names clinical columns of
+<code>features_train</code> (age, sex, stage…). They are always kept
+(never removed by feature selection, never given to a fold construction
+function), categorical ones become 0/1 columns, and LASSO, RIDGE and
+GLMNET do not penalize them. <code>impute = "median"</code> fills
+missing values with medians learned inside each fold.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">X_train</span><span class="op">$</span><span class="va">stage</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">clinical_train</span><span class="op">$</span><span class="va">stage</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"I"</span>, <span class="st">"II"</span>, <span class="st">"III"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">X_train</span><span class="op">$</span><span class="va">age</span> <span class="op">&lt;-</span> <span class="va">clinical_train</span><span class="op">$</span><span class="va">age</span></span>
+<span><span class="va">res_clin</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X_train</span>, target_var <span class="op">=</span> <span class="va">y_train</span>, task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
+<span>                         positive_class <span class="op">=</span> <span class="st">"1"</span>, covariates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"stage"</span>, <span class="st">"age"</span><span class="op">)</span>, impute <span class="op">=</span> <span class="st">"median"</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="scaling-and-feature-selection-inside-the-folds">
+<strong>Scaling and feature selection inside the folds</strong><a class="anchor" aria-label="anchor" href="#scaling-and-feature-selection-inside-the-folds"></a>
+</h3>
+<p><code>scaling</code> (<code>"pooled"</code>,
+<code>"within_cohort"</code>, <code>"combat"</code>) and
+<code>feature_selection</code> (<code>"auc"</code>,
+<code>"lasso"</code>, <code>"boruta"</code>) are learned on the training
+samples of each fold and applied to its validation samples. Don’t scale,
+correct batches or select features on all the samples before
+<code><a href="../reference/train_models.html">train_models()</a></code>: the validation and test samples would then
+shape them.</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">res_sel</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X_train</span>, target_var <span class="op">=</span> <span class="va">y_train</span>, task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
+<span>                        positive_class <span class="op">=</span> <span class="st">"1"</span>, scaling <span class="op">=</span> <span class="st">"pooled"</span>, feature_selection <span class="op">=</span> <span class="st">"auc"</span><span class="op">)</span></span>
+<span><span class="va">res_sel</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">Selected_features</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
@@ -252,7 +478,7 @@ selected by AUROC).
 <p><code><a href="../reference/compute_prediction.html">compute_prediction()</a></code> applies the selected model to the
 test set (<code>target_var</code> in the order of the rows of
 <code>test_data</code>, with both classes):</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">res</span>,</span>
 <span>                           test_data <span class="op">=</span> <span class="va">X_test</span>,</span>
 <span>                           target_var <span class="op">=</span> <span class="va">y_test</span><span class="op">)</span></span>
@@ -274,13 +500,13 @@ each sample.</li>
 specificity, PPV, NPV, balanced accuracy, F1 and MCC at the threshold,
 and the counts behind them.</li>
 </ul>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pred</span><span class="op">$</span><span class="va">Performance</span></span>
 <span><span class="co">#&gt;    Metric   Estimate      Lower      Upper  Baseline Chance_pvalue</span></span>
-<span><span class="co">#&gt; 1   AUROC 0.99516908 0.98846618 0.99978041 0.5000000   0.000999001</span></span>
-<span><span class="co">#&gt; 2   AUPRC 0.98891282 0.97350650 0.99954081 0.3235294   0.000999001</span></span>
-<span><span class="co">#&gt; 3   Brier 0.02559412 0.01289346 0.04122709 0.2188581   0.000999001</span></span>
-<span><span class="co">#&gt; 4 LogLoss 0.10414896 0.07115954 0.14606074 0.6295013   0.000999001</span></span>
+<span><span class="co">#&gt; 1   AUROC 0.99516908 0.98847167 0.99967062 0.5000000   0.000999001</span></span>
+<span><span class="co">#&gt; 2   AUPRC 0.98891282 0.97345197 0.99930583 0.3235294   0.000999001</span></span>
+<span><span class="co">#&gt; 3   Brier 0.02559412 0.01234500 0.04028333 0.2188581   0.000999001</span></span>
+<span><span class="co">#&gt; 4 LogLoss 0.10414896 0.06905871 0.14600611 0.6295013   0.000999001</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">pred</span><span class="op">$</span><span class="va">Predictions</span><span class="op">)</span></span>
 <span><span class="co">#&gt;            no        yes group observed</span></span>
 <span><span class="co">#&gt; 1  0.94824891 0.05175109    no       no</span></span>
@@ -293,14 +519,47 @@ and the counts behind them.</li>
 <span><span class="co">#&gt;   Threshold           Metric  Estimate     Lower     Upper</span></span>
 <span><span class="co">#&gt; 1       0.5      Sensitivity 0.9393939 0.8787879 0.9848485</span></span>
 <span><span class="co">#&gt; 2       0.5      Specificity 0.9782609 0.9492754 1.0000000</span></span>
-<span><span class="co">#&gt; 3       0.5              PPV 0.9538462 0.8985507 1.0000000</span></span>
+<span><span class="co">#&gt; 3       0.5              PPV 0.9538462 0.8970588 1.0000000</span></span>
 <span><span class="co">#&gt; 4       0.5              NPV 0.9712230 0.9440559 0.9927536</span></span>
-<span><span class="co">#&gt; 5       0.5 BalancedAccuracy 0.9588274 0.9255517 0.9851779</span></span>
-<span><span class="co">#&gt; 6       0.5               F1 0.9465649 0.9076619 0.9777778</span></span>
-<span><span class="co">#&gt; 7       0.5              MCC 0.9213545 0.8647622 0.9673302</span></span></code></pre></div>
+<span><span class="co">#&gt; 5       0.5 BalancedAccuracy 0.9588274 0.9255517 0.9855072</span></span>
+<span><span class="co">#&gt; 6       0.5               F1 0.9465649 0.9047619 0.9846154</span></span>
+<span><span class="co">#&gt; 7       0.5              MCC 0.9213545 0.8643496 0.9776021</span></span></code></pre></div>
+<p>How the intervals and p-values of <code>Performance</code> are
+obtained:</p>
+<ul>
+<li>
+<strong>95% intervals</strong>: the test samples are resampled with
+replacement 1000 times, positives and negatives separately (stratified
+bootstrap), and the metric is computed on each resample; the interval
+goes from the 2.5th to the 97.5th percentile.</li>
+<li>
+<strong>AUROC and AUPRC</strong>: the observed classes of the test
+samples are shuffled 1000 times, keeping the predictions, which gives
+the values reached by chance (about 0.5 for the AUROC, the proportion of
+positives for the AUPRC).
+<code>Chance_pvalue = (1 + number of shuffles with a value &gt;= the observed one) / (1000 + 1)</code>,
+so the smallest possible p-value is 1/1001.</li>
+<li>
+<strong>Brier score and log-loss</strong>: <code>Baseline</code> is
+the score of a model that gives every sample the proportion of
+positives. <code>Chance_pvalue</code> is the share of the 1000 bootstrap
+resamples in which the model scores no better than the baseline,
+<code>(1 + number of resamples with a score &gt;= Baseline) / (1000 + 1)</code>
+(lower is better for both scores).</li>
+</ul>
+<p>The decision threshold of <code>res_thr</code> (<a href="#decision-threshold">Decision threshold</a>) is applied unchanged
+to the test set:</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">pred_thr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span><span class="va">res_thr</span>, <span class="va">X_test</span>, target_var <span class="op">=</span> <span class="va">y_test</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
+<span><span class="va">pred_thr</span><span class="op">$</span><span class="va">Confusion</span></span>
+<span><span class="co">#&gt;   Threshold TP FN  TN FP</span></span>
+<span><span class="co">#&gt; 1 0.2548768 66  0 134  4</span></span></code></pre></div>
 <p><code><a href="../reference/plot_classification_performance.html">plot_classification_performance()</a></code> draws the ROC and
 precision-recall curves, with pointwise 95% bootstrap bands:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">curves</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_classification_performance.html">plot_classification_performance</a></span><span class="op">(</span><span class="va">pred</span><span class="op">)</span></span>
 <span><span class="va">curves</span><span class="op">$</span><span class="va">ROC</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
@@ -308,7 +567,7 @@ precision-recall curves, with pointwise 95% bootstrap bands:</p>
 Figure 3. ROC curve on the test set.
 </p>
 </div>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">curves</span><span class="op">$</span><span class="va">PRC</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="a1_classification_files/figure-html/fig3-1.png" class="r-plt" alt="Figure 4. Precision-recall curve on the test set." width="70%"><p class="caption">
@@ -317,16 +576,48 @@ Figure 4. Precision-recall curve on the test set.
 </div>
 </div>
 <div class="section level2">
+<h2 id="explaining-the-model">
+<strong>Explaining the model</strong><a class="anchor" aria-label="anchor" href="#explaining-the-model"></a>
+</h2>
+<p>SHAP values split each prediction into the contribution of each
+feature: for a sample, the average prediction of the model plus the SHAP
+values of its features gives its prediction (see the <a href="a3_shap.html">SHAP article</a>).
+<code><a href="../reference/compute_shap_values.html">compute_shap_values()</a></code> computes them for the selected model,
+and <code><a href="../reference/plot_shap_summary.html">plot_shap_summary()</a></code> shows the most important features,
+one point per sample coloured by its value of the feature:</p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span> <span class="co"># background samples are random</span></span>
+<span><span class="va">shap</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_shap_values.html">compute_shap_values</a></span><span class="op">(</span>model_trained <span class="op">=</span> <span class="va">res</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Computing SHAP values of the final model on 479 training samples and 9 features...</span></span>
+<span><span class="co">#&gt; Warning: SHAP values did not converge for 358 samples.</span></span>
+<span><span class="co">#&gt; SHAP analysis finished!</span></span>
+<span><span class="fu"><a href="../reference/plot_shap_summary.html">plot_shap_summary</a></span><span class="op">(</span><span class="va">shap</span>, top_n <span class="op">=</span> <span class="fl">9</span><span class="op">)</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="a1_classification_files/figure-html/fig-shap-1.png" class="r-plt" alt="Figure 5. SHAP values of the selected model." width="70%"><p class="caption">
+Figure 5. SHAP values of the selected model.
+</p>
+</div>
+<p><code><a href="../reference/plot_partial_dependence.html">plot_partial_dependence()</a></code> shows how the prediction
+changes with a feature:</p>
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_partial_dependence.html">plot_partial_dependence</a></span><span class="op">(</span><span class="va">res</span>, features <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Cl.thickness"</span>, <span class="st">"Bare.nuclei"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="a1_classification_files/figure-html/fig-pdp-1.png" class="r-plt" alt="Figure 6. Partial dependence of the predicted probability on two features." width="70%"><p class="caption">
+Figure 6. Partial dependence of the predicted probability on two
+features.
+</p>
+</div>
+<p>See the <a href="a3_shap.html">SHAP article</a> for permutation
+importance and how to read these plots.</p>
+</div>
+<div class="section level2">
 <h2 id="compare-and-choose-the-models">
 <strong>Compare and choose the models</strong><a class="anchor" aria-label="anchor" href="#compare-and-choose-the-models"></a>
 </h2>
 <p>With a few dozen samples, the differences between the best models are
-often within the noise. <code><a href="../reference/compute_leaderboard.html">compute_leaderboard()</a></code> tests the
-difference of each model with the selected one
-(<code>Difference_pvalue</code>) and its chance level
-(<code>Chance_pvalue</code>, out-of-fold AUROC against 1000 label
-shuffles):</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+often within the noise. <code><a href="../reference/compute_leaderboard.html">compute_leaderboard()</a></code> compares each
+model with the selected one in cross-validation:</p>
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/compute_leaderboard.html">compute_leaderboard</a></span><span class="op">(</span><span class="va">res</span>, metric <span class="op">=</span> <span class="st">"AUROC"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;          Model Mean_AUROC    SD_AUROC Difference_pvalue Chance_pvalue</span></span>
 <span><span class="co">#&gt; 1        RIDGE  0.9957989 0.002621678                NA   0.000999001</span></span>
@@ -345,30 +636,50 @@ shuffles):</p>
 <span><span class="co">#&gt; 14         BAG  0.9851775 0.005463024        0.15172947   0.000999001</span></span>
 <span><span class="co">#&gt; 15         C50  0.9842453 0.001015968        0.01804138   0.000999001</span></span>
 <span><span class="co">#&gt; 16        CART  0.9428797 0.040993131        0.27248197   0.000999001</span></span></code></pre></div>
+<ul>
+<li>
+<strong><code>Difference_pvalue</code></strong>: for each resample,
+the metric of the model minus that of the selected model, tested with
+the corrected resampled t-test (Nadeau and Bengio, 2003). The resamples
+share most of their training samples, so their values are correlated and
+a plain paired t-test would be too optimistic: the variance of the mean
+difference is multiplied by <code>1/J + n_test/n_train</code> instead of
+<code>1/J</code> (<code>J</code> resamples, <code>n_test</code> and
+<code>n_train</code> validation and training samples per resample). A
+p-value above 0.05 means the data cannot tell the two models apart.</li>
+<li>
+<strong><code>Chance_pvalue</code></strong>: the AUROC of the
+out-of-fold predictions of each model is compared with the AUROC of the
+same predictions after shuffling the outcomes 1000 times. The p-value is
+the share of shuffles in which the best of all the models reaches the
+observed AUROC (max-T), so it accounts for picking the best of several
+models.</li>
+</ul>
 <p><code><a href="../reference/compute_prediction_models.html">compute_prediction_models()</a></code> applies every model to the
-test set (<code>Chance_pvalue</code> adjusted for the number of
-models):</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+test set. Its <code>Chance_pvalue</code> is computed as in
+<code><a href="../reference/compute_prediction.html">compute_prediction()</a></code> (test classes shuffled 1000 times),
+with the max-T correction for the number of models:</p>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pred_models</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction_models.html">compute_prediction_models</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">X_test</span>, <span class="va">y_test</span><span class="op">)</span></span>
 <span><span class="va">pred_models</span><span class="op">$</span><span class="va">Summary</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Model"</span>, <span class="st">"Selected"</span>, <span class="st">"CV_AUROC"</span>, <span class="st">"Test_AUROC"</span>, <span class="st">"Test_AUROC_lower"</span>,</span>
 <span>                        <span class="st">"Test_AUROC_upper"</span>, <span class="st">"Chance_pvalue"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;          Model Selected  CV_AUROC Test_AUROC Test_AUROC_lower Test_AUROC_upper</span></span>
-<span><span class="co">#&gt; 1        RIDGE     TRUE 0.9957989  0.9951691        0.9883619        0.9997804</span></span>
-<span><span class="co">#&gt; 2          SDA    FALSE 0.9957949  0.9944005        0.9856170        1.0000000</span></span>
-<span><span class="co">#&gt; 3   SVM_radial    FALSE 0.9957425  0.9945103        0.9870444        1.0000000</span></span>
-<span><span class="co">#&gt; 4       GLMNET    FALSE 0.9957416  0.9954985        0.9888011        1.0000000</span></span>
-<span><span class="co">#&gt; 5       SPLSDA    FALSE 0.9955073  0.9948397        0.9867067        1.0000000</span></span>
-<span><span class="co">#&gt; 6          PAM    FALSE 0.9954025  0.9939614        0.9848485        0.9993440</span></span>
-<span><span class="co">#&gt; 7   SVM_linear    FALSE 0.9953471  0.9959376        0.9895696        1.0000000</span></span>
-<span><span class="co">#&gt; 8        LASSO    FALSE 0.9948914  0.9936320        0.9840799        0.9998930</span></span>
-<span><span class="co">#&gt; 9       RANGER    FALSE 0.9930845  0.9950593        0.9871542        1.0000000</span></span>
-<span><span class="co">#&gt; 10 NAIVE_BAYES    FALSE 0.9930341  0.9935222        0.9846289        0.9993440</span></span>
-<span><span class="co">#&gt; 11         KNN    FALSE 0.9918849  0.9921498        0.9799599        0.9996706</span></span>
-<span><span class="co">#&gt; 12     XGboost    FALSE 0.9902445  0.9906675        0.9775939        0.9997804</span></span>
-<span><span class="co">#&gt; 13          RF    FALSE 0.9900715  0.9933575        0.9835282        0.9995608</span></span>
-<span><span class="co">#&gt; 14         BAG    FALSE 0.9851775  0.9947299        0.9874822        0.9995608</span></span>
-<span><span class="co">#&gt; 15         C50    FALSE 0.9842453  0.9954985        0.9886830        0.9996706</span></span>
-<span><span class="co">#&gt; 16        CART    FALSE 0.9428797  0.9425231        0.9024992        0.9774402</span></span>
+<span><span class="co">#&gt; 1        RIDGE     TRUE 0.9957989  0.9951691        0.9871542        1.0000000</span></span>
+<span><span class="co">#&gt; 2          SDA    FALSE 0.9957949  0.9944005        0.9862731        0.9996734</span></span>
+<span><span class="co">#&gt; 3   SVM_radial    FALSE 0.9957425  0.9945103        0.9862676        0.9994538</span></span>
+<span><span class="co">#&gt; 4       GLMNET    FALSE 0.9957416  0.9954985        0.9890179        0.9997804</span></span>
+<span><span class="co">#&gt; 5       SPLSDA    FALSE 0.9955073  0.9948397        0.9879227        1.0000000</span></span>
+<span><span class="co">#&gt; 6          PAM    FALSE 0.9954025  0.9939614        0.9859464        0.9995608</span></span>
+<span><span class="co">#&gt; 7   SVM_linear    FALSE 0.9953471  0.9959376        0.9898990        0.9998902</span></span>
+<span><span class="co">#&gt; 8        LASSO    FALSE 0.9948914  0.9936320        0.9847387        1.0000000</span></span>
+<span><span class="co">#&gt; 9       RANGER    FALSE 0.9930845  0.9950593        0.9875906        1.0000000</span></span>
+<span><span class="co">#&gt; 10 NAIVE_BAYES    FALSE 0.9930341  0.9935222        0.9848430        0.9993412</span></span>
+<span><span class="co">#&gt; 11         KNN    FALSE 0.9918849  0.9921498        0.9795784        0.9997255</span></span>
+<span><span class="co">#&gt; 12     XGboost    FALSE 0.9902445  0.9906675        0.9782554        0.9998902</span></span>
+<span><span class="co">#&gt; 13          RF    FALSE 0.9900715  0.9933575        0.9831920        0.9998902</span></span>
+<span><span class="co">#&gt; 14         BAG    FALSE 0.9851775  0.9947299        0.9869304        0.9995622</span></span>
+<span><span class="co">#&gt; 15         C50    FALSE 0.9842453  0.9954985        0.9885815        0.9995608</span></span>
+<span><span class="co">#&gt; 16        CART    FALSE 0.9428797  0.9425231        0.8984752        0.9785944</span></span>
 <span><span class="co">#&gt;    Chance_pvalue</span></span>
 <span><span class="co">#&gt; 1    0.000999001</span></span>
 <span><span class="co">#&gt; 2    0.000999001</span></span>
@@ -386,26 +697,25 @@ models):</p>
 <span><span class="co">#&gt; 14   0.000999001</span></span>
 <span><span class="co">#&gt; 15   0.000999001</span></span>
 <span><span class="co">#&gt; 16   0.000999001</span></span></code></pre></div>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">curves_models</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_classification_performance.html">plot_classification_performance</a></span><span class="op">(</span><span class="va">pred_models</span>, models <span class="op">=</span> <span class="va">pred_models</span><span class="op">$</span><span class="va">Summary</span><span class="op">$</span><span class="va">Model</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">curves_models</span><span class="op">$</span><span class="va">ROC</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="a1_classification_files/figure-html/fig-models-1.png" class="r-plt" alt="Figure 5. ROC curves of the five best models in cross-validation, on the test set." width="70%"><p class="caption">
-Figure 5. ROC curves of the five best models in cross-validation, on the
+<img src="a1_classification_files/figure-html/fig-models-1.png" class="r-plt" alt="Figure 7. ROC curves of the five best models in cross-validation, on the test set." width="70%"><p class="caption">
+Figure 7. ROC curves of the five best models in cross-validation, on the
 test set.
 </p>
 </div>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">curves_models</span><span class="op">$</span><span class="va">PRC</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="a1_classification_files/figure-html/fig-models-prc-1.png" class="r-plt" alt="Figure 6. Precision-recall curves of the same models." width="70%"><p class="caption">
-Figure 6. Precision-recall curves of the same models.
+<img src="a1_classification_files/figure-html/fig-models-prc-1.png" class="r-plt" alt="Figure 8. Precision-recall curves of the same models." width="70%"><p class="caption">
+Figure 8. Precision-recall curves of the same models.
 </p>
 </div>
 <p><code><a href="../reference/select_model.html">select_model()</a></code> makes another trained model the selected
-one, for <code><a href="../reference/compute_prediction.html">compute_prediction()</a></code>, <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>, SHAP
-and the other functions:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+one, for <code><a href="../reference/compute_prediction.html">compute_prediction()</a></code>, <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>, <a href="a3_shap.html">SHAP values</a> and the other functions:</p>
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res_second</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/select_model.html">select_model</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">pred_models</span><span class="op">$</span><span class="va">Summary</span><span class="op">$</span><span class="va">Model</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span> <span class="co"># second best in cross-validation</span></span>
 <span><span class="va">res_second</span></span>
 <span><span class="co">#&gt; pipeML model (classification)</span></span>
@@ -425,208 +735,54 @@ not only the chosen one;</li>
 <li>if you switch to another model because of its test results, confirm
 it on a new cohort.</li>
 </ul>
-<p>To check that the model beats chance and simpler models (shuffled
-labels, clinical or signature baselines), see the <a href="a7_model_checks.html">model checks article</a>.</p>
-</div>
-<div class="section level2">
-<h2 id="options-of-train_models">
-<strong>Options of <code>train_models()</code></strong><a class="anchor" aria-label="anchor" href="#options-of-train_models"></a>
-</h2>
-<p>Each option is an argument of <code><a href="../reference/train_models.html">train_models()</a></code> and can be
-combined with the others (<code><a href="../reference/train_models.html">?train_models</a></code>).</p>
 <div class="section level3">
-<h3 id="cross-validation-folds">
-<strong>Cross-validation folds</strong><a class="anchor" aria-label="anchor" href="#cross-validation-folds"></a>
+<h3 id="shuffled-training-labels">
+<strong>Shuffled training labels</strong><a class="anchor" aria-label="anchor" href="#shuffled-training-labels"></a>
 </h3>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr class="header">
-<th></th>
-<th>
-<code>inner_cv = "kfold"</code> (default)</th>
-<th><code>inner_cv = "leave_one_cohort_out"</code></th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td>Folds</td>
-<td>
-<code>k_folds</code> random folds, repeated <code>n_rep</code>
-times</td>
-<td>One per cohort of <code>batch_var</code>
-</td>
-</tr>
-<tr class="even">
-<td>Validation samples</td>
-<td>From the same cohorts as the training samples</td>
-<td>From a cohort not seen in training</td>
-</tr>
-<tr class="odd">
-<td>Selects the model that best predicts</td>
-<td>New samples of the same cohorts</td>
-<td>A new cohort</td>
-</tr>
-<tr class="even">
-<td><code>batch_var</code></td>
-<td>Optional (folds stratified by cohort)</td>
-<td>Required (at least 2 cohorts)</td>
-</tr>
-</tbody>
-</table>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># cohort: the cohort of each training sample, in the order of the rows of X_train</span></span>
-<span><span class="va">res_loco</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X_train</span>, target_var <span class="op">=</span> <span class="va">y_train</span>, task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
-<span>                         positive_class <span class="op">=</span> <span class="st">"1"</span>, batch_var <span class="op">=</span> <span class="va">cohort</span>, inner_cv <span class="op">=</span> <span class="st">"leave_one_cohort_out"</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="choose-the-models">
-<strong>Models and hyperparameter grids</strong><a class="anchor" aria-label="anchor" href="#choose-the-models"></a>
-</h3>
-<ul>
-<li>
-<strong>methods</strong>: the models to train, by name, in any case
-(e.g. <code>c("GLMNET", "RF", "PAM")</code>).</li>
-<li>
-<strong>custom_models</strong>: other <a href="https://topepo.github.io/caret/available-models.html" class="external-link">caret
-models</a>, as a named list.</li>
-<li>
-<strong>tune_grids</strong>: grids replacing the default grid of
-some models (hyperparameter names in <code><a href="../reference/train_models.html">?train_models</a></code>,
-Details).</li>
-<li>
-<strong>random_search</strong>: a number of combinations drawn at
-random per model, instead of the default grids.</li>
-</ul>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res_choice</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X_train</span>, target_var <span class="op">=</span> <span class="va">y_train</span>, task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
-<span>                           positive_class <span class="op">=</span> <span class="st">"1"</span>,</span>
-<span>                           methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GLMNET"</span>, <span class="st">"RF"</span>, <span class="st">"KNN"</span>, <span class="st">"PAM"</span><span class="op">)</span>,</span>
-<span>                           custom_models <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>PLS <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>method <span class="op">=</span> <span class="st">"pls"</span>, grid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>ncomp <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                           tune_grids <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>KNN <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>k <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">11</span>, <span class="fl">21</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="stacked-ensemble">
-<strong>Stacked ensemble</strong><a class="anchor" aria-label="anchor" href="#stacked-ensemble"></a>
-</h3>
-<p><code>stacking = TRUE</code> adds <code>STACK</code>: a logistic
-regression with non-negative weights on the out-of-fold predictions of
-the models.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res_stack</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X_train</span>, target_var <span class="op">=</span> <span class="va">y_train</span>, task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
-<span>                          positive_class <span class="op">=</span> <span class="st">"1"</span>, methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GLMNET"</span>, <span class="st">"RF"</span>, <span class="st">"KNN"</span><span class="op">)</span>, stacking <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">res_stack</span><span class="op">$</span><span class="va">ML_Models</span><span class="op">$</span><span class="va">STACK</span><span class="op">$</span><span class="va">Stack_weights</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="decision-threshold">
-<strong>Decision threshold</strong><a class="anchor" aria-label="anchor" href="#decision-threshold"></a>
-</h3>
-<p><code>threshold</code> chooses the threshold on the out-of-fold
-predictions of the selected model (never on the test set):
-<code>"youden"</code>, <code>c(sensitivity = 0.9)</code> or
-<code>c(specificity = 0.9)</code>. <code><a href="../reference/compute_prediction.html">compute_prediction()</a></code>
-applies it unchanged:</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res_thr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X_train</span>, target_var <span class="op">=</span> <span class="va">y_train</span>, task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
-<span>                        positive_class <span class="op">=</span> <span class="st">"1"</span>, methods <span class="op">=</span> <span class="st">"LASSO"</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>                        threshold <span class="op">=</span> <span class="st">"youden"</span><span class="op">)</span></span>
+<p>With many features, few samples and many models, the best model can
+reach a high cross-validation AUROC on noise.
+<code><a href="../reference/compute_label_shuffle.html">compute_label_shuffle()</a></code> takes the output of
+<code><a href="../reference/train_models.html">train_models()</a></code> and its training features, shuffles the
+training labels 100 times (within each cohort when
+<code>batch_var</code> was given), and reruns everything: all the
+models, the tuning and the selection. It gives the cross-validation
+AUROC of the selected model in each shuffle and, with test data, its
+test AUROC. Each shuffle takes the time of one
+<code><a href="../reference/train_models.html">train_models()</a></code>, so here the model is LASSO only:</p>
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
+<span><span class="va">res_lasso</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X_train</span>, target_var <span class="op">=</span> <span class="va">y_train</span>,</span>
+<span>                          task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"1"</span>,</span>
+<span>                          methods <span class="op">=</span> <span class="st">"LASSO"</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
 <span><span class="co">#&gt; Returning model trained</span></span>
-<span><span class="va">res_thr</span><span class="op">$</span><span class="va">Model</span><span class="op">$</span><span class="va">Threshold</span></span>
-<span><span class="co">#&gt; [1] 0.2686475</span></span>
-<span><span class="va">pred_thr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span><span class="va">res_thr</span>, <span class="va">X_test</span>, target_var <span class="op">=</span> <span class="va">y_test</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Prediction finished!.................................................</span></span>
-<span><span class="va">pred_thr</span><span class="op">$</span><span class="va">Confusion</span></span>
-<span><span class="co">#&gt;   Threshold TP FN  TN FP</span></span>
-<span><span class="co">#&gt; 1 0.2686475 65  1 134  4</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="calibrated-probabilities">
-<strong>Calibrated probabilities</strong><a class="anchor" aria-label="anchor" href="#calibrated-probabilities"></a>
-</h3>
-<p><code>calibrate = TRUE</code> corrects overconfident probabilities by
-Platt scaling, fitted on the out-of-fold predictions of the selected
-model (AUROC unchanged; Brier, log-loss and threshold change):</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res_cal</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X_train</span>, target_var <span class="op">=</span> <span class="va">y_train</span>, task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
-<span>                        positive_class <span class="op">=</span> <span class="st">"1"</span>, methods <span class="op">=</span> <span class="st">"KNN"</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>                        calibrate <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Best ML model found:  KNN </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
-<span><span class="va">res_cal</span><span class="op">$</span><span class="va">Model</span><span class="op">$</span><span class="va">Calibration</span> <span class="co"># b &lt; 1: the model was overconfident</span></span>
-<span><span class="co">#&gt;         a         b </span></span>
-<span><span class="co">#&gt; 0.9655911 0.1560817</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="clinical-covariates-and-missing-values">
-<strong>Clinical covariates and missing values</strong><a class="anchor" aria-label="anchor" href="#clinical-covariates-and-missing-values"></a>
-</h3>
-<p><code>covariates</code> names clinical columns of
-<code>features_train</code> (age, sex, stage…). They are always kept
-(never removed by feature selection, never given to a fold construction
-function), categorical ones become 0/1 columns, and LASSO, RIDGE and
-GLMNET do not penalize them. <code>impute = "median"</code> fills
-missing values with medians learned inside each fold.</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">X_train</span><span class="op">$</span><span class="va">stage</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">clinical_train</span><span class="op">$</span><span class="va">stage</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"I"</span>, <span class="st">"II"</span>, <span class="st">"III"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">X_train</span><span class="op">$</span><span class="va">age</span> <span class="op">&lt;-</span> <span class="va">clinical_train</span><span class="op">$</span><span class="va">age</span></span>
-<span><span class="va">res_clin</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X_train</span>, target_var <span class="op">=</span> <span class="va">y_train</span>, task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
-<span>                         positive_class <span class="op">=</span> <span class="st">"1"</span>, covariates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"stage"</span>, <span class="st">"age"</span><span class="op">)</span>, impute <span class="op">=</span> <span class="st">"median"</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="scaling-and-feature-selection-inside-the-folds">
-<strong>Scaling and feature selection inside the folds</strong><a class="anchor" aria-label="anchor" href="#scaling-and-feature-selection-inside-the-folds"></a>
-</h3>
-<p><code>scaling</code> (<code>"pooled"</code>,
-<code>"within_cohort"</code>, <code>"combat"</code>) and
-<code>feature_selection</code> (<code>"auc"</code>,
-<code>"lasso"</code>, <code>"boruta"</code>) are learned on the training
-samples of each fold and applied to its validation samples. Don’t scale,
-correct batches or select features on all the samples before
-<code><a href="../reference/train_models.html">train_models()</a></code>: the validation and test samples would then
-shape them.</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res_sel</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X_train</span>, target_var <span class="op">=</span> <span class="va">y_train</span>, task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
-<span>                        positive_class <span class="op">=</span> <span class="st">"1"</span>, scaling <span class="op">=</span> <span class="st">"pooled"</span>, feature_selection <span class="op">=</span> <span class="st">"auc"</span><span class="op">)</span></span>
-<span><span class="va">res_sel</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">Selected_features</span></span></code></pre></div>
-</div>
-</div>
-<div class="section level2">
-<h2 id="explaining-the-model">
-<strong>Explaining the model</strong><a class="anchor" aria-label="anchor" href="#explaining-the-model"></a>
-</h2>
-<p><code><a href="../reference/compute_shap_values.html">compute_shap_values()</a></code> explains the predictions of the
-selected model, and <code><a href="../reference/plot_shap_summary.html">plot_shap_summary()</a></code> shows the most
-important features, one point per sample coloured by its value of the
-feature:</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span> <span class="co"># background samples are random</span></span>
-<span><span class="va">shap</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_shap_values.html">compute_shap_values</a></span><span class="op">(</span>model_trained <span class="op">=</span> <span class="va">res</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Computing SHAP values of the final model on 479 training samples and 9 features...</span></span>
-<span><span class="co">#&gt; Warning: SHAP values did not converge for 358 samples.</span></span>
-<span><span class="co">#&gt; SHAP analysis finished!</span></span>
-<span><span class="fu"><a href="../reference/plot_shap_summary.html">plot_shap_summary</a></span><span class="op">(</span><span class="va">shap</span>, top_n <span class="op">=</span> <span class="fl">9</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">shuffled</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_label_shuffle.html">compute_label_shuffle</a></span><span class="op">(</span><span class="va">res_lasso</span>, <span class="va">X_train</span>, test_data <span class="op">=</span> <span class="va">X_test</span>, target_var <span class="op">=</span> <span class="va">y_test</span><span class="op">)</span></span>
+<span><span class="va">shuffled</span><span class="op">$</span><span class="va">Summary</span></span>
+<span><span class="co">#&gt;       Metric  Observed Null_mean    Null_SD Null_lower Null_median Null_upper</span></span>
+<span><span class="co">#&gt; 1   CV_AUROC 0.9955715 0.5231379 0.02247493 0.50000000   0.5201231  0.5823484</span></span>
+<span><span class="co">#&gt; 2 Test_AUROC 0.9936320 0.5052613 0.24684238 0.03942413   0.5000000  0.9737127</span></span>
+<span><span class="co">#&gt;       Pvalue</span></span>
+<span><span class="co">#&gt; 1 0.00990099</span></span>
+<span><span class="co">#&gt; 2 0.00990099</span></span></code></pre></div>
+<p><code>Pvalue = (1 + number of shuffles with an AUROC &gt;= the observed one) / (100 + 1)</code>,
+so it cannot be below 1/101. <code>Null_mean</code>,
+<code>Null_SD</code> and the percentiles describe the AUROC reached on
+shuffled labels.</p>
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_label_shuffle.html">plot_label_shuffle</a></span><span class="op">(</span><span class="va">shuffled</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="a1_classification_files/figure-html/fig-shap-1.png" class="r-plt" alt="Figure 7. SHAP values of the selected model." width="70%"><p class="caption">
-Figure 7. SHAP values of the selected model.
+<img src="a1_classification_files/figure-html/fig-shuffle-1.png" class="r-plt" alt="Figure 9. AUROC of the pipeline with shuffled training labels (grey) and with the real labels (blue)." width="90%"><p class="caption">
+Figure 9. AUROC of the pipeline with shuffled training labels (grey) and
+with the real labels (blue).
 </p>
 </div>
-<p><code><a href="../reference/plot_partial_dependence.html">plot_partial_dependence()</a></code> shows how the prediction
-changes with a feature:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_partial_dependence.html">plot_partial_dependence</a></span><span class="op">(</span><span class="va">res</span>, features <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Cl.thickness"</span>, <span class="st">"Bare.nuclei"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<div class="figure" style="text-align: center">
-<img src="a1_classification_files/figure-html/fig-pdp-1.png" class="r-plt" alt="Figure 8. Partial dependence of the predicted probability on two features." width="70%"><p class="caption">
-Figure 8. Partial dependence of the predicted probability on two
-features.
-</p>
+<p>With 9 features and one model, the AUROC on shuffled labels stays
+close to 0.5. With thousands of omics features and 16 models it can move
+well above 0.5, and the observed AUROC must be read against it.</p>
+<p>To compare the model with clinical variables or a published
+signature, see the <a href="a7_model_checks.html">baselines
+article</a>.</p>
 </div>
-<p>See the <a href="a3_shap.html">SHAP article</a> for permutation
-importance and how to read these plots.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

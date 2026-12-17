@@ -134,28 +134,6 @@ random: call [`set.seed()`](https://rdrr.io/r/base/Random.html) before
 [`compute_shap_values()`](https://verapancaldilab.github.io/pipeML/reference/compute_shap_values.md)
 to get the same values again.
 
-The average prediction of the model on the training samples is stored in
-the attribute `baseline`. For each sample, the baseline plus the sum of
-its SHAP values equals its predicted probability:
-
-``` r
-
-baseline <- attr(shap, "baseline")
-baseline
-#> [1] 0.3438931
-
-X_model <- res$Model$trainingData[, colnames(shap)]
-head(cbind(prediction = predict(res$Model, X_model, type = "prob")[, "yes"],
-           baseline_plus_shap = baseline + rowSums(shap)))
-#>    prediction baseline_plus_shap
-#> 4  0.66465150         0.66465150
-#> 5  0.11723471         0.11723471
-#> 6  0.97411448         0.97411448
-#> 7  0.25391891         0.25391891
-#> 8  0.09586729         0.09586729
-#> 10 0.10684279         0.10684279
-```
-
 ## **Feature importance across samples**
 
 The global importance of a feature is its mean absolute SHAP value
@@ -181,7 +159,7 @@ values increase or decrease the prediction):
 plot_shap_summary(shap, top_n = 10)
 ```
 
-![](a3_shap_files/figure-html/unnamed-chunk-7-1.png)
+![](a3_shap_files/figure-html/unnamed-chunk-6-1.png)
 
 ## **Permutation importance**
 
@@ -190,9 +168,6 @@ shuffles the values of one feature at a time and measures how much the
 AUROC (C-index for survival) of the final model drops. It works with any
 model and only needs predictions, so it is much faster than SHAP values.
 Without `test_data`, the training samples of the final model are used.
-If the model builds its features with `custom_features`, give the raw
-test data: the features are built as in
-[`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md).
 Each feature is shuffled `n_rep` times (default 10): the importance is
 the mean drop over the shuffles, with its SD; more shuffles give a more
 stable estimate, at a proportional cost. Call
@@ -230,25 +205,20 @@ its range (`grid_size` quantiles of its training values, 20 by default).
 plot_partial_dependence(res, features = c("Cl.thickness", "Bare.nuclei"))
 ```
 
-![](a3_shap_files/figure-html/unnamed-chunk-9-1.png)
+![](a3_shap_files/figure-html/unnamed-chunk-8-1.png)
 
 ## **Survival models**
 
-For survival models, the call is the same. SHAP values and the baseline
-are in risk-score units, and the feature values for `shapviz` are in
-`res_survival$Model$trainingData`, without its `time` and `event`
-columns (see the **Survival analysis** tutorial for `res_survival`; not
-run here):
+For survival models, the calls are the same, and SHAP values are in
+risk-score units (see the [survival
+article](https://verapancaldilab.github.io/pipeML/articles/a2_survival.md)
+for `res_survival`; not run here):
 
 ``` r
 
+set.seed(123)
 shap_survival <- compute_shap_values(model_trained = res_survival)
-
-X_survival <- res_survival$Model$trainingData[rownames(shap_survival), colnames(shap_survival)]
-sv_survival <- shapviz::shapviz(as.matrix(shap_survival), X = X_survival,
-                                baseline = attr(shap_survival, "baseline"))
-shapviz::sv_importance(sv_survival, kind = "beeswarm") +
-  ggplot2::ggtitle("SHAP values across samples (survival, risk score)")
+plot_shap_summary(shap_survival)
 ```
 
 ![Figure 6. SHAP values of a survival model. Positive values push the

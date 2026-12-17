@@ -40,10 +40,10 @@
 <li><a class="dropdown-item" href="../articles/a1_classification.html">Classification</a></li>
     <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival analysis</a></li>
     <li><a class="dropdown-item" href="../articles/a3_shap.html">Interpreting models with SHAP values</a></li>
-    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation (LODO)</a></li>
+    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
-    <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Fold functions for omics</a></li>
-    <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Model checks: shuffled labels and baselines</a></li>
+    <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Prebuilt fold functions for omics data</a></li>
+    <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Baselines comparisons</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -78,66 +78,38 @@
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://verapancaldilab.github.io/pipeML/">pipeML</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
-<h2 id="leakage-aware-cross-validation">
-<strong>Leakage-aware cross-validation</strong><a class="anchor" aria-label="anchor" href="#leakage-aware-cross-validation"></a>
+<h2 id="global-dataset-features">
+<strong>Global dataset features</strong><a class="anchor" aria-label="anchor" href="#global-dataset-features"></a>
 </h2>
-<p>A central design principle of <code>pipeML</code> is to prevent
-information leakage during model training and evaluation. In many
-machine learning workflows, feature engineering steps are applied to the
-full dataset before cross-validation, which can inadvertently introduce
-information from the test folds into the training process. This leads to
-overoptimistic performance estimates.</p>
-<p>To address this, <code>pipeML</code> provides built-in support for
-custom fold construction through the <code>custom_features</code>
-argument of <code><a href="../reference/train_models.html">train_models()</a></code>. This mechanism allows feature
-engineering and preprocessing steps to be recomputed independently
-within each cross-validation fold, ensuring that test samples never
-influence the training process.</p>
-<p>This capability is a core component of the <code>pipeML</code>
-pipeline, enabling <strong>leakage-aware model</strong> development for
-datasets where features depend on the full sample structure.</p>
+<p>Many omics features are <em>global dataset features</em>: their
+computation depends on the whole dataset. Examples are genes selected by
+differential expression, pathway or transcription factor activity
+scores, principal components, co-expression modules and batch-corrected
+profiles. When they are computed on all the samples before the
+cross-validation, the validation and test samples shape the features the
+model is trained on: the performance is overestimated, the model and the
+feature parameters selected can change, and models trained on shuffled
+labels can appear predictive.</p>
+<p>In <code>pipeML</code>, each feature construction step is a
+<strong>fold function</strong>: it learns its parameters on the training
+samples of each fold and applies them to the held-out samples. The final
+model gets the features learned on all the training samples, and
+<code><a href="../reference/compute_prediction.html">compute_prediction()</a></code> applies the same steps to new samples.
+The parameters of the feature construction can be tuned together with
+the model hyperparameters. The fold function is given to
+<code><a href="../reference/train_models.html">train_models()</a></code> with <code>custom_features</code>.</p>
 </div>
 <div class="section level2">
-<h2 id="why-custom-fold-construction-is-important">
-<strong>Why custom fold construction is important</strong><a class="anchor" aria-label="anchor" href="#why-custom-fold-construction-is-important"></a>
+<h2 id="prebuilt-fold-functions">
+<strong>Prebuilt fold functions</strong><a class="anchor" aria-label="anchor" href="#prebuilt-fold-functions"></a>
 </h2>
-<p>In many biological and high-dimensional datasets, features are not
-independent variables but are derived from the data itself. Examples
-include:</p>
-<ul>
-<li>correlation-based clustering</li>
-<li>dimensionality reduction (e.g., PCA)</li>
-<li>gene set enrichment or pathway scoring</li>
-<li>transcription factor activity inference</li>
-<li>aggregation of features across samples</li>
-</ul>
-<p>If these transformations are applied to the entire dataset before
-cross-validation, the test samples influence how the feature space is
-constructed. As a result, the model indirectly “sees” information from
-the test data during training.</p>
-<p>By recomputing these steps within each fold, <code>pipeML</code>
-ensures that:</p>
-<ul>
-<li>training data are used to define the feature space</li>
-<li>test samples are projected onto the learned space without
-influencing it</li>
-<li>model evaluation reflects true out-of-sample performance</li>
-</ul>
-<p>This approach closely mimics how the model would behave when applied
-to completely unseen data, producing more realistic performance
-estimates.</p>
-</div>
-<div class="section level2">
-<h2 id="ready-made-fold-functions">
-<strong>Ready-made fold functions</strong><a class="anchor" aria-label="anchor" href="#ready-made-fold-functions"></a>
-</h2>
-<p><code>pipeML</code> provides fold functions for the common omics
-analyses that use the other samples of the cohort or the outcome (PCA,
-NMF, MOFA, WGCNA, GSVA, differential expression, differentially active
-transcription factors, MOON, easier, RaCInG, multideconv, CellTFusion).
-Each one is described, with its method, parameters and an example, in
-the article <em>Fold functions for omics</em>. They are used like
-this:</p>
+<p><code>pipeML</code> provides prebuilt fold functions for common omics
+analyses (dimensionality reduction, co-expression networks, gene set
+scoring, differential expression and enrichment, transcription factor
+activity, mechanistic modeling and tumor microenvironment features),
+described in the <a href="a6_omics_folds.html">prebuilt fold functions
+article</a>. Here, principal components learned in each fold, with 2 or
+4 components tuned with the models:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">data</span> <span class="op">&lt;-</span> <span class="fu">pipeML</span><span class="fu">::</span><span class="va"><a href="../reference/data_example_classification.html">data_example_classification</a></span></span>
 <span><span class="va">X</span> <span class="op">&lt;-</span> <span class="va">data</span><span class="op">[</span>, <span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span>, <span class="st">"target"</span><span class="op">)</span><span class="op">]</span></span>
@@ -173,8 +145,6 @@ this:</p>
 <span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Prediction finished!.................................................</span></span></code></pre></div>
-<p>The rest of this article explains how to write a fold function for
-your own analysis.</p>
 </div>
 <div class="section level2">
 <h2 id="writing-your-own-fold-function">
@@ -293,9 +263,8 @@ expression); and <code>cohort</code>, the cohort of the training samples
 <ul>
 <li>Use only <code>fitted</code> and the sample’s own values. Never
 learn anything from <code>x</code>: no <code>scale(x)</code>, no PCA, no
-ranks or quantiles across the rows of <code>x</code>. Use the means,
-SDs, rotations… stored by <code>fit()</code>. A good check: the features
-of a sample must not change when it is projected alone or with other
+ranks or quantiles across the rows of <code>x</code>. The features of a
+sample must not change when it is projected alone or with other
 samples.</li>
 <li>Return the columns of <code>fitted$features</code>
 (<code>pipeML</code> stops with an error otherwise), one row per sample
@@ -322,20 +291,9 @@ or tunable, not both. Each combination multiplies the running time.</li>
 </ul>
 </div>
 <div class="section level3">
-<h3 id="step-4---check-your-functions-before-training">Step 4 - Check your functions before training<a class="anchor" aria-label="anchor" href="#step-4---check-your-functions-before-training"></a>
+<h3 id="step-4---train-predict-and-explain">Step 4 - Train, predict and explain<a class="anchor" aria-label="anchor" href="#step-4---train-predict-and-explain"></a>
 </h3>
-<p>Before a long training, check on a split of your data that
-<code>fit()</code> works and that <code>project()</code> learns nothing
-from the samples it receives:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu">fit</span><span class="op">(</span><span class="va">X_train</span>, n_genes <span class="op">=</span> <span class="fl">2000</span>, power <span class="op">=</span> <span class="fl">6</span><span class="op">)</span>                      <span class="co"># your parameters</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu">project</span><span class="op">(</span><span class="va">f</span>, <span class="va">X_test</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, <span class="op">]</span>, <span class="fu">project</span><span class="op">(</span><span class="va">f</span>, <span class="va">X_test</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, <span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>   <span class="co"># alone or together: same</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu">project</span><span class="op">(</span><span class="va">f</span>, <span class="va">X_train</span><span class="op">)</span>, <span class="va">f</span><span class="op">$</span><span class="va">features</span>, check.attributes <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span> <span class="co"># same as fit() on training</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="step-5---train-predict-and-explain">Step 5 - Train, predict and explain<a class="anchor" aria-label="anchor" href="#step-5---train-predict-and-explain"></a>
-</h3>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">my_folds</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fold_features.html">fold_features</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">project</span>, fixed <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">...</span><span class="op">)</span>, tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">...</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span><span class="va">X_train</span>, target_var <span class="op">=</span> <span class="va">y_train</span>, task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
@@ -349,7 +307,7 @@ from the samples it receives:</p>
 </h3>
 <p>The principal components are learned on the training samples; the
 other samples are projected on them with <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">my_pca_folds</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fold_features.html">fold_features</a></span><span class="op">(</span></span>
 <span>  fit <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">n_pc</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">pca</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/prcomp.html" class="external-link">prcomp</a></span><span class="op">(</span><span class="va">x</span>, center <span class="op">=</span> <span class="cn">TRUE</span>, scale. <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -381,7 +339,7 @@ other samples are projected on them with <code><a href="https://rdrr.io/r/stats/
 <span><span class="va">res_own</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">Parameters</span></span>
 <span><span class="co">#&gt;   n_pc</span></span>
 <span><span class="co">#&gt; 1    4</span></span></code></pre></div>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">res_own</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="a5_custom_folds_files/figure-html/fig-pca-cv-1.png" class="r-plt" alt="Figure 1. Cross-validation AUROC of the models trained on the principal components computed inside each fold." width="80%"><p class="caption">
@@ -389,7 +347,7 @@ Figure 1. Cross-validation AUROC of the models trained on the principal
 components computed inside each fold.
 </p>
 </div>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pred_own</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span><span class="va">res_own</span>, <span class="va">X</span><span class="op">[</span><span class="op">-</span><span class="va">train_idx</span>, <span class="op">]</span>, target_var <span class="op">=</span> <span class="va">y</span><span class="op">[</span><span class="op">-</span><span class="va">train_idx</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Building the features of the test samples with what was learned on the training samples...</span></span>
 <span><span class="co">#&gt; Predicting target variable using provided ML model.................................................</span></span>
@@ -415,7 +373,7 @@ modules, the training means and SDs of the genes, and the eigengene
 loadings. <code>project()</code> reuses them.
 (<code><a href="../reference/prepare_wgcna_folds.html">prepare_wgcna_folds()</a></code> does the same; this is how you would
 write it yourself.)</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">coldata</span> <span class="op">&lt;-</span> <span class="fu">pipeML</span><span class="fu">::</span><span class="va"><a href="../reference/coldata_example.html">coldata_example</a></span></span>
 <span><span class="va">X_genes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu">pipeML</span><span class="fu">::</span><span class="va"><a href="../reference/counts_example.html">counts_example</a></span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">coldata</span><span class="op">)</span><span class="op">]</span><span class="op">)</span>   <span class="co"># samples x genes, log2 scale</span></span>
 <span><span class="va">y_genes</span> <span class="op">&lt;-</span> <span class="va">coldata</span><span class="op">$</span><span class="va">Response</span></span>
@@ -476,11 +434,6 @@ write it yourself.)</p>
 <span><span class="va">fixed</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_genes <span class="op">=</span> <span class="fl">2000</span>, min_module_size <span class="op">=</span> <span class="fl">30</span>, merge_cut_height <span class="op">=</span> <span class="fl">0.25</span><span class="op">)</span></span>
 <span><span class="va">tunable</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>power <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">12</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># check before training</span></span>
-<span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu">fit</span><span class="op">(</span><span class="va">X_train</span>, n_genes <span class="op">=</span> <span class="fl">2000</span>, power <span class="op">=</span> <span class="fl">6</span>, min_module_size <span class="op">=</span> <span class="fl">30</span>, merge_cut_height <span class="op">=</span> <span class="fl">0.25</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu">project</span><span class="op">(</span><span class="va">f</span>, <span class="va">X_test</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, <span class="op">]</span>, <span class="fu">project</span><span class="op">(</span><span class="va">f</span>, <span class="va">X_test</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, <span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu">project</span><span class="op">(</span><span class="va">f</span>, <span class="va">X_train</span><span class="op">)</span>, <span class="va">f</span><span class="op">$</span><span class="va">features</span>, check.attributes <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span>
 <span><span class="va">res_wgcna</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span><span class="va">X_train</span>, target_var <span class="op">=</span> <span class="va">y_train</span>, task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
 <span>                          methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"LASSO"</span>, <span class="st">"RF"</span><span class="op">)</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -497,104 +450,23 @@ can see, in <code>res$Custom_output</code>, which genes make each
 feature of the final model.</p>
 </div>
 <div class="section level3">
-<h3 id="examples-for-each-situation">Examples for each situation<a class="anchor" aria-label="anchor" href="#examples-for-each-situation"></a>
+<h3 id="returning-several-things-for-project">Returning several things for <code>project()</code><a class="anchor" aria-label="anchor" href="#returning-several-things-for-project"></a>
 </h3>
-<p>The examples below use the small classification data of the first
-example (<code>X</code>, <code>y</code>, <code>train_idx</code>) and the
-same training call:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<p>The next examples use the data of the PCA example and this training
+call:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">run</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">custom_features</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X</span><span class="op">[</span><span class="va">train_idx</span>, <span class="op">]</span>, target_var <span class="op">=</span> <span class="va">y</span><span class="op">[</span><span class="va">train_idx</span><span class="op">]</span>, task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
 <span>               positive_class <span class="op">=</span> <span class="st">"1"</span>, methods <span class="op">=</span> <span class="st">"LASSO"</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>               custom_features <span class="op">=</span> <span class="va">custom_features</span>, <span class="va">...</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>A convenient way to write the two functions is to define
-<code>project()</code> first and end <code>fit()</code> with it, so the
-training samples get their features exactly as new samples will.</p>
-<div class="section level4">
-<h4 id="only-fixed-parameters">Only fixed parameters<a class="anchor" aria-label="anchor" href="#only-fixed-parameters"></a>
-</h4>
-<p>Give the values in <code>fixed</code>, or as default values of the
-arguments of <code>fit()</code> (then <code>fixed</code> is not needed).
-The same values are used in every fold and for the final model:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">pca_project</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fitted</span>, <span class="va">x</span><span class="op">)</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fitted</span><span class="op">$</span><span class="va">pca</span>, <span class="va">x</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">fitted</span><span class="op">$</span><span class="va">n_pc</span><span class="op">)</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span></span>
-<span><span class="va">pca_fit</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">n_pc</span>, <span class="va">scale</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">fitted</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>pca <span class="op">=</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/prcomp.html" class="external-link">prcomp</a></span><span class="op">(</span><span class="va">x</span>, center <span class="op">=</span> <span class="cn">TRUE</span>, scale. <span class="op">=</span> <span class="va">scale</span><span class="op">)</span>, n_pc <span class="op">=</span> <span class="va">n_pc</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>features <span class="op">=</span> <span class="fu">pca_project</span><span class="op">(</span><span class="va">fitted</span>, <span class="va">x</span><span class="op">)</span><span class="op">)</span>, <span class="va">fitted</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="va">res_fixed</span> <span class="op">&lt;-</span> <span class="fu">run</span><span class="op">(</span><span class="fu"><a href="../reference/fold_features.html">fold_features</a></span><span class="op">(</span><span class="va">pca_fit</span>, <span class="va">pca_project</span>, fixed <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_pc <span class="op">=</span> <span class="fl">3</span>, scale <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 1 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 2 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 3 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running LASSO ....................</span></span>
-<span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">res_fixed</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">features</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "PC1" "PC2" "PC3"</span></span></code></pre></div>
-</div>
-<div class="section level4">
-<h4 id="tunable-parameters-alone-or-with-fixed-ones">Tunable parameters, alone or with fixed ones<a class="anchor" aria-label="anchor" href="#tunable-parameters-alone-or-with-fixed-ones"></a>
-</h4>
-<p>Give the candidate values in <code>tunable</code>; the other
-arguments stay in <code>fixed</code>. With several tunable parameters,
-every combination is evaluated (here 3 x 2 = 6 versions of the features
-in each fold), and the selected values are in
-<code>res$Custom_output$Parameters</code>:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res_tuned</span> <span class="op">&lt;-</span> <span class="fu">run</span><span class="op">(</span><span class="fu"><a href="../reference/fold_features.html">fold_features</a></span><span class="op">(</span><span class="va">pca_fit</span>, <span class="va">pca_project</span>,</span>
-<span>                               fixed <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>scale <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
-<span>                               tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_pc <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">3</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 1 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 2 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 3 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running LASSO ....................</span></span>
-<span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
-<span><span class="va">res_tuned</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">Parameters</span></span>
-<span><span class="co">#&gt;   n_pc</span></span>
-<span><span class="co">#&gt; 1    4</span></span>
-<span></span>
-<span><span class="va">res_tuned2</span> <span class="op">&lt;-</span> <span class="fu">run</span><span class="op">(</span><span class="fu"><a href="../reference/fold_features.html">fold_features</a></span><span class="op">(</span><span class="va">pca_fit</span>, <span class="va">pca_project</span>,</span>
-<span>                                tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_pc <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">3</span>, <span class="fl">4</span><span class="op">)</span>, scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 1 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 2 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 3 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running LASSO ....................</span></span>
-<span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
-<span><span class="va">res_tuned2</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">Parameters</span></span>
-<span><span class="co">#&gt;   n_pc scale</span></span>
-<span><span class="co">#&gt; 1    4  TRUE</span></span></code></pre></div>
-</div>
-<div class="section level4">
-<h4 id="returning-several-things-for-project">Returning several things for <code>project()</code><a class="anchor" aria-label="anchor" href="#returning-several-things-for-project"></a>
-</h4>
 <p><code>fit()</code> can return as many elements as
-<code>project()</code> needs, with any names: they are all given to
-<code>project()</code> in <code>fitted</code>, and kept in
-<code>res$Custom_output</code> for the final model. Here the features
-are standardized with the training means and SDs, grouped by k-means on
-their correlation, and each group is summarized by the mean of its
-standardized features: <code>project()</code> needs the means, the SDs
-and the groups. k-means starts from random centres: <code>pipeML</code>
-gives each fold its own random numbers drawn from the session, so call
-<code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> before <code><a href="../reference/train_models.html">train_models()</a></code> to get the
-same result again.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code>project()</code> needs: they are given to <code>project()</code>
+in <code>fitted</code> and kept in <code>res$Custom_output</code>. Here
+the features are standardized, grouped by k-means on their correlation,
+and each group is summarized by the mean of its features, so
+<code>project()</code> needs the training means, SDs and groups:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">group_project</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fitted</span>, <span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">z</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sweep.html" class="external-link">sweep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sweep.html" class="external-link">sweep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">fitted</span><span class="op">$</span><span class="va">center</span><span class="op">)</span><span class="op">]</span><span class="op">)</span>, <span class="fl">2</span>, <span class="va">fitted</span><span class="op">$</span><span class="va">center</span><span class="op">)</span>, <span class="fl">2</span>, <span class="va">fitted</span><span class="op">$</span><span class="va">scale</span>, <span class="st">"/"</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">fitted</span><span class="op">$</span><span class="va">groups</span>, <span class="kw">function</span><span class="op">(</span><span class="va">g</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowMeans</a></span><span class="op">(</span><span class="va">z</span><span class="op">[</span>, <span class="va">g</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
@@ -629,17 +501,16 @@ same result again.</p>
 <span><span class="co">#&gt; $Group2</span></span>
 <span><span class="co">#&gt; [1] "Mitoses"</span></span></code></pre></div>
 </div>
-<div class="section level4">
-<h4 id="using-the-outcome">Using the outcome<a class="anchor" aria-label="anchor" href="#using-the-outcome"></a>
-</h4>
-<p>Analyses that choose features with the outcome (differential
-expression, univariate tests…) must take it from the argument
-<code>y</code> of <code>fit()</code>: a factor with levels
-<code>"no"</code> and <code>"yes"</code> (<code>"yes"</code> =
-<code>positive_class</code>). Here the <code>n</code> features with the
-largest t statistic between the classes are kept; <code>project()</code>
-just takes these columns:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="section level3">
+<h3 id="using-the-outcome">Using the outcome<a class="anchor" aria-label="anchor" href="#using-the-outcome"></a>
+</h3>
+<p>Analyses that use the outcome (differential expression, univariate
+tests…) take it from the argument <code>y</code> of <code>fit()</code>:
+a factor with levels <code>"no"</code> and <code>"yes"</code>
+(<code>"yes"</code> = <code>positive_class</code>), or a
+<code><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">survival::Surv</a></code> object for survival. Here the <code>n</code>
+features with the largest t statistic are kept:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">top_t_folds</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fold_features.html">fold_features</a></span><span class="op">(</span></span>
 <span>  fit <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, <span class="va">n</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">t_stat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">x</span>, <span class="fl">2</span>, <span class="kw">function</span><span class="op">(</span><span class="va">v</span><span class="op">)</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/t.test.html" class="external-link">t.test</a></span><span class="op">(</span><span class="va">v</span><span class="op">[</span><span class="va">y</span> <span class="op">==</span> <span class="st">"yes"</span><span class="op">]</span>, <span class="va">v</span><span class="op">[</span><span class="va">y</span> <span class="op">==</span> <span class="st">"no"</span><span class="op">]</span><span class="op">)</span><span class="op">$</span><span class="va">statistic</span><span class="op">)</span></span>
@@ -664,48 +535,16 @@ just takes these columns:</p>
 <span><span class="co">#&gt; [1] "Cell.shape"      "Bare.nuclei"     "Cell.size"       "Bl.cromatin"    </span></span>
 <span><span class="co">#&gt; [5] "Cl.thickness"    "Normal.nucleoli"</span></span></code></pre></div>
 </div>
-<div class="section level4">
-<h4 id="survival">Survival<a class="anchor" aria-label="anchor" href="#survival"></a>
-</h4>
-<p>For survival, <code>y</code> is a <code><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">survival::Surv</a></code> object
-(time and event of the training samples); everything else is the same.
-Here the <code>n</code> features with the smallest univariate Cox
-p-value are kept:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">data_surv</span> <span class="op">&lt;-</span> <span class="fu">pipeML</span><span class="fu">::</span><span class="va"><a href="../reference/data_example_survival.html">data_example_survival</a></span></span>
-<span><span class="va">X_surv</span> <span class="op">&lt;-</span> <span class="va">data_surv</span><span class="op">[</span>, <span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">data_surv</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"time"</span>, <span class="st">"status"</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span>
-<span><span class="va">tr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">X_surv</span><span class="op">)</span>, <span class="fl">120</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">cox_folds</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fold_features.html">fold_features</a></span><span class="op">(</span></span>
-<span>  fit <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, <span class="va">n</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">x</span>, <span class="fl">2</span>, <span class="kw">function</span><span class="op">(</span><span class="va">v</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="fu">survival</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/coxph.html" class="external-link">coxph</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">v</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">coefficients</span><span class="op">[</span><span class="fl">1</span>, <span class="st">"Pr(&gt;|z|)"</span><span class="op">]</span><span class="op">)</span></span>
-<span>    <span class="va">keep</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="va">p</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">]</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>features <span class="op">=</span> <span class="va">x</span><span class="op">[</span>, <span class="va">keep</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span>, keep <span class="op">=</span> <span class="va">keep</span><span class="op">)</span></span>
-<span>  <span class="op">}</span>,</span>
-<span>  project <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">fitted</span>, <span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">[</span>, <span class="va">fitted</span><span class="op">$</span><span class="va">keep</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span>,</span>
-<span>  tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">res_surv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X_surv</span><span class="op">[</span><span class="va">tr</span>, <span class="op">]</span>, time_var <span class="op">=</span> <span class="va">data_surv</span><span class="op">$</span><span class="va">time</span><span class="op">[</span><span class="va">tr</span><span class="op">]</span>,</span>
-<span>                         event_var <span class="op">=</span> <span class="va">data_surv</span><span class="op">$</span><span class="va">status</span><span class="op">[</span><span class="va">tr</span><span class="op">]</span>, task_type <span class="op">=</span> <span class="st">"survival"</span>,</span>
-<span>                         k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>, custom_features <span class="op">=</span> <span class="va">cox_folds</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level4">
-<h4 id="using-the-cohort">Using the cohort<a class="anchor" aria-label="anchor" href="#using-the-cohort"></a>
-</h4>
-<p>With several cohorts, give <code>batch_var</code> to
-<code><a href="../reference/train_models.html">train_models()</a></code>: a <code>fit()</code> with an argument
+<div class="section level3">
+<h3 id="using-the-cohort">Using the cohort<a class="anchor" aria-label="anchor" href="#using-the-cohort"></a>
+</h3>
+<p>With <code>batch_var</code>, a <code>fit()</code> with an argument
 <code>cohort</code> receives the cohort of its training samples, and a
-<code>project()</code> with an argument <code>cohort</code> receives the
-cohort of the validation samples during the cross-validation
-(<code>NULL</code> for new samples in
-<code><a href="../reference/compute_prediction.html">compute_prediction()</a></code>). Here each feature is centred on the
-mean of the sample’s cohort in the training samples, or on the overall
-training mean for a cohort not seen in training and for new samples.
-(For scaling and batch correction by cohort, the built-in
-<code>scaling = "within_cohort"</code> or <code>"combat"</code> of
-<code><a href="../reference/train_models.html">train_models()</a></code> is simpler; this shows the mechanism.)</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code>project()</code> with an argument <code>cohort</code> that of the
+validation samples (<code>NULL</code> for new samples). Here each
+feature is centred on the training mean of the sample’s cohort, or on
+the overall training mean for an unseen cohort:</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cohort</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A"</span>, <span class="st">"B"</span>, <span class="st">"C"</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span>          <span class="co"># e.g. the dataset of each sample</span></span>
 <span></span>
 <span><span class="va">center_project</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fitted</span>, <span class="va">x</span>, <span class="va">cohort</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">{</span></span>
@@ -736,108 +575,14 @@ training mean for a cohort not seen in training and for new samples.
 <span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">res_cohort</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">means</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "A" "B" "C"</span></span></code></pre></div>
 </div>
-<div class="section level4">
-<h4 id="a-second-input-needed-only-to-learn-sample_data">A second input needed only to learn: <code>sample_data</code><a class="anchor" aria-label="anchor" href="#a-second-input-needed-only-to-learn-sample_data"></a>
-</h4>
-<p>If <code>fit()</code> needs data other than the features, with one
-entry per sample, give it in <code>sample_data</code>, a named list:
-each element goes to the argument of <code>fit()</code> with the same
-name, restricted to the samples <code>fit()</code> receives. Vectors are
-matched by their names (or by position), matrices and data frames by
-their row or column names. Here a quality weight of each sample (for
-example its RNA integrity) is used to learn a weighted PCA; new samples
-are then projected without needing their weight:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">quality</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span>, <span class="fl">0.5</span>, <span class="fl">1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span>   <span class="co"># one value per sample</span></span>
-<span></span>
-<span><span class="va">wpca_project</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fitted</span>, <span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">scores</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sweep.html" class="external-link">sweep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, <span class="fl">2</span>, <span class="va">fitted</span><span class="op">$</span><span class="va">center</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="va">fitted</span><span class="op">$</span><span class="va">rotation</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">scores</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"wPC"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">scores</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="va">scores</span></span>
-<span><span class="op">}</span></span>
-<span><span class="va">wpca_fit</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">quality</span>, <span class="va">n_pc</span> <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">w</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/cov.wt.html" class="external-link">cov.wt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, wt <span class="op">=</span> <span class="va">quality</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">quality</span><span class="op">)</span><span class="op">)</span>    <span class="co"># weighted mean and covariance</span></span>
-<span>  <span class="va">fitted</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>center <span class="op">=</span> <span class="va">w</span><span class="op">$</span><span class="va">center</span>, rotation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/eigen.html" class="external-link">eigen</a></span><span class="op">(</span><span class="va">w</span><span class="op">$</span><span class="va">cov</span><span class="op">)</span><span class="op">$</span><span class="va">vectors</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_pc</span><span class="op">)</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>features <span class="op">=</span> <span class="fu">wpca_project</span><span class="op">(</span><span class="va">fitted</span>, <span class="va">x</span><span class="op">)</span><span class="op">)</span>, <span class="va">fitted</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="va">res_wpca</span> <span class="op">&lt;-</span> <span class="fu">run</span><span class="op">(</span><span class="fu"><a href="../reference/fold_features.html">fold_features</a></span><span class="op">(</span><span class="va">wpca_fit</span>, <span class="va">wpca_project</span>, sample_data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>quality <span class="op">=</span> <span class="va">quality</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 1 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 2 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 3 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running LASSO ....................</span></span>
-<span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span></code></pre></div>
-<p><code>project()</code> never receives <code>sample_data</code>. If
-the second input is also needed to build the features of new samples, it
-must be part of the feature table instead (next example).</p>
-</div>
-<div class="section level4">
-<h4 id="two-inputs-needed-for-every-sample">Two inputs needed for every sample<a class="anchor" aria-label="anchor" href="#two-inputs-needed-for-every-sample"></a>
-</h4>
-<p>When the features come from two tables that are both needed for new
-samples (for example gene expression and cell type proportions), give
-<code><a href="../reference/train_models.html">train_models()</a></code> one table with both, and split its columns
-inside <code>fit()</code> and <code>project()</code> by their names. The
-test table of <code><a href="../reference/compute_prediction.html">compute_prediction()</a></code> must have the same
-columns:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">genes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">expression</span><span class="op">)</span>        <span class="co"># first input</span></span>
-<span><span class="va">cells</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">proportions</span><span class="op">)</span>       <span class="co"># second input</span></span>
-<span><span class="va">X_both</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">expression</span>, <span class="va">proportions</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">two_inputs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fold_features.html">fold_features</a></span><span class="op">(</span></span>
-<span>  fit <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">n_pc</span> <span class="op">=</span> <span class="fl">5</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">pca</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/prcomp.html" class="external-link">prcomp</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span>, <span class="va">genes</span><span class="op">]</span>, scale. <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>                      <span class="co"># learned on the expression</span></span>
-<span>    <span class="va">cell_mean</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span>, <span class="va">cells</span><span class="op">]</span><span class="op">)</span>                                    <span class="co"># learned on the proportions</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>features <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">pca</span><span class="op">$</span><span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="va">n_pc</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/sweep.html" class="external-link">sweep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span>, <span class="va">cells</span><span class="op">]</span><span class="op">)</span>, <span class="fl">2</span>, <span class="va">cell_mean</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>         pca <span class="op">=</span> <span class="va">pca</span>, n_pc <span class="op">=</span> <span class="va">n_pc</span>, cell_mean <span class="op">=</span> <span class="va">cell_mean</span><span class="op">)</span></span>
-<span>  <span class="op">}</span>,</span>
-<span>  project <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">fitted</span>, <span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fitted</span><span class="op">$</span><span class="va">pca</span>, <span class="va">x</span><span class="op">[</span>, <span class="va">genes</span><span class="op">]</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="va">fitted</span><span class="op">$</span><span class="va">n_pc</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span>,</span>
-<span>          <span class="fu"><a href="https://rdrr.io/r/base/sweep.html" class="external-link">sweep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span>, <span class="va">cells</span><span class="op">]</span><span class="op">)</span>, <span class="fl">2</span>, <span class="va">fitted</span><span class="op">$</span><span class="va">cell_mean</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">}</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level4">
-<h4 id="features-built-in-the-folds-together-with-features-computed-per-sample">Features built in the folds together with features computed per
-sample<a class="anchor" aria-label="anchor" href="#features-built-in-the-folds-together-with-features-computed-per-sample"></a>
-</h4>
-<p>Features computed one sample at a time (for example the cytolytic
-activity of each sample, or TF activities computed sample by sample with
-decoupleR) cannot leak and can be computed before the training. To use
-them together with features built in the folds, put them as columns of
-the input table and pass them through <code>fit()</code> and
-<code>project()</code> unchanged:</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">per_sample</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CYT"</span>, <span class="st">"IFNy"</span><span class="op">)</span>          <span class="co"># columns of the input computed sample by sample</span></span>
-<span><span class="va">pca_plus</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fold_features.html">fold_features</a></span><span class="op">(</span></span>
-<span>  fit <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">n_pc</span> <span class="op">=</span> <span class="fl">5</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">pca</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/prcomp.html" class="external-link">prcomp</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span>, <span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, <span class="va">per_sample</span><span class="op">)</span><span class="op">]</span>, scale. <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>  <span class="co"># learned in the fold</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>features <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">pca</span><span class="op">$</span><span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="va">n_pc</span><span class="op">]</span>, <span class="va">x</span><span class="op">[</span>, <span class="va">per_sample</span><span class="op">]</span><span class="op">)</span>,                    <span class="co"># + the per-sample columns</span></span>
-<span>         pca <span class="op">=</span> <span class="va">pca</span>, n_pc <span class="op">=</span> <span class="va">n_pc</span><span class="op">)</span></span>
-<span>  <span class="op">}</span>,</span>
-<span>  project <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">fitted</span>, <span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">pcs</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fitted</span><span class="op">$</span><span class="va">pca</span>, <span class="va">x</span><span class="op">[</span>, <span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, <span class="va">per_sample</span><span class="op">)</span><span class="op">]</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="va">fitted</span><span class="op">$</span><span class="va">n_pc</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">pcs</span>, <span class="va">x</span><span class="op">[</span>, <span class="va">per_sample</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span><span class="op">)</span></span>
-<span>  <span class="op">}</span><span class="op">)</span></span></code></pre></div>
-<p>Don’t give such features as <code>covariates</code>: covariates are
-never removed by feature selection and are not penalized by LASSO, RIDGE
-and GLMNET.</p>
-</div>
-<div class="section level4">
-<h4 id="adding-scaling-feature-selection-or-batch-correction">Adding scaling, feature selection or batch correction<a class="anchor" aria-label="anchor" href="#adding-scaling-feature-selection-or-batch-correction"></a>
-</h4>
-<p>The features built by your functions can be scaled, selected or
-batch-corrected inside the folds by the arguments of
-<code><a href="../reference/train_models.html">train_models()</a></code>; nothing is needed in <code>fit()</code> and
-<code>project()</code>:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res_scaled</span> <span class="op">&lt;-</span> <span class="fu">run</span><span class="op">(</span><span class="fu"><a href="../reference/fold_features.html">fold_features</a></span><span class="op">(</span><span class="va">pca_fit</span>, <span class="va">pca_project</span>, fixed <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_pc <span class="op">=</span> <span class="fl">3</span>, scale <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                  scaling <span class="op">=</span> <span class="st">"pooled"</span>, feature_selection <span class="op">=</span> <span class="st">"auc"</span><span class="op">)</span></span>
+<div class="section level3">
+<h3 id="adding-scaling-feature-selection-or-batch-correction">Adding scaling, feature selection or batch correction<a class="anchor" aria-label="anchor" href="#adding-scaling-feature-selection-or-batch-correction"></a>
+</h3>
+<p>The arguments <code>scaling</code> and <code>feature_selection</code>
+of <code><a href="../reference/train_models.html">train_models()</a></code> are applied, inside the folds, to the
+features built by your functions:</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">res_scaled</span> <span class="op">&lt;-</span> <span class="fu">run</span><span class="op">(</span><span class="va">my_pca_folds</span>, scaling <span class="op">=</span> <span class="st">"pooled"</span>, feature_selection <span class="op">=</span> <span class="st">"auc"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Running ML models with fold 1 </span></span>
 <span><span class="co">#&gt; </span></span>
@@ -849,239 +594,8 @@ batch-corrected inside the folds by the arguments of
 <span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
 <span><span class="co">#&gt; Returning model trained</span></span>
 <span><span class="va">res_scaled</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">Selected_features</span></span>
-<span><span class="co">#&gt; [1] "PC1" "PC2" "PC3"</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] "PC1" "PC2" "PC4" "PC3"</span></span></code></pre></div>
 </div>
-</div>
-<div class="section level3">
-<h3 id="things-to-avoid">Things to avoid<a class="anchor" aria-label="anchor" href="#things-to-avoid"></a>
-</h3>
-<ul>
-<li>
-<strong>Scaling or batch-correcting the input on all the samples
-before <code><a href="../reference/train_models.html">train_models()</a></code></strong> (z-scores,
-<code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code>, VST, ComBat of the whole cohort): the validation
-and test samples would shape the features. Use <code>scaling</code> of
-<code><a href="../reference/train_models.html">train_models()</a></code> (<code>"pooled"</code>,
-<code>"within_cohort"</code>, <code>"combat"</code>), which is learned
-inside the folds.</li>
-<li>
-<strong>Learning in <code>project()</code></strong> (see Step
-2).</li>
-<li>
-<strong>Using the outcome without <code>y</code></strong>: never
-read the outcome from a global variable inside <code>fit()</code>.</li>
-<li>
-<strong>Gene names</strong>: <code>fit()</code> and
-<code>project()</code> receive the original column names (for example
-<code>HLA-A</code>); the features they build are given to the models
-with syntactic names (<code><a href="https://rdrr.io/r/base/make.names.html" class="external-link">make.names()</a></code>).</li>
-<li>
-<strong>Comparing features across folds</strong>: features built in
-each fold are different objects (<code>NMF_1</code> or <code>ME3</code>
-of one fold is not that of another fold or of the final model); only
-<code>res$Custom_output</code> describes the final model’s features. For
-the same reason, the decision threshold
-(<code>threshold = "youden"</code>) and the calibration
-(<code>calibrate = TRUE</code>), learned on the predictions of the fold
-models, transfer less well to the final model when the features are
-unstable.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="what-pipeml-does-for-you">What <code>pipeML</code> does for you<a class="anchor" aria-label="anchor" href="#what-pipeml-does-for-you"></a>
-</h3>
-<ul>
-<li>runs <code>fit()</code>/<code>project()</code> in each fold, for
-each combination of tunable values, and for the final model;</li>
-<li>passes the outcome (<code>y</code>) and the cohort
-(<code>cohort</code>) when <code>fit()</code> asks for them;</li>
-<li>stops with the fold’s name and parameter values if
-<code>fit()</code> or <code>project()</code> fails, if
-<code>project()</code> does not return the columns of
-<code>fit()</code>, or if a feature is a copy of the outcome;</li>
-<li>builds the folds in parallel with the plan set with
-<code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code> (random numbers from the session: call
-<code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> before <code><a href="../reference/train_models.html">train_models()</a></code>);</li>
-<li>stores <code>project()</code> in the final model, so that
-<code><a href="../reference/compute_prediction.html">compute_prediction()</a></code> and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> take raw
-samples.</li>
-</ul>
-</div>
-</div>
-<div class="section level2">
-<h2 id="imputation-feature-selection-scaling-and-batch-correction-inside-the-folds">
-<strong>Imputation, feature selection, scaling and batch correction
-inside the folds</strong><a class="anchor" aria-label="anchor" href="#imputation-feature-selection-scaling-and-batch-correction-inside-the-folds"></a>
-</h2>
-<p>Feature selection, scaling, batch correction and imputation also
-learn from the data, and must be learned inside each fold too.
-<code><a href="../reference/train_models.html">train_models()</a></code> does it with its arguments
-<code>scaling</code> (<code>"pooled"</code>; with several cohorts and
-<code>batch_var</code>, <code>"within_cohort"</code> or
-<code>"combat"</code>), <code>feature_selection</code> and
-<code>impute</code>, after your fold function.
-<code><a href="../reference/with_fold_processing.html">with_fold_processing()</a></code> gives the same steps as a fold
-construction function: it runs your fold function (or keeps the features
-as they are), then learns imputation, feature selection and scaling on
-the training samples of each fold and applies them to its validation
-samples. The final model gets them learned on all the training samples,
-in <code>res$Custom_output</code>:</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res_proc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X</span><span class="op">[</span><span class="va">train_idx</span>, <span class="op">]</span>,</span>
-<span>                         target_var <span class="op">=</span> <span class="va">y</span><span class="op">[</span><span class="va">train_idx</span><span class="op">]</span>,</span>
-<span>                         task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
-<span>                         positive_class <span class="op">=</span> <span class="st">"1"</span>,</span>
-<span>                         methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"LASSO"</span>, <span class="st">"KNN"</span><span class="op">)</span>,</span>
-<span>                         k_folds <span class="op">=</span> <span class="fl">3</span>,</span>
-<span>                         n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>                         custom_features <span class="op">=</span> <span class="fu"><a href="../reference/with_fold_processing.html">with_fold_processing</a></span><span class="op">(</span>scaling <span class="op">=</span> <span class="st">"pooled"</span>,</span>
-<span>                                                                feature_selection <span class="op">=</span> <span class="st">"lasso"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 1 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 2 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 3 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running LASSO ....................</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running KNN ....................</span></span>
-<span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
-<span><span class="va">res_proc</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">Selected_features</span></span>
-<span><span class="co">#&gt; [1] "Cl.thickness"    "Cell.size"       "Cell.shape"      "Marg.adhesion"  </span></span>
-<span><span class="co">#&gt; [5] "Epith.c.size"    "Bare.nuclei"     "Bl.cromatin"     "Normal.nucleoli"</span></span>
-<span><span class="co">#&gt; [9] "Mitoses"</span></span>
-<span><span class="co"># mean (center) and SD (scale) of each feature in the training samples, used to scale the test samples</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>center <span class="op">=</span> <span class="va">res_proc</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">Scaling</span><span class="op">$</span><span class="va">center</span>, scale <span class="op">=</span> <span class="va">res_proc</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">Scaling</span><span class="op">$</span><span class="va">scale</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                   center    scale</span></span>
-<span><span class="co">#&gt; Cl.thickness    4.434238 2.837171</span></span>
-<span><span class="co">#&gt; Cell.size       3.240084 3.119446</span></span>
-<span><span class="co">#&gt; Cell.shape      3.317328 3.057936</span></span>
-<span><span class="co">#&gt; Marg.adhesion   2.885177 2.910335</span></span>
-<span><span class="co">#&gt; Epith.c.size    3.254697 2.225248</span></span>
-<span><span class="co">#&gt; Bare.nuclei     3.670146 3.707925</span></span>
-<span><span class="co">#&gt; Bl.cromatin     3.486430 2.494203</span></span>
-<span><span class="co">#&gt; Normal.nucleoli 2.939457 3.117384</span></span>
-<span><span class="co">#&gt; Mitoses         1.668058 1.851281</span></span></code></pre></div>
-<p><code><a href="../reference/compute_prediction.html">compute_prediction()</a></code> applies them to the test samples.
-<code><a href="../reference/prepare_test_features.html">prepare_test_features()</a></code> does it alone, for example to look
-at the features the model receives:</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">X_test_proc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/prepare_test_features.html">prepare_test_features</a></span><span class="op">(</span><span class="va">X</span><span class="op">[</span><span class="op">-</span><span class="va">train_idx</span>, <span class="op">]</span>, <span class="va">res_proc</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">X_test_proc</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    Cl.thickness  Cell.size Cell.shape Marg.adhesion Epith.c.size Bare.nuclei</span></span>
-<span><span class="co">#&gt; 1     0.1994106 -0.7181030 -0.7578077    -0.6477527    -0.563846  -0.7201187</span></span>
-<span><span class="co">#&gt; 2     0.1994106  0.2436062  0.2232461     0.7266594     1.683094   1.7071148</span></span>
-<span><span class="co">#&gt; 3    -0.5055170 -0.7181030 -0.7578077    -0.6477527    -0.563846  -0.4504261</span></span>
-<span><span class="co">#&gt; 9    -0.8579809 -0.7181030 -0.7578077    -0.6477527    -0.563846  -0.7201187</span></span>
-<span><span class="co">#&gt; 15    1.2568021  1.2053155  0.5502640     2.4446745     1.683094   1.4374222</span></span>
-<span><span class="co">#&gt; 17   -0.1530532 -0.7181030 -0.7578077    -0.6477527    -0.563846  -0.7201187</span></span>
-<span><span class="co">#&gt;    Bl.cromatin Normal.nucleoli    Mitoses</span></span>
-<span><span class="co">#&gt; 1   -0.1950242      -0.6221425 -0.3608628</span></span>
-<span><span class="co">#&gt; 2   -0.1950242      -0.3013607 -0.3608628</span></span>
-<span><span class="co">#&gt; 3   -0.1950242      -0.6221425 -0.3608628</span></span>
-<span><span class="co">#&gt; 9   -0.9968835      -0.6221425  1.7998033</span></span>
-<span><span class="co">#&gt; 15   0.6068350       0.6609846  1.2596368</span></span>
-<span><span class="co">#&gt; 17  -0.5959539      -0.6221425 -0.3608628</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="advanced-writing-the-fold-construction-function-by-hand">
-<strong>Advanced: writing the fold construction function by
-hand</strong><a class="anchor" aria-label="anchor" href="#advanced-writing-the-fold-construction-function-by-hand"></a>
-</h2>
-<p><code><a href="../reference/fold_features.html">fold_features()</a></code> writes the fold construction function
-for you. You only need this section to write one by hand (for example to
-reuse an existing one). A fold construction function has the arguments
-<code>data</code>, <code>folds</code> and <code>bestune</code> (do not
-rename them), plus your own parameters:</p>
-<ul>
-<li>
-<code>data</code>: the training features plus the outcome: a
-<code>target</code> column (<code>"no"</code>/<code>"yes"</code>) for
-classification, <code>time</code> and <code>event</code> columns for
-survival. Remove them before building the features and add them back to
-the tables you return.</li>
-<li>
-<code>folds</code>: named list with the training rows of each
-fold.</li>
-<li>
-<code>bestune</code>: <code>NULL</code> while building the folds;
-given for the final model.</li>
-</ul>
-<p><strong>Fold mode</strong> (<code>bestune = NULL</code>): for each
-fold, save <code>Results/fold_&lt;fold name&gt;.rds</code> with
-<code>train_data</code> (training features plus the outcome columns),
-<code>test_data</code> (validation features; plus
-<code>time</code>/<code>event</code> for survival),
-<code>obs_test</code> (classification: the validation outcome),
-<code>rowIndex</code> (validation rows) and <code>fold_name</code>. With
-tunable parameters, the file holds a list with one such element per
-combination, each with the combination in <code>params</code> (a one-row
-data frame).</p>
-<p><strong>Final mode</strong> (<code>bestune</code> given): return
-<code>list(features of all the training samples plus the outcome, custom output, bestune)</code>;
-with tunable parameters, read the selected values from
-<code>bestune</code> and return them as a one-row data frame in third
-position.</p>
-<p>The function is run in a new temporary working directory with an
-empty <code>Results/</code> folder, so files it reads must be given with
-absolute paths. Pass it as
-<code>custom_features = list(build = &lt;function&gt;, fixed = list(...), tunable = list(...), test = &lt;function(custom_output, test_data)&gt;, cohort_arg = "&lt;argument receiving the cohort&gt;")</code>,
-where <code>test</code> builds the features of new samples for
-<code><a href="../reference/compute_prediction.html">compute_prediction()</a></code> and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>. Here is
-PCA written this way:</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">prepare_pca_by_hand</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span>, <span class="va">folds</span> <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">bestune</span> <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">n_pc</span> <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">target</span> <span class="op">&lt;-</span> <span class="va">data</span><span class="op">$</span><span class="va">target</span></span>
-<span>  <span class="va">data</span><span class="op">$</span><span class="va">target</span> <span class="op">&lt;-</span> <span class="cn">NULL</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">bestune</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">pca</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/prcomp.html" class="external-link">prcomp</a></span><span class="op">(</span><span class="va">data</span>, center <span class="op">=</span> <span class="cn">TRUE</span>, scale. <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span>    <span class="va">features</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">pca</span><span class="op">$</span><span class="va">x</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_pc</span><span class="op">)</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span><span class="op">)</span></span>
-<span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">features</span>, target <span class="op">=</span> <span class="va">target</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>pca <span class="op">=</span> <span class="va">pca</span>, n_pc <span class="op">=</span> <span class="va">n_pc</span><span class="op">)</span>, <span class="va">bestune</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">}</span></span>
-<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">fold</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">folds</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">train_idx</span> <span class="op">&lt;-</span> <span class="va">folds</span><span class="op">[[</span><span class="va">fold</span><span class="op">]</span><span class="op">]</span></span>
-<span>    <span class="va">test_idx</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span><span class="op">)</span>, <span class="va">train_idx</span><span class="op">)</span></span>
-<span>    <span class="va">pca</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/prcomp.html" class="external-link">prcomp</a></span><span class="op">(</span><span class="va">data</span><span class="op">[</span><span class="va">train_idx</span>, <span class="op">]</span>, center <span class="op">=</span> <span class="cn">TRUE</span>, scale. <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>train_data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">pca</span><span class="op">$</span><span class="va">x</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_pc</span><span class="op">)</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span><span class="op">)</span>, target <span class="op">=</span> <span class="va">target</span><span class="op">[</span><span class="va">train_idx</span><span class="op">]</span><span class="op">)</span>,</span>
-<span>                 test_data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">pca</span>, <span class="va">data</span><span class="op">[</span><span class="va">test_idx</span>, <span class="op">]</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_pc</span><span class="op">)</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span><span class="op">)</span>,</span>
-<span>                 obs_test <span class="op">=</span> <span class="va">target</span><span class="op">[</span><span class="va">test_idx</span><span class="op">]</span>,</span>
-<span>                 rowIndex <span class="op">=</span> <span class="va">test_idx</span>,</span>
-<span>                 fold_name <span class="op">=</span> <span class="va">fold</span><span class="op">)</span>,</span>
-<span>            <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="st">"Results"</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"fold_"</span>, <span class="va">fold</span>, <span class="st">".rds"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">}</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="va">pca_test</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">custom_output</span>, <span class="va">test_data</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">custom_output</span><span class="op">$</span><span class="va">pca</span>, <span class="va">test_data</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">custom_output</span><span class="op">$</span><span class="va">n_pc</span><span class="op">)</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="va">res_hand</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X</span><span class="op">[</span><span class="va">train_idx</span>, <span class="op">]</span>,</span>
-<span>                         target_var <span class="op">=</span> <span class="va">y</span><span class="op">[</span><span class="va">train_idx</span><span class="op">]</span>,</span>
-<span>                         task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
-<span>                         positive_class <span class="op">=</span> <span class="st">"1"</span>,</span>
-<span>                         methods <span class="op">=</span> <span class="st">"LASSO"</span>,</span>
-<span>                         k_folds <span class="op">=</span> <span class="fl">3</span>,</span>
-<span>                         n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>                         custom_features <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>build <span class="op">=</span> <span class="va">prepare_pca_by_hand</span>,</span>
-<span>                                                fixed <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_pc <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>,</span>
-<span>                                                test <span class="op">=</span> <span class="va">pca_test</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 1 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 2 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running ML models with fold 3 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Running LASSO ....................</span></span>
-<span><span class="co">#&gt; Best ML model found:  LASSO </span></span>
-<span><span class="co">#&gt; Returning model trained</span></span>
-<span><span class="va">res_hand</span></span>
-<span><span class="co">#&gt; pipeML model (classification)</span></span>
-<span><span class="co">#&gt; Selected model: LASSO - trained on 479 samples and 3 features</span></span>
-<span><span class="co">#&gt; Cross-validation AUROC (mean over 3 resamples): 0.995 (SD 0.004)</span></span>
-<span><span class="co">#&gt; 1 models compared: see summary() and autoplot()</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>A flexible and modular machine learning framework designed to support leakage-free model training through custom cross-validation fold construction • pipeML</title>
+<title>A modular framework for leakage-free machine learning on omics data • pipeML</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -14,9 +14,9 @@
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="A flexible and modular machine learning framework designed to support leakage-free model training through custom cross-validation fold construction">
-<meta name="description" content="pipeML enables users to recompute global dataset features independently within each cross-validation fold, ensuring strict separation between training and test data, while preserving compatibility with a wide range of machine learning algorithms for both classification and survival tasks. Features that depend on the whole dataset, such as cell-type deconvolution, enrichment scores, correlations or network features, are built by a user-supplied function on the training samples of each fold and then applied to the validation samples, so that no information leaks from the samples used to evaluate the models. The package trains and tunes several models with repeated or leave-one-cohort-out cross-validation, selects the best one, and evaluates it on test data or on held-out cohorts, with confidence intervals, permutation chance levels and model explanations (SHAP values, permutation importance, partial dependence).">
-<meta property="og:description" content="pipeML enables users to recompute global dataset features independently within each cross-validation fold, ensuring strict separation between training and test data, while preserving compatibility with a wide range of machine learning algorithms for both classification and survival tasks. Features that depend on the whole dataset, such as cell-type deconvolution, enrichment scores, correlations or network features, are built by a user-supplied function on the training samples of each fold and then applied to the validation samples, so that no information leaks from the samples used to evaluate the models. The package trains and tunes several models with repeated or leave-one-cohort-out cross-validation, selects the best one, and evaluates it on test data or on held-out cohorts, with confidence intervals, permutation chance levels and model explanations (SHAP values, permutation importance, partial dependence).">
+<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="A modular framework for leakage-free machine learning on omics data">
+<meta name="description" content="pipeML learns global dataset features inside each cross-validation fold, so that the held-out samples never influence the features the models are trained on. Global dataset features are omics features whose computation depends on the whole dataset, such as genes selected by differential expression, pathway or transcription factor activity scores, principal components, co-expression modules, batch-corrected profiles or cell-type groups from deconvolution. Each feature construction step is a fold function that learns its parameters on the training samples of a fold and applies them to the held-out samples. The package provides prebuilt fold functions for common omics analyses (dimensionality reduction, co-expression networks, gene set scoring, differential expression and enrichment, transcription factor activity, mechanistic modeling and tumor microenvironment features), tunes their parameters together with the model hyperparameters, and lets users write fold functions for their own analyses. It trains and tunes classification and survival models with repeated or leave-one-cohort-out cross-validation, selects the best one, and evaluates it on test data or on held-out cohorts, with confidence intervals, permutation chance levels, shuffled-label and baseline model checks, and model explanations (SHAP values, permutation importance, partial dependence).">
+<meta property="og:description" content="pipeML learns global dataset features inside each cross-validation fold, so that the held-out samples never influence the features the models are trained on. Global dataset features are omics features whose computation depends on the whole dataset, such as genes selected by differential expression, pathway or transcription factor activity scores, principal components, co-expression modules, batch-corrected profiles or cell-type groups from deconvolution. Each feature construction step is a fold function that learns its parameters on the training samples of a fold and applies them to the held-out samples. The package provides prebuilt fold functions for common omics analyses (dimensionality reduction, co-expression networks, gene set scoring, differential expression and enrichment, transcription factor activity, mechanistic modeling and tumor microenvironment features), tunes their parameters together with the model hyperparameters, and lets users write fold functions for their own analyses. It trains and tunes classification and survival models with repeated or leave-one-cohort-out cross-validation, selects the best one, and evaluates it on test data or on held-out cohorts, with confidence intervals, permutation chance levels, shuffled-label and baseline model checks, and model explanations (SHAP values, permutation importance, partial dependence).">
 <meta property="og:image" content="https://verapancaldilab.github.io/pipeML/logo.png">
 </head>
 <body>
@@ -43,10 +43,10 @@
 <li><a class="dropdown-item" href="articles/a1_classification.html">Classification</a></li>
     <li><a class="dropdown-item" href="articles/a2_survival.html">Survival analysis</a></li>
     <li><a class="dropdown-item" href="articles/a3_shap.html">Interpreting models with SHAP values</a></li>
-    <li><a class="dropdown-item" href="articles/a4_lodo.html">Multi-cohort validation (LODO)</a></li>
+    <li><a class="dropdown-item" href="articles/a4_lodo.html">Multi-cohort validation</a></li>
     <li><a class="dropdown-item" href="articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
-    <li><a class="dropdown-item" href="articles/a6_omics_folds.html">Fold functions for omics</a></li>
-    <li><a class="dropdown-item" href="articles/a7_model_checks.html">Model checks: shuffled labels and baselines</a></li>
+    <li><a class="dropdown-item" href="articles/a6_omics_folds.html">Prebuilt fold functions for omics data</a></li>
+    <li><a class="dropdown-item" href="articles/a7_model_checks.html">Baselines comparisons</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
@@ -69,7 +69,7 @@
 <img src="logo.png" class="logo" alt=""><h1 id="pipeml-">pipeML <a class="anchor" aria-label="anchor" href="#pipeml-"></a>
 </h1>
 </div>
-<p>A flexible and modular machine learning framework designed to support leakage-free model training through custom cross-validation fold construction</p>
+<p>A modular framework for leakage-free machine learning on omics data</p>
 <!-- badges: start -->
 
 <div class="section level2">
@@ -88,9 +88,10 @@
 <div class="section level2">
 <h2 id="description">Description<a class="anchor" aria-label="anchor" href="#description"></a>
 </h2>
-<p><code>pipeML</code> is a flexible and leakage-aware machine learning framework for R designed for predictive modeling in high-dimensional biological data. The package integrates all key steps of the machine learning workflow — model training and tuning, validation, model comparison, prediction, and interpretation — into a single reproducible pipeline.</p>
-<p>A key design goal of <code>pipeML</code> is to support fold-aware feature construction, allowing features that depend on the dataset (e.g. enrichment scores, correlation-based features, or network-derived features) to be recomputed within each cross-validation fold. This prevents information leakage and ensures reliable performance estimation.</p>
-<p>The framework is designed to integrate naturally with R/Bioconductor workflows, making it particularly suitable for omics and biomedical machine learning applications.</p>
+<p><code>pipeML</code> is an R package for leakage-free machine learning on omics data, for classification and survival outcomes.</p>
+<p>Many omics features are <em>global dataset features</em>: their computation depends on the whole dataset. Examples are genes selected by differential expression, pathway or transcription factor activity scores, principal components, co-expression modules, batch-corrected profiles and cell-type groups from deconvolution. When these features are computed before the data are split, the held-out samples influence the features the model is trained on, and the performance estimates are too optimistic.</p>
+<p>In <code>pipeML</code>, each feature construction step is a <em>fold function</em>: it learns its parameters on the training samples of each cross-validation fold and applies them to the held-out samples. <code>pipeML</code> provides prebuilt fold functions for common omics analyses, and their parameters can be tuned together with the model hyperparameters. The framework is modular: you can write a fold function for your own analysis, and new omics methods can be added without changing the rest of the pipeline.</p>
+<p><code>pipeML</code> covers the whole workflow (model training and tuning, validation, model comparison, prediction and interpretation) and integrates with R/Bioconductor workflows.</p>
 <p align="center">
 </p>
 <p><img src="reference/figures/pipeML.svg?raw=true"></p>
@@ -112,11 +113,23 @@
 </ul>
 </div>
 <div class="section level3">
-<h3 id="leakage-aware-validation">Leakage-aware validation<a class="anchor" aria-label="anchor" href="#leakage-aware-validation"></a>
+<h3 id="leakage-free-feature-construction">Leakage-free feature construction<a class="anchor" aria-label="anchor" href="#leakage-free-feature-construction"></a>
 </h3>
 <ul>
-<li>Custom cross-validation fold construction: features that depend on the dataset are recomputed within each fold</li>
-<li>Imputation, feature selection and scaling learned within each fold</li>
+<li>Global dataset features learned on the training samples of each fold and applied to the held-out samples</li>
+<li>Prebuilt fold functions for omics data:
+<ul>
+<li>Dimensionality reduction: PCA, NMF, MOFA</li>
+<li>Co-expression networks: WGCNA, WTCNA</li>
+<li>Gene set scoring: GSVA, ssGSEA, z-score, PLAGE (MSigDB Hallmark, KEGG, REACTOME, PROGENy or your own gene sets)</li>
+<li>Differential expression, with over-representation analysis or GSEA</li>
+<li>Differentially active transcription factors</li>
+<li>Mechanistic modeling: COSMOS and MOON</li>
+<li>Tumor microenvironment features: easier, RaCInG, multideconv, CellTFusion</li>
+</ul>
+</li>
+<li>Parameters of the feature construction tuned together with the model hyperparameters</li>
+<li>Imputation, feature selection, scaling and batch-effect correction (ComBat) learned within each fold</li>
 <li>Clinical covariates kept as predictors (and not penalized in the regularized models)</li>
 </ul>
 </div>
@@ -134,7 +147,7 @@
 </h3>
 <ul>
 <li>Grid or random search, with the same hyperparameter combinations in every fold</li>
-<li>Model selection by AUROC, AUPRC, Brier score, log-loss, balanced accuracy, F1 or MCC (classification), or C-index (survival)</li>
+<li>Model selection by AUROC, AUPRC, Brier score or log-loss (classification), or C-index (survival)</li>
 <li>Stacked ensemble of the trained models</li>
 <li>Leaderboard comparing every model with the selected one (corrected resampled t-test), prediction of the test set with every model, and choice of another model</li>
 </ul>
@@ -148,10 +161,19 @@
 </ul>
 </div>
 <div class="section level3">
+<h3 id="model-checks">Model checks<a class="anchor" aria-label="anchor" href="#model-checks"></a>
+</h3>
+<ul>
+<li>The whole pipeline rerun on shuffled training labels, to see the performance reached by chance</li>
+<li>Baseline models (for example clinical variables or a published signature) trained with the same folds and compared with the main model on the same test samples</li>
+</ul>
+</div>
+<div class="section level3">
 <h3 id="model-interpretation">Model interpretation<a class="anchor" aria-label="anchor" href="#model-interpretation"></a>
 </h3>
 <ul>
-<li>SHAP values of the selected model, per sample and as global feature importance</li>
+<li>
+<a href="https://VeraPancaldiLab.github.io/pipeML/articles/a3_shap.html" class="external-link">SHAP values</a> of the selected model, per sample and as global feature importance</li>
 <li>Permutation importance and partial dependence</li>
 <li>Performance visualization (ROC and precision-recall curves with bootstrap confidence bands, Kaplan-Meier curves by predicted risk group)</li>
 </ul>
@@ -164,12 +186,12 @@
 </ul>
 </div>
 <div class="section level3">
-<h3 id="custom-workflows">Custom workflows<a class="anchor" aria-label="anchor" href="#custom-workflows"></a>
+<h3 id="custom-fold-functions">Custom fold functions<a class="anchor" aria-label="anchor" href="#custom-fold-functions"></a>
 </h3>
 <ul>
-<li>Users can define custom fold construction functions</li>
-<li>The parameters of the feature construction can be tuned inside the cross-validation, like model hyperparameters</li>
-<li>These functions receive a <code>bestune</code> argument after tuning, to rebuild the features on the full training dataset for the final model</li>
+<li>Write a fold function for your own analysis with <code><a href="reference/fold_features.html">fold_features()</a></code>: a <code>fit</code> function learned on the training samples of a fold, and a <code>project</code> function that builds the features of the other samples</li>
+<li>Its parameters can be tuned inside the cross-validation, like model hyperparameters</li>
+<li>The final model is trained on the features rebuilt on all training samples, and the same steps are applied to new data</li>
 </ul>
 </div>
 </div>
@@ -264,9 +286,21 @@
 <span><span class="fu"><a href="reference/plot_classification_performance.html">plot_classification_performance</a></span><span class="op">(</span><span class="va">pred</span><span class="op">)</span><span class="op">$</span><span class="va">ROC</span></span></code></pre></div>
 </div>
 <div class="section level3">
+<h3 id="building-features-inside-the-folds">Building features inside the folds<a class="anchor" aria-label="anchor" href="#building-features-inside-the-folds"></a>
+</h3>
+<p>Here the principal components are learned on the training samples of each fold, and the number of components is tuned with the model hyperparameters. <code><a href="reference/compute_prediction.html">compute_prediction()</a></code> projects the test samples on the components learned on all training samples.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">res_pca</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X_train</span>,</span>
+<span>                        target_var <span class="op">=</span> <span class="va">y_train</span>,</span>
+<span>                        task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
+<span>                        positive_class <span class="op">=</span> <span class="st">"1"</span>,</span>
+<span>                        custom_features <span class="op">=</span> <span class="fu"><a href="reference/prepare_pca_folds.html">prepare_pca_folds</a></span><span class="op">(</span>tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_components <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">pred_pca</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">res_pca</span>, test_data <span class="op">=</span> <span class="va">X_test</span>, target_var <span class="op">=</span> <span class="va">y_test</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level3">
 <h3 id="explaining-the-model">Explaining the model<a class="anchor" aria-label="anchor" href="#explaining-the-model"></a>
 </h3>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">shap</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/compute_shap_values.html">compute_shap_values</a></span><span class="op">(</span>model_trained <span class="op">=</span> <span class="va">res</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/plot_shap_summary.html">plot_shap_summary</a></span><span class="op">(</span><span class="va">shap</span><span class="op">)</span></span></code></pre></div>
 </div>

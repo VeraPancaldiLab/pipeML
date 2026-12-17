@@ -21,10 +21,10 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/a1_classification.html">Classification</a></li>
     <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival analysis</a></li>
     <li><a class="dropdown-item" href="../articles/a3_shap.html">Interpreting models with SHAP values</a></li>
-    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation (LODO)</a></li>
+    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
-    <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Fold functions for omics</a></li>
-    <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Model checks: shuffled labels and baselines</a></li>
+    <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Prebuilt fold functions for omics data</a></li>
+    <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Baselines comparisons</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -50,7 +50,9 @@
 <code><a href="../reference/compute_label_shuffle.html">compute_label_shuffle()</a></code> reruns the whole pipeline (all models, tuning and selection) on shuffled training labels (within each cohort with <code>batch_var</code>), and gives the cross-validation and test AUROC (C-index) with shuffled labels: mean, SD, percentiles and the p-value of the real model. Always 100 shuffles (smallest p-value 1/101). <code><a href="../reference/plot_label_shuffle.html">plot_label_shuffle()</a></code> draws them. <code><a href="../reference/train_models.html">train_models()</a></code> keeps its arguments in <code>attr(res, "arguments")</code> for it.</li>
 <li>
 <code>train_models(baselines = )</code>: baseline models (column names of the features, e.g. a signature or the clinical covariates, or a data frame of other variables) trained with the same folds, models, tuning and selection rule as the main model. <code><a href="../reference/compute_prediction.html">compute_prediction()</a></code> and <code><a href="../reference/compute_lodo.html">compute_lodo()</a></code> return <code>Baseline_comparison</code>: the test AUROC (C-index) of each model and the paired bootstrap difference with the main model, with its 95% interval and p-value (per held-out cohort and pooled for <code><a href="../reference/compute_lodo.html">compute_lodo()</a></code>). <code><a href="../reference/plot_baselines.html">plot_baselines()</a></code> draws it. Without <code>baselines</code>, nothing changes.</li>
-<li>New article “Model checks: shuffled labels and baselines”; the classification article is shorter, with more figures, and advice on choosing a model among several (<code><a href="../reference/select_model.html">select_model()</a></code>).</li>
+<li>
+<code><a href="../reference/plot_baselines.html">plot_baselines()</a></code> draws bars with 95% intervals; for survival it returns <code>list(CINDEX, KM)</code>, with the Kaplan-Meier curves of the risk groups of every model.</li>
+<li>Articles: new “Baselines comparisons”; shuffled labels in the classification article; “Prebuilt fold functions for omics data” follows the paper’s table; every article is shorter, and the survival article shows each option of <code><a href="../reference/train_models.html">train_models()</a></code> with an example.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>

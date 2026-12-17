@@ -13,7 +13,9 @@ compute_custom_k_fold_CV(
   processed_folds,
   ml_method,
   tuneGrid,
-  covariates = NULL
+  covariates = NULL,
+  seed = NULL,
+  fold = 1
 )
 ```
 
@@ -45,6 +47,17 @@ compute_custom_k_fold_CV(
 
   Names of the clinical covariate columns, not penalized by glmnet
   ([`caret_train()`](https://verapancaldilab.github.io/pipeML/reference/caret_train.md)).
+
+- seed:
+
+  Base seed of the run
+  ([`fit_seed()`](https://verapancaldilab.github.io/pipeML/reference/fit_seed.md));
+  `NULL`: no seed is set.
+
+- fold:
+
+  Position of the fold among the folds, for
+  [`fit_seed()`](https://verapancaldilab.github.io/pipeML/reference/fit_seed.md).
 
 ## Value
 

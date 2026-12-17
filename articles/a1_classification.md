@@ -80,6 +80,9 @@ res <- train_models(features_train = X_train,
 #> Returning model trained
 ```
 
+Printing the result gives the selected model and its cross-validation
+performance:
+
 ``` r
 
 res
@@ -87,45 +90,41 @@ res
 #> Selected model: RIDGE - trained on 479 samples and 9 features
 #> Cross-validation AUROC (mean over 3 resamples): 0.996 (SD 0.003)
 #> 16 models compared: see summary() and autoplot()
-summary(res)                # cross-validation performance of every model (= res$CV_metrics)
-#>          model Mean_AUROC    SD_AUROC Mean_AUPRC     SD_AUPRC Mean_Brier
-#> 1        RIDGE  0.9957989 0.002621678  0.9921415 0.0050955246 0.02509571
-#> 2          SDA  0.9957949 0.002188468  0.9921775 0.0039838635 0.03090039
-#> 3   SVM_radial  0.9957425 0.002524400  0.9919902 0.0049502729 0.02257518
-#> 4       GLMNET  0.9957416 0.002517080  0.9919461 0.0049642648 0.02414006
-#> 5       SPLSDA  0.9955073 0.002608035  0.9914250 0.0047103983 0.09807997
-#> 6          PAM  0.9954025 0.001427245  0.9914595 0.0026006580 0.02768900
-#> 7   SVM_linear  0.9953471 0.001167746  0.9910373 0.0022695736 0.02299897
-#> 8        LASSO  0.9948914 0.001832131  0.9902231 0.0033707207 0.03043202
-#> 9       RANGER  0.9930845 0.001213003  0.9863730 0.0019987169 0.02513015
-#> 10 NAIVE_BAYES  0.9930341 0.001897204  0.9860556 0.0034901665 0.02558265
-#> 11         KNN  0.9918849 0.005867794  0.9847318 0.0137288405 0.02319492
-#> 12     XGboost  0.9902445 0.001368119  0.9791424 0.0008112824 0.03115122
-#> 13          RF  0.9900715 0.001880254  0.9787598 0.0026563458 0.02822005
-#> 14         BAG  0.9851775 0.005463024  0.9651129 0.0137009132 0.03244038
-#> 15         C50  0.9842453 0.001015968  0.9643006 0.0170917761 0.03645663
-#> 16        CART  0.9428797 0.040993131  0.9121324 0.0303923368 0.06143901
-#>       SD_Brier Mean_LogLoss SD_LogLoss
-#> 1  0.009591702   0.10296838 0.02507692
-#> 2  0.013020390   0.19752101 0.07622307
-#> 3  0.009178899   0.08499530 0.02274923
-#> 4  0.009320984   0.09397708 0.02381952
-#> 5  0.007162945   0.36872988 0.01604372
-#> 6  0.010549187   0.09681752 0.02531976
-#> 7  0.008283495   0.08701107 0.01736727
-#> 8  0.010199530   0.12882163 0.02491396
-#> 9  0.008048901   0.09392654 0.01967152
-#> 10 0.011692820   0.33281415 0.07090552
-#> 11 0.010576148   0.20665551 0.14398656
-#> 12 0.015583770   0.11670765 0.03837435
-#> 13 0.010002082   0.10762758 0.02619090
-#> 14 0.011716452   0.36577077 0.21639619
-#> 15 0.010298721   0.32186676 0.16865895
-#> 16 0.032638088   0.24866834 0.12027643
-predict(res, X_test[1:5, ]) # probability of the positive class
-#>          1          2          3          9         15 
-#> 0.05175109 0.82120711 0.04336938 0.03587981 0.98912959
 ```
+
+`summary(res)` (the same table as `res$CV_metrics`) gives the
+cross-validation performance of every model, from best to worst by the
+selection metric: the mean and SD across resamples of each metric:
+
+``` r
+
+knitr::kable(head(summary(res)), digits = 3)
+```
+
+| model | Mean_AUROC | SD_AUROC | Mean_AUPRC | SD_AUPRC | Mean_Brier | SD_Brier | Mean_LogLoss | SD_LogLoss |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| RIDGE | 0.996 | 0.003 | 0.992 | 0.005 | 0.025 | 0.010 | 0.103 | 0.025 |
+| SDA | 0.996 | 0.002 | 0.992 | 0.004 | 0.031 | 0.013 | 0.198 | 0.076 |
+| SVM_radial | 0.996 | 0.003 | 0.992 | 0.005 | 0.023 | 0.009 | 0.085 | 0.023 |
+| GLMNET | 0.996 | 0.003 | 0.992 | 0.005 | 0.024 | 0.009 | 0.094 | 0.024 |
+| SPLSDA | 0.996 | 0.003 | 0.991 | 0.005 | 0.098 | 0.007 | 0.369 | 0.016 |
+| PAM | 0.995 | 0.001 | 0.991 | 0.003 | 0.028 | 0.011 | 0.097 | 0.025 |
+
+[`predict()`](https://rdrr.io/r/stats/predict.html) gives the
+probability of the positive class for new samples:
+
+``` r
+
+knitr::kable(data.frame(Probability = predict(res, X_test[1:5, ])), digits = 3)
+```
+
+|     | Probability |
+|:----|------------:|
+| 1   |       0.052 |
+| 2   |       0.821 |
+| 3   |       0.043 |
+| 9   |       0.036 |
+| 15  |       0.989 |
 
 The selected model is `res$Model`, a `caret` `train` object trained on
 all training samples with its selected hyperparameters (`bestTune`);
@@ -177,238 +176,13 @@ selected by AUROC).](a1_classification_files/figure-html/fig1b-1.png)
 Figure 2. Cross-validation AUPRC (the blue bar is still the model
 selected by AUROC).
 
-## **Predict on test data**
-
-[`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
-applies the selected model to the test set (`target_var` in the order of
-the rows of `test_data`, with both classes):
-
-``` r
-
-pred <- compute_prediction(model = res,
-                           test_data = X_test,
-                           target_var = y_test)
-#> Predicting target variable using provided ML model.................................................
-#> 
-#> Prediction finished!.................................................
-```
-
-- `Performance`: AUROC, AUPRC, Brier score and log-loss, with 95%
-  bootstrap intervals, the value of a model without information
-  (`Baseline`) and the p-value of being no better than it
-  (`Chance_pvalue`).
-- `Predictions`: probabilities, predicted class (`group`, at the model’s
-  threshold) and observed class of each sample.
-- `Threshold_metrics`, `Confusion`: sensitivity, specificity, PPV, NPV,
-  balanced accuracy, F1 and MCC at the threshold, and the counts behind
-  them.
-
-``` r
-
-pred$Performance
-#>    Metric   Estimate      Lower      Upper  Baseline Chance_pvalue
-#> 1   AUROC 0.99516908 0.98846618 0.99978041 0.5000000   0.000999001
-#> 2   AUPRC 0.98891282 0.97350650 0.99954081 0.3235294   0.000999001
-#> 3   Brier 0.02559412 0.01289346 0.04122709 0.2188581   0.000999001
-#> 4 LogLoss 0.10414896 0.07115954 0.14606074 0.6295013   0.000999001
-head(pred$Predictions)
-#>            no        yes group observed
-#> 1  0.94824891 0.05175109    no       no
-#> 2  0.17879289 0.82120711   yes       no
-#> 3  0.95663062 0.04336938    no       no
-#> 9  0.96412019 0.03587981    no       no
-#> 15 0.01087041 0.98912959   yes      yes
-#> 17 0.96460814 0.03539186    no       no
-pred$Threshold_metrics
-#>   Threshold           Metric  Estimate     Lower     Upper
-#> 1       0.5      Sensitivity 0.9393939 0.8787879 0.9848485
-#> 2       0.5      Specificity 0.9782609 0.9492754 1.0000000
-#> 3       0.5              PPV 0.9538462 0.8985507 1.0000000
-#> 4       0.5              NPV 0.9712230 0.9440559 0.9927536
-#> 5       0.5 BalancedAccuracy 0.9588274 0.9255517 0.9851779
-#> 6       0.5               F1 0.9465649 0.9076619 0.9777778
-#> 7       0.5              MCC 0.9213545 0.8647622 0.9673302
-```
-
-[`plot_classification_performance()`](https://verapancaldilab.github.io/pipeML/reference/plot_classification_performance.md)
-draws the ROC and precision-recall curves, with pointwise 95% bootstrap
-bands:
-
-``` r
-
-curves <- plot_classification_performance(pred)
-curves$ROC
-```
-
-![Figure 3. ROC curve on the test
-set.](a1_classification_files/figure-html/fig2-1.png)
-
-Figure 3. ROC curve on the test set.
-
-``` r
-
-curves$PRC
-```
-
-![Figure 4. Precision-recall curve on the test
-set.](a1_classification_files/figure-html/fig3-1.png)
-
-Figure 4. Precision-recall curve on the test set.
-
-## **Compare and choose the models**
-
-With a few dozen samples, the differences between the best models are
-often within the noise.
-[`compute_leaderboard()`](https://verapancaldilab.github.io/pipeML/reference/compute_leaderboard.md)
-tests the difference of each model with the selected one
-(`Difference_pvalue`) and its chance level (`Chance_pvalue`, out-of-fold
-AUROC against 1000 label shuffles):
-
-``` r
-
-compute_leaderboard(res, metric = "AUROC")
-#>          Model Mean_AUROC    SD_AUROC Difference_pvalue Chance_pvalue
-#> 1        RIDGE  0.9957989 0.002621678                NA   0.000999001
-#> 2          SDA  0.9957949 0.002188468        0.99739238   0.000999001
-#> 3   SVM_radial  0.9957425 0.002524400        0.59175171   0.000999001
-#> 4       GLMNET  0.9957416 0.002517080        0.77906806   0.000999001
-#> 5       SPLSDA  0.9955073 0.002608035        0.87350119   0.000999001
-#> 6          PAM  0.9954025 0.001427245        0.79111795   0.000999001
-#> 7   SVM_linear  0.9953471 0.001167746        0.78936500   0.000999001
-#> 8        LASSO  0.9948914 0.001832131        0.81434763   0.000999001
-#> 9       RANGER  0.9930845 0.001213003        0.17924014   0.000999001
-#> 10 NAIVE_BAYES  0.9930341 0.001897204        0.25080858   0.000999001
-#> 11         KNN  0.9918849 0.005867794        0.32360763   0.000999001
-#> 12     XGboost  0.9902445 0.001368119        0.07580619   0.000999001
-#> 13          RF  0.9900715 0.001880254        0.06053882   0.000999001
-#> 14         BAG  0.9851775 0.005463024        0.15172947   0.000999001
-#> 15         C50  0.9842453 0.001015968        0.01804138   0.000999001
-#> 16        CART  0.9428797 0.040993131        0.27248197   0.000999001
-```
-
-[`compute_prediction_models()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction_models.md)
-applies every model to the test set (`Chance_pvalue` adjusted for the
-number of models):
-
-``` r
-
-pred_models <- compute_prediction_models(res, X_test, y_test)
-pred_models$Summary[, c("Model", "Selected", "CV_AUROC", "Test_AUROC", "Test_AUROC_lower",
-                        "Test_AUROC_upper", "Chance_pvalue")]
-#>          Model Selected  CV_AUROC Test_AUROC Test_AUROC_lower Test_AUROC_upper
-#> 1        RIDGE     TRUE 0.9957989  0.9951691        0.9883619        0.9997804
-#> 2          SDA    FALSE 0.9957949  0.9944005        0.9856170        1.0000000
-#> 3   SVM_radial    FALSE 0.9957425  0.9945103        0.9870444        1.0000000
-#> 4       GLMNET    FALSE 0.9957416  0.9954985        0.9888011        1.0000000
-#> 5       SPLSDA    FALSE 0.9955073  0.9948397        0.9867067        1.0000000
-#> 6          PAM    FALSE 0.9954025  0.9939614        0.9848485        0.9993440
-#> 7   SVM_linear    FALSE 0.9953471  0.9959376        0.9895696        1.0000000
-#> 8        LASSO    FALSE 0.9948914  0.9936320        0.9840799        0.9998930
-#> 9       RANGER    FALSE 0.9930845  0.9950593        0.9871542        1.0000000
-#> 10 NAIVE_BAYES    FALSE 0.9930341  0.9935222        0.9846289        0.9993440
-#> 11         KNN    FALSE 0.9918849  0.9921498        0.9799599        0.9996706
-#> 12     XGboost    FALSE 0.9902445  0.9906675        0.9775939        0.9997804
-#> 13          RF    FALSE 0.9900715  0.9933575        0.9835282        0.9995608
-#> 14         BAG    FALSE 0.9851775  0.9947299        0.9874822        0.9995608
-#> 15         C50    FALSE 0.9842453  0.9954985        0.9886830        0.9996706
-#> 16        CART    FALSE 0.9428797  0.9425231        0.9024992        0.9774402
-#>    Chance_pvalue
-#> 1    0.000999001
-#> 2    0.000999001
-#> 3    0.000999001
-#> 4    0.000999001
-#> 5    0.000999001
-#> 6    0.000999001
-#> 7    0.000999001
-#> 8    0.000999001
-#> 9    0.000999001
-#> 10   0.000999001
-#> 11   0.000999001
-#> 12   0.000999001
-#> 13   0.000999001
-#> 14   0.000999001
-#> 15   0.000999001
-#> 16   0.000999001
-```
-
-``` r
-
-curves_models <- plot_classification_performance(pred_models, models = pred_models$Summary$Model[1:5])
-curves_models$ROC
-```
-
-![Figure 5. ROC curves of the five best models in cross-validation, on
-the test set.](a1_classification_files/figure-html/fig-models-1.png)
-
-Figure 5. ROC curves of the five best models in cross-validation, on the
-test set.
-
-``` r
-
-curves_models$PRC
-```
-
-![Figure 6. Precision-recall curves of the same
-models.](a1_classification_files/figure-html/fig-models-prc-1.png)
-
-Figure 6. Precision-recall curves of the same models.
-
-[`select_model()`](https://verapancaldilab.github.io/pipeML/reference/select_model.md)
-makes another trained model the selected one, for
-[`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md),
-[`predict()`](https://rdrr.io/r/stats/predict.html), SHAP and the other
-functions:
-
-``` r
-
-res_second <- select_model(res, pred_models$Summary$Model[2]) # second best in cross-validation
-res_second
-#> pipeML model (classification)
-#> Selected model: SDA - trained on 479 samples and 9 features
-#> Cross-validation AUROC (mean over 3 resamples): 0.996 (SD 0.002)
-#> 16 models compared: see summary() and autoplot()
-```
-
-Choosing a model because it predicts the test set best makes its test
-performance optimistic. To keep it honest:
-
-- choose the selection rule (`metric`, inner cross-validation) before
-  training, from the training data only;
-- among models whose cross-validation performance is within the noise
-  ([`compute_leaderboard()`](https://verapancaldilab.github.io/pipeML/reference/compute_leaderboard.md)),
-  take the simplest one (e.g. LASSO before XGBoost);
-- report every model tried
-  ([`compute_prediction_models()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction_models.md)),
-  not only the chosen one;
-- if you switch to another model because of its test results, confirm it
-  on a new cohort.
-
-To check that the model beats chance and simpler models (shuffled
-labels, clinical or signature baselines), see the [model checks
-article](https://verapancaldilab.github.io/pipeML/articles/a7_model_checks.md).
-
-## **Options of `train_models()`**
-
-Each option is an argument of
+Each option below is an argument of
 [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
 and can be combined with the others
 ([`?train_models`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)).
-
-### **Cross-validation folds**
-
-|  | `inner_cv = "kfold"` (default) | `inner_cv = "leave_one_cohort_out"` |
-|----|----|----|
-| Folds | `k_folds` random folds, repeated `n_rep` times | One per cohort of `batch_var` |
-| Validation samples | From the same cohorts as the training samples | From a cohort not seen in training |
-| Selects the model that best predicts | New samples of the same cohorts | A new cohort |
-| `batch_var` | Optional (folds stratified by cohort) | Required (at least 2 cohorts) |
-
-``` r
-
-# cohort: the cohort of each training sample, in the order of the rows of X_train
-res_loco <- train_models(features_train = X_train, target_var = y_train, task_type = "classification",
-                         positive_class = "1", batch_var = cohort, inner_cv = "leave_one_cohort_out")
-```
+For folds built from cohorts (`batch_var`,
+`inner_cv = "leave_one_cohort_out"`), see the [multi-cohort
+article](https://verapancaldilab.github.io/pipeML/articles/a4_lodo.md).
 
 ### **Models and hyperparameter grids**
 
@@ -435,8 +209,13 @@ res_choice <- train_models(features_train = X_train, target_var = y_train, task_
 
 ### **Stacked ensemble**
 
-`stacking = TRUE` adds `STACK`: a logistic regression with non-negative
-weights on the out-of-fold predictions of the models.
+Stacking combines several models into one: a second model (the
+meta-learner) learns how much to trust each of them from their
+out-of-fold predictions, that is, predictions made on samples the models
+did not see during training. `stacking = TRUE` adds the model `STACK`, a
+logistic regression with non-negative weights on the out-of-fold
+probabilities of the trained models; a weight of 0 leaves a model out of
+the ensemble.
 
 ``` r
 
@@ -447,11 +226,19 @@ res_stack$ML_Models$STACK$Stack_weights
 
 ### **Decision threshold**
 
-`threshold` chooses the threshold on the out-of-fold predictions of the
-selected model (never on the test set): `"youden"`,
-`c(sensitivity = 0.9)` or `c(specificity = 0.9)`.
+A sample is predicted positive when its probability is at or above the
+decision threshold (0.5 by default). `threshold` chooses another
+threshold on the out-of-fold predictions of the selected model (never on
+the test set), and
 [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
 applies it unchanged:
+
+- `"youden"`: the threshold that maximizes Youden’s index, sensitivity +
+  specificity - 1, which weighs the two kinds of errors equally;
+- `c(sensitivity = 0.9)` or `c(specificity = 0.9)`: the threshold that
+  reaches that sensitivity (or specificity) with the best specificity
+  (or sensitivity), when missing one kind of sample costs more than the
+  other.
 
 ``` r
 
@@ -461,21 +248,21 @@ res_thr <- train_models(features_train = X_train, target_var = y_train, task_typ
 #> Best ML model found:  LASSO 
 #> Returning model trained
 res_thr$Model$Threshold
-#> [1] 0.2686475
-pred_thr <- compute_prediction(res_thr, X_test, target_var = y_test)
-#> Predicting target variable using provided ML model.................................................
-#> 
-#> Prediction finished!.................................................
-pred_thr$Confusion
-#>   Threshold TP FN  TN FP
-#> 1 0.2686475 65  1 134  4
+#> [1] 0.2548768
 ```
 
 ### **Calibrated probabilities**
 
-`calibrate = TRUE` corrects overconfident probabilities by Platt
-scaling, fitted on the out-of-fold predictions of the selected model
-(AUROC unchanged; Brier, log-loss and threshold change):
+A model is calibrated when its probabilities match the observed
+frequencies: among samples predicted at 0.8, about 80% are positive.
+Platt scaling corrects the probabilities with a logistic regression of
+the outcome on their log-odds,
+`p_calibrated = 1 / (1 + exp(-(a + b * log(p / (1 - p)))))`: `b < 1`
+shrinks overconfident probabilities towards the middle, and
+`a = 0, b = 1` leaves them unchanged. `calibrate = TRUE` fits it on the
+out-of-fold predictions of the selected model. The order of the samples,
+and therefore the AUROC, does not change; the Brier score, the log-loss
+and the threshold do.
 
 ``` r
 
@@ -484,9 +271,9 @@ res_cal <- train_models(features_train = X_train, target_var = y_train, task_typ
                         calibrate = TRUE)
 #> Best ML model found:  KNN 
 #> Returning model trained
-res_cal$Model$Calibration # b < 1: the model was overconfident
+res_cal$Model$Calibration # a and b; b < 1: the model was overconfident
 #>         a         b 
-#> 0.9655911 0.1560817
+#> 0.6746396 0.1432662
 ```
 
 ### **Clinical covariates and missing values**
@@ -523,10 +310,125 @@ res_sel <- train_models(features_train = X_train, target_var = y_train, task_typ
 res_sel$Custom_output$Selected_features
 ```
 
+## **Predict on test data**
+
+[`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+applies the selected model to the test set (`target_var` in the order of
+the rows of `test_data`, with both classes):
+
+``` r
+
+pred <- compute_prediction(model = res,
+                           test_data = X_test,
+                           target_var = y_test)
+#> Predicting target variable using provided ML model.................................................
+#> 
+#> Prediction finished!.................................................
+```
+
+- `Performance`: AUROC, AUPRC, Brier score and log-loss, with 95%
+  bootstrap intervals, the value of a model without information
+  (`Baseline`) and the p-value of being no better than it
+  (`Chance_pvalue`).
+- `Predictions`: probabilities, predicted class (`group`, at the model’s
+  threshold) and observed class of each sample.
+- `Threshold_metrics`, `Confusion`: sensitivity, specificity, PPV, NPV,
+  balanced accuracy, F1 and MCC at the threshold, and the counts behind
+  them.
+
+``` r
+
+pred$Performance
+#>    Metric   Estimate      Lower      Upper  Baseline Chance_pvalue
+#> 1   AUROC 0.99516908 0.98847167 0.99967062 0.5000000   0.000999001
+#> 2   AUPRC 0.98891282 0.97345197 0.99930583 0.3235294   0.000999001
+#> 3   Brier 0.02559412 0.01234500 0.04028333 0.2188581   0.000999001
+#> 4 LogLoss 0.10414896 0.06905871 0.14600611 0.6295013   0.000999001
+head(pred$Predictions)
+#>            no        yes group observed
+#> 1  0.94824891 0.05175109    no       no
+#> 2  0.17879289 0.82120711   yes       no
+#> 3  0.95663062 0.04336938    no       no
+#> 9  0.96412019 0.03587981    no       no
+#> 15 0.01087041 0.98912959   yes      yes
+#> 17 0.96460814 0.03539186    no       no
+pred$Threshold_metrics
+#>   Threshold           Metric  Estimate     Lower     Upper
+#> 1       0.5      Sensitivity 0.9393939 0.8787879 0.9848485
+#> 2       0.5      Specificity 0.9782609 0.9492754 1.0000000
+#> 3       0.5              PPV 0.9538462 0.8970588 1.0000000
+#> 4       0.5              NPV 0.9712230 0.9440559 0.9927536
+#> 5       0.5 BalancedAccuracy 0.9588274 0.9255517 0.9855072
+#> 6       0.5               F1 0.9465649 0.9047619 0.9846154
+#> 7       0.5              MCC 0.9213545 0.8643496 0.9776021
+```
+
+How the intervals and p-values of `Performance` are obtained:
+
+- **95% intervals**: the test samples are resampled with replacement
+  1000 times, positives and negatives separately (stratified bootstrap),
+  and the metric is computed on each resample; the interval goes from
+  the 2.5th to the 97.5th percentile.
+- **AUROC and AUPRC**: the observed classes of the test samples are
+  shuffled 1000 times, keeping the predictions, which gives the values
+  reached by chance (about 0.5 for the AUROC, the proportion of
+  positives for the AUPRC).
+  `Chance_pvalue = (1 + number of shuffles with a value >= the observed one) / (1000 + 1)`,
+  so the smallest possible p-value is 1/1001.
+- **Brier score and log-loss**: `Baseline` is the score of a model that
+  gives every sample the proportion of positives. `Chance_pvalue` is the
+  share of the 1000 bootstrap resamples in which the model scores no
+  better than the baseline,
+  `(1 + number of resamples with a score >= Baseline) / (1000 + 1)`
+  (lower is better for both scores).
+
+The decision threshold of `res_thr` ([Decision
+threshold](#decision-threshold)) is applied unchanged to the test set:
+
+``` r
+
+pred_thr <- compute_prediction(res_thr, X_test, target_var = y_test)
+#> Predicting target variable using provided ML model.................................................
+#> 
+#> Prediction finished!.................................................
+pred_thr$Confusion
+#>   Threshold TP FN  TN FP
+#> 1 0.2548768 66  0 134  4
+```
+
+[`plot_classification_performance()`](https://verapancaldilab.github.io/pipeML/reference/plot_classification_performance.md)
+draws the ROC and precision-recall curves, with pointwise 95% bootstrap
+bands:
+
+``` r
+
+curves <- plot_classification_performance(pred)
+curves$ROC
+```
+
+![Figure 3. ROC curve on the test
+set.](a1_classification_files/figure-html/fig2-1.png)
+
+Figure 3. ROC curve on the test set.
+
+``` r
+
+curves$PRC
+```
+
+![Figure 4. Precision-recall curve on the test
+set.](a1_classification_files/figure-html/fig3-1.png)
+
+Figure 4. Precision-recall curve on the test set.
+
 ## **Explaining the model**
 
+SHAP values split each prediction into the contribution of each feature:
+for a sample, the average prediction of the model plus the SHAP values
+of its features gives its prediction (see the [SHAP
+article](https://verapancaldilab.github.io/pipeML/articles/a3_shap.md)).
 [`compute_shap_values()`](https://verapancaldilab.github.io/pipeML/reference/compute_shap_values.md)
-explains the predictions of the selected model, and
+computes them for the selected model, and
 [`plot_shap_summary()`](https://verapancaldilab.github.io/pipeML/reference/plot_shap_summary.md)
 shows the most important features, one point per sample coloured by its
 value of the feature:
@@ -541,10 +443,10 @@ shap <- compute_shap_values(model_trained = res)
 plot_shap_summary(shap, top_n = 9)
 ```
 
-![Figure 7. SHAP values of the selected
+![Figure 5. SHAP values of the selected
 model.](a1_classification_files/figure-html/fig-shap-1.png)
 
-Figure 7. SHAP values of the selected model.
+Figure 5. SHAP values of the selected model.
 
 [`plot_partial_dependence()`](https://verapancaldilab.github.io/pipeML/reference/plot_partial_dependence.md)
 shows how the prediction changes with a feature:
@@ -554,12 +456,213 @@ shows how the prediction changes with a feature:
 plot_partial_dependence(res, features = c("Cl.thickness", "Bare.nuclei"))
 ```
 
-![Figure 8. Partial dependence of the predicted probability on two
+![Figure 6. Partial dependence of the predicted probability on two
 features.](a1_classification_files/figure-html/fig-pdp-1.png)
 
-Figure 8. Partial dependence of the predicted probability on two
+Figure 6. Partial dependence of the predicted probability on two
 features.
 
 See the [SHAP
 article](https://verapancaldilab.github.io/pipeML/articles/a3_shap.md)
 for permutation importance and how to read these plots.
+
+## **Compare and choose the models**
+
+With a few dozen samples, the differences between the best models are
+often within the noise.
+[`compute_leaderboard()`](https://verapancaldilab.github.io/pipeML/reference/compute_leaderboard.md)
+compares each model with the selected one in cross-validation:
+
+``` r
+
+compute_leaderboard(res, metric = "AUROC")
+#>          Model Mean_AUROC    SD_AUROC Difference_pvalue Chance_pvalue
+#> 1        RIDGE  0.9957989 0.002621678                NA   0.000999001
+#> 2          SDA  0.9957949 0.002188468        0.99739238   0.000999001
+#> 3   SVM_radial  0.9957425 0.002524400        0.59175171   0.000999001
+#> 4       GLMNET  0.9957416 0.002517080        0.77906806   0.000999001
+#> 5       SPLSDA  0.9955073 0.002608035        0.87350119   0.000999001
+#> 6          PAM  0.9954025 0.001427245        0.79111795   0.000999001
+#> 7   SVM_linear  0.9953471 0.001167746        0.78936500   0.000999001
+#> 8        LASSO  0.9948914 0.001832131        0.81434763   0.000999001
+#> 9       RANGER  0.9930845 0.001213003        0.17924014   0.000999001
+#> 10 NAIVE_BAYES  0.9930341 0.001897204        0.25080858   0.000999001
+#> 11         KNN  0.9918849 0.005867794        0.32360763   0.000999001
+#> 12     XGboost  0.9902445 0.001368119        0.07580619   0.000999001
+#> 13          RF  0.9900715 0.001880254        0.06053882   0.000999001
+#> 14         BAG  0.9851775 0.005463024        0.15172947   0.000999001
+#> 15         C50  0.9842453 0.001015968        0.01804138   0.000999001
+#> 16        CART  0.9428797 0.040993131        0.27248197   0.000999001
+```
+
+- **`Difference_pvalue`**: for each resample, the metric of the model
+  minus that of the selected model, tested with the corrected resampled
+  t-test (Nadeau and Bengio, 2003). The resamples share most of their
+  training samples, so their values are correlated and a plain paired
+  t-test would be too optimistic: the variance of the mean difference is
+  multiplied by `1/J + n_test/n_train` instead of `1/J` (`J` resamples,
+  `n_test` and `n_train` validation and training samples per resample).
+  A p-value above 0.05 means the data cannot tell the two models apart.
+- **`Chance_pvalue`**: the AUROC of the out-of-fold predictions of each
+  model is compared with the AUROC of the same predictions after
+  shuffling the outcomes 1000 times. The p-value is the share of
+  shuffles in which the best of all the models reaches the observed
+  AUROC (max-T), so it accounts for picking the best of several models.
+
+[`compute_prediction_models()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction_models.md)
+applies every model to the test set. Its `Chance_pvalue` is computed as
+in
+[`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+(test classes shuffled 1000 times), with the max-T correction for the
+number of models:
+
+``` r
+
+pred_models <- compute_prediction_models(res, X_test, y_test)
+pred_models$Summary[, c("Model", "Selected", "CV_AUROC", "Test_AUROC", "Test_AUROC_lower",
+                        "Test_AUROC_upper", "Chance_pvalue")]
+#>          Model Selected  CV_AUROC Test_AUROC Test_AUROC_lower Test_AUROC_upper
+#> 1        RIDGE     TRUE 0.9957989  0.9951691        0.9871542        1.0000000
+#> 2          SDA    FALSE 0.9957949  0.9944005        0.9862731        0.9996734
+#> 3   SVM_radial    FALSE 0.9957425  0.9945103        0.9862676        0.9994538
+#> 4       GLMNET    FALSE 0.9957416  0.9954985        0.9890179        0.9997804
+#> 5       SPLSDA    FALSE 0.9955073  0.9948397        0.9879227        1.0000000
+#> 6          PAM    FALSE 0.9954025  0.9939614        0.9859464        0.9995608
+#> 7   SVM_linear    FALSE 0.9953471  0.9959376        0.9898990        0.9998902
+#> 8        LASSO    FALSE 0.9948914  0.9936320        0.9847387        1.0000000
+#> 9       RANGER    FALSE 0.9930845  0.9950593        0.9875906        1.0000000
+#> 10 NAIVE_BAYES    FALSE 0.9930341  0.9935222        0.9848430        0.9993412
+#> 11         KNN    FALSE 0.9918849  0.9921498        0.9795784        0.9997255
+#> 12     XGboost    FALSE 0.9902445  0.9906675        0.9782554        0.9998902
+#> 13          RF    FALSE 0.9900715  0.9933575        0.9831920        0.9998902
+#> 14         BAG    FALSE 0.9851775  0.9947299        0.9869304        0.9995622
+#> 15         C50    FALSE 0.9842453  0.9954985        0.9885815        0.9995608
+#> 16        CART    FALSE 0.9428797  0.9425231        0.8984752        0.9785944
+#>    Chance_pvalue
+#> 1    0.000999001
+#> 2    0.000999001
+#> 3    0.000999001
+#> 4    0.000999001
+#> 5    0.000999001
+#> 6    0.000999001
+#> 7    0.000999001
+#> 8    0.000999001
+#> 9    0.000999001
+#> 10   0.000999001
+#> 11   0.000999001
+#> 12   0.000999001
+#> 13   0.000999001
+#> 14   0.000999001
+#> 15   0.000999001
+#> 16   0.000999001
+```
+
+``` r
+
+curves_models <- plot_classification_performance(pred_models, models = pred_models$Summary$Model[1:5])
+curves_models$ROC
+```
+
+![Figure 7. ROC curves of the five best models in cross-validation, on
+the test set.](a1_classification_files/figure-html/fig-models-1.png)
+
+Figure 7. ROC curves of the five best models in cross-validation, on the
+test set.
+
+``` r
+
+curves_models$PRC
+```
+
+![Figure 8. Precision-recall curves of the same
+models.](a1_classification_files/figure-html/fig-models-prc-1.png)
+
+Figure 8. Precision-recall curves of the same models.
+
+[`select_model()`](https://verapancaldilab.github.io/pipeML/reference/select_model.md)
+makes another trained model the selected one, for
+[`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md),
+[`predict()`](https://rdrr.io/r/stats/predict.html), [SHAP
+values](https://verapancaldilab.github.io/pipeML/articles/a3_shap.md)
+and the other functions:
+
+``` r
+
+res_second <- select_model(res, pred_models$Summary$Model[2]) # second best in cross-validation
+res_second
+#> pipeML model (classification)
+#> Selected model: SDA - trained on 479 samples and 9 features
+#> Cross-validation AUROC (mean over 3 resamples): 0.996 (SD 0.002)
+#> 16 models compared: see summary() and autoplot()
+```
+
+Choosing a model because it predicts the test set best makes its test
+performance optimistic. To keep it honest:
+
+- choose the selection rule (`metric`, inner cross-validation) before
+  training, from the training data only;
+- among models whose cross-validation performance is within the noise
+  ([`compute_leaderboard()`](https://verapancaldilab.github.io/pipeML/reference/compute_leaderboard.md)),
+  take the simplest one (e.g. LASSO before XGBoost);
+- report every model tried
+  ([`compute_prediction_models()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction_models.md)),
+  not only the chosen one;
+- if you switch to another model because of its test results, confirm it
+  on a new cohort.
+
+### **Shuffled training labels**
+
+With many features, few samples and many models, the best model can
+reach a high cross-validation AUROC on noise.
+[`compute_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/compute_label_shuffle.md)
+takes the output of
+[`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+and its training features, shuffles the training labels 100 times
+(within each cohort when `batch_var` was given), and reruns everything:
+all the models, the tuning and the selection. It gives the
+cross-validation AUROC of the selected model in each shuffle and, with
+test data, its test AUROC. Each shuffle takes the time of one
+[`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md),
+so here the model is LASSO only:
+
+``` r
+
+set.seed(3)
+res_lasso <- train_models(features_train = X_train, target_var = y_train,
+                          task_type = "classification", positive_class = "1",
+                          methods = "LASSO", k_folds = 3, n_rep = 1)
+#> Best ML model found:  LASSO 
+#> Returning model trained
+shuffled <- compute_label_shuffle(res_lasso, X_train, test_data = X_test, target_var = y_test)
+shuffled$Summary
+#>       Metric  Observed Null_mean    Null_SD Null_lower Null_median Null_upper
+#> 1   CV_AUROC 0.9955715 0.5231379 0.02247493 0.50000000   0.5201231  0.5823484
+#> 2 Test_AUROC 0.9936320 0.5052613 0.24684238 0.03942413   0.5000000  0.9737127
+#>       Pvalue
+#> 1 0.00990099
+#> 2 0.00990099
+```
+
+`Pvalue = (1 + number of shuffles with an AUROC >= the observed one) / (100 + 1)`,
+so it cannot be below 1/101. `Null_mean`, `Null_SD` and the percentiles
+describe the AUROC reached on shuffled labels.
+
+``` r
+
+plot_label_shuffle(shuffled)
+```
+
+![Figure 9. AUROC of the pipeline with shuffled training labels (grey)
+and with the real labels
+(blue).](a1_classification_files/figure-html/fig-shuffle-1.png)
+
+Figure 9. AUROC of the pipeline with shuffled training labels (grey) and
+with the real labels (blue).
+
+With 9 features and one model, the AUROC on shuffled labels stays close
+to 0.5. With thousands of omics features and 16 models it can move well
+above 0.5, and the observed AUROC must be read against it.
+
+To compare the model with clinical variables or a published signature,
+see the [baselines
+article](https://verapancaldilab.github.io/pipeML/articles/a7_model_checks.md).

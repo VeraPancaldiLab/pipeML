@@ -27,10 +27,16 @@
   [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)).
   [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md)
   draws it. Without `baselines`, nothing changes.
-- New article “Model checks: shuffled labels and baselines”; the
-  classification article is shorter, with more figures, and advice on
-  choosing a model among several
-  ([`select_model()`](https://verapancaldilab.github.io/pipeML/reference/select_model.md)).
+- [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md)
+  draws bars with 95% intervals; for survival it returns
+  `list(CINDEX, KM)`, with the Kaplan-Meier curves of the risk groups of
+  every model.
+- Articles: new “Baselines comparisons”; shuffled labels in the
+  classification article; “Prebuilt fold functions for omics data”
+  follows the paper’s table; every article is shorter, and the survival
+  article shows each option of
+  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+  with an example.
 
 ### Bug fixes
 

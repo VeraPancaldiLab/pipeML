@@ -1,13 +1,21 @@
 # pipeML
 
-`pipeML` is a leakage-aware machine learning framework for
-classification and survival tasks on high-dimensional biological data,
-as described in [Hurtado and Pancaldi,
-2026](https://doi.org/10.64898/2026.03.12.711429). Its central feature
-is custom cross-validation fold construction: features that depend on
-several samples at once (clusters, co-expression modules, enrichment
-scores, network features) are recomputed inside each fold, so the test
-samples never influence the features the model is trained on.
+`pipeML` is a modular framework for leakage-free machine learning on
+omics data, for classification and survival tasks, as described in
+[Hurtado and Pancaldi,
+2026](https://doi.org/10.64898/2026.03.12.711429).
+
+Many omics features are *global dataset features*: their computation
+depends on the whole dataset (genes selected by differential expression,
+pathway or transcription factor activity scores, principal components,
+co-expression modules, batch-corrected profiles, cell-type groups from
+deconvolution). Computed before the data are split, they let the
+held-out samples influence the features the model is trained on. In
+`pipeML`, each feature construction step is a *fold function* that
+learns its parameters on the training samples of each cross-validation
+fold and applies them to the held-out samples. Prebuilt fold functions
+cover common omics analyses, their parameters can be tuned together with
+the model hyperparameters, and you can write your own.
 
 ## Installation
 
@@ -83,14 +91,35 @@ Explain the model:
 - [`compute_shap_values()`](https://verapancaldilab.github.io/pipeML/reference/compute_shap_values.md)
   and
   [`plot_shap_summary()`](https://verapancaldilab.github.io/pipeML/reference/plot_shap_summary.md):
-  SHAP values of the selected model.
+  SHAP values of the selected model (see the [SHAP
+  article](https://verapancaldilab.github.io/pipeML/articles/a3_shap.md)).
 - [`compute_permutation_importance()`](https://verapancaldilab.github.io/pipeML/reference/compute_permutation_importance.md)
   and
   [`plot_partial_dependence()`](https://verapancaldilab.github.io/pipeML/reference/plot_partial_dependence.md):
   importance of each feature, and the effect of a feature on the
   prediction.
 
-Several cohorts and fold-aware features:
+Features built inside the folds:
+
+- [`prepare_pca_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_pca_folds.md),
+  [`prepare_nmf_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_nmf_folds.md),
+  [`prepare_mofa_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_mofa_folds.md),
+  [`prepare_wgcna_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_wgcna_folds.md),
+  [`prepare_wtcna_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_wtcna_folds.md),
+  [`prepare_gsva_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_gsva_folds.md),
+  [`prepare_deg_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_deg_folds.md),
+  [`prepare_differential_TFs_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_differential_TFs_folds.md),
+  [`prepare_moon_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_moon_folds.md),
+  [`prepare_easier_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_easier_folds.md),
+  [`prepare_racing_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_racing_folds.md),
+  [`prepare_multideconv_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_multideconv_folds.md),
+  [`prepare_celltfusion_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_celltfusion_folds.md):
+  prebuilt fold functions for omics data, given to
+  `train_models(custom_features = )`.
+- [`fold_features()`](https://verapancaldilab.github.io/pipeML/reference/fold_features.md):
+  turn your own analysis into a fold function.
+
+Several cohorts and fold processing:
 
 - [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md):
   leave-one-dataset-out validation across cohorts in one call.
@@ -116,10 +145,11 @@ workflows are written to a temporary folder and removed once read.
 |----|----|----|
 | **Standard** | Your features are fixed values per sample (e.g. clinical variables, cell-type proportions computed per sample). | Classification, Survival analysis |
 | **Leave-One-Dataset-Out** | Your samples come from several cohorts and you want to test generalization across them. | Multi-cohort validation (LODO) |
-| **Custom folds** | Your features are computed from several samples at once (e.g. clustering, PCA, co-expression modules), so they must be recomputed inside each fold to avoid leakage. The feature construction can also have parameters to tune. | Leakage-aware custom cross-validation |
+| **Custom folds** | Your features are global dataset features, computed from several samples at once (e.g. differential expression, PCA, co-expression modules, gene set scores), so they must be learned inside each fold to avoid leakage. Use a prebuilt fold function or write your own; its parameters can be tuned. | Leakage-aware custom cross-validation, Prebuilt fold functions for omics data |
 
 All workflows work for classification and survival tasks, and all of
-them support prediction on a test set and SHAP values.
+them support prediction on a test set and SHAP values (see the [SHAP
+article](https://verapancaldilab.github.io/pipeML/articles/a3_shap.md)).
 
 ## Tutorials
 
@@ -127,18 +157,22 @@ Step-by-step tutorials are available in the **Articles** section of the
 navigation bar:
 
 - **Classification** — train, tune and select classification models,
-  predict on a test set, compare the models, and the options of
+  predict on a test set, compare the models, shuffled labels, and the
+  options of
   [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
 - **Survival analysis** — the same workflow for time-to-event outcomes,
   with risk groups and Kaplan-Meier curves
 - **Interpreting models** — SHAP values, permutation importance and
   partial dependence
-- **Multi-cohort validation (LODO)** — leave-one-dataset-out validation
-  across cohorts
+- **Multi-cohort validation** — leave-one-dataset-out validation across
+  cohorts
 - **Leakage-aware custom cross-validation** — recompute sample-dependent
-  features inside each fold, with or without tunable parameters
-- **Model checks** — the pipeline on shuffled labels, and comparison
-  with baseline models
+  features inside each fold, with or without tunable parameters, and
+  write your own fold function
+- **Prebuilt fold functions for omics data** — the prebuilt fold
+  functions: method and an example for each
+- **Baselines comparisons** — comparison of the model with clinical
+  variables or published signatures
 
 ## Citation
 

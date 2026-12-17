@@ -1,4 +1,4 @@
-# Multi-cohort validation (LODO)
+# Multi-cohort validation
 
 ``` r
 
@@ -35,10 +35,7 @@ also passed by
 each fold of the inner cross-validation is one training cohort: the
 models are validated on a cohort they have not seen, as the held-out
 cohort will be, so the model selected is the one that best predicts a
-new cohort rather than new samples of the training cohorts. See
-[Cross-validation
-folds](https://verapancaldilab.github.io/pipeML/articles/a1_classification.html#cross-validation-folds)
-for the difference between the two options.
+new cohort rather than new samples of the training cohorts.
 
 ## **Classification**
 
@@ -60,179 +57,17 @@ rownames(features_all) <- traitData$Sample
 colnames(features_all) <- paste0("Feature", 1:15)
 ```
 
-Leave each cohort out in turn:
-
-``` r
-
-prediction <- list()
-
-for (cohort in unique(traitData$Cohort)) {
-
-  # Test cohort
-  traitData_test <- traitData %>% dplyr::filter(Cohort == cohort)
-  features_test <- features_all[rownames(traitData_test), ]
-
-  # Training cohorts
-  traitData_train <- traitData %>% dplyr::filter(Cohort != cohort)
-  features_train <- features_all[rownames(traitData_train), ]
-
-  # Training, with folds stratified by cohort
-  res_lodo <- train_models(features_train = features_train,
-                           target_var = traitData_train$Response,
-                           task_type = "classification",
-                           positive_class = "R",
-                           metric = "AUROC",
-                           k_folds = 3,
-                           n_rep = 1,
-                           batch_var = traitData_train$Cohort,
-                           ncores = 2)
-
-  # Test on the left-out cohort
-  prediction[[cohort]] <- compute_prediction(model = res_lodo,
-                                             test_data = features_test,
-                                             target_var = traitData_test$Response)
-}
-#> Registered S3 methods overwritten by 'spls':
-#>   method         from 
-#>   predict.splsda caret
-#>   print.splsda   caret
-#> Warning: `trials` should be <= 1 for this object.
-#> ℹ Predictions generated using 1 trials.
-#> `trials` should be <= 1 for this object.
-#> ℹ Predictions generated using 1 trials.
-#> `trials` should be <= 1 for this object.
-#> ℹ Predictions generated using 1 trials.
-#> `trials` should be <= 1 for this object.
-#> ℹ Predictions generated using 1 trials.
-#> `trials` should be <= 1 for this object.
-#> ℹ Predictions generated using 1 trials.
-#> `trials` should be <= 1 for this object.
-#> ℹ Predictions generated using 1 trials.
-#> Registered S3 methods overwritten by 'spls':
-#>   method         from 
-#>   predict.splsda caret
-#>   print.splsda   caret
-#> Registered S3 methods overwritten by 'spls':
-#>   method         from 
-#>   predict.splsda caret
-#>   print.splsda   caret
-#> 1Number of variables: 15 
-#> Number of observations: 60 
-#> Number of classes: 2 
-#> 
-#> Estimating optimal shrinkage intensity lambda.freq (frequencies): 0.5932 
-#> Estimating variances (pooled across classes)
-#> Estimating optimal shrinkage intensity lambda.var (variance vector): 0.6906 
-#> 
-#> Prediction uses 15 features.
-#> Best ML model found:  PAM 
-#> Returning model trained
-#> Predicting target variable using provided ML model.................................................
-#> Warning: Near-constant predictions on the test set (SD of the predicted
-#> probabilities = 0.013, below 0.05): the AUROC is unstable and threshold-based
-#> metrics are not meaningful.
-#> 
-#> Prediction finished!.................................................
-#> Warning: `trials` should be <= 1 for this object.
-#> ℹ Predictions generated using 1 trials.
-#> `trials` should be <= 1 for this object.
-#> ℹ Predictions generated using 1 trials.
-#> `trials` should be <= 1 for this object.
-#> ℹ Predictions generated using 1 trials.
-#> `trials` should be <= 1 for this object.
-#> ℹ Predictions generated using 1 trials.
-#> `trials` should be <= 1 for this object.
-#> ℹ Predictions generated using 1 trials.
-#> `trials` should be <= 1 for this object.
-#> ℹ Predictions generated using 1 trials.
-#> Registered S3 methods overwritten by 'spls':
-#>   method         from 
-#>   predict.splsda caret
-#>   print.splsda   caret
-#> Registered S3 methods overwritten by 'spls':
-#>   method         from 
-#>   predict.splsda caret
-#>   print.splsda   caret
-#> 1Number of variables: 15 
-#> Number of observations: 60 
-#> Number of classes: 2 
-#> 
-#> Estimating optimal shrinkage intensity lambda.freq (frequencies): 1 
-#> Estimating variances (pooled across classes)
-#> Estimating optimal shrinkage intensity lambda.var (variance vector): 0.7189 
-#> 
-#> 
-#> Computing inverse correlation matrix (pooled across classes)
-#> Specified shrinkage intensity lambda (correlation matrix): 0.5 
-#> Prediction uses 15 features.
-#> Best ML model found:  GLMNET 
-#> Returning model trained
-#> Predicting target variable using provided ML model.................................................
-#> 
-#> Prediction finished!.................................................
-#> Warning: `trials` should be <= 1 for this object.
-#> ℹ Predictions generated using 1 trials.
-#> `trials` should be <= 1 for this object.
-#> ℹ Predictions generated using 1 trials.
-#> `trials` should be <= 1 for this object.
-#> ℹ Predictions generated using 1 trials.
-#> `trials` should be <= 1 for this object.
-#> ℹ Predictions generated using 1 trials.
-#> `trials` should be <= 1 for this object.
-#> ℹ Predictions generated using 1 trials.
-#> `trials` should be <= 1 for this object.
-#> ℹ Predictions generated using 1 trials.
-#> `trials` should be <= 1 for this object.
-#> ℹ Predictions generated using 1 trials.
-#> `trials` should be <= 1 for this object.
-#> ℹ Predictions generated using 1 trials.
-#> Registered S3 methods overwritten by 'spls':
-#>   method         from 
-#>   predict.splsda caret
-#>   print.splsda   caret
-#> Registered S3 methods overwritten by 'spls':
-#>   method         from 
-#>   predict.splsda caret
-#>   print.splsda   caret
-#> 1Number of variables: 15 
-#> Number of observations: 60 
-#> Number of classes: 2 
-#> 
-#> Estimating optimal shrinkage intensity lambda.freq (frequencies): 0.4068 
-#> Estimating variances (pooled across classes)
-#> Estimating optimal shrinkage intensity lambda.var (variance vector): 0.9011 
-#> 
-#> 
-#> Computing inverse correlation matrix (pooled across classes)
-#> Specified shrinkage intensity lambda (correlation matrix): 0.1 
-#> Prediction uses 15 features.
-#> Best ML model found:  C50 
-#> Returning model trained
-#> Predicting target variable using provided ML model.................................................
-#> 
-#> Prediction finished!.................................................
-```
-
-AUROC of each left-out cohort:
-
-``` r
-
-sapply(prediction, function(x) x$Performance$Estimate[x$Performance$Metric == "AUROC"])
-#>   Cohort1   Cohort2   Cohort3 
-#> 0.6289593 0.5789474 0.5334821
-```
-
-## **`compute_lodo()`: the whole loop in one call**
+## **`compute_lodo()`**
 
 [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
-runs the same loop: for each cohort, it trains the models on the other
-cohorts (with folds stratified by cohort), predicts the held-out cohort
-with every trained model and computes the chance level of its AUROC by
-permuting the labels. `Performance` has one row per held-out cohort and
-model: `Selected` marks the model selected by the inner
-cross-validation, and `Chance_pvalue` (chance level of the AUROC)
-accounts for the number of models compared. The features of this example
-are random, so the AUROCs are close to 0.5:
+runs the whole analysis in one call: for each cohort, it trains the
+models on the other cohorts (with folds stratified by cohort), predicts
+the held-out cohort with every trained model and computes the chance
+level of its AUROC by permuting the labels. `Performance` has one row
+per held-out cohort and model: `Selected` marks the model selected by
+the inner cross-validation, and `Chance_pvalue` (chance level of the
+AUROC) accounts for the number of models compared. The features of this
+example are random, so the AUROCs are close to 0.5:
 
 ``` r
 
@@ -352,35 +187,37 @@ output of each model in each held-out cohort is in
 `Performance$Chance_pvalue` is not adjusted for the number of models),
 the trained models in `lodo$Models`.
 
-Arguments of
-[`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md):
+`cohort` gives the cohort of each sample, in the order of the rows of
+`features` (as `target_var`). The other arguments of
+[`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+(`methods`, `metric`, `k_folds`, `n_rep`, `inner_cv`, `threshold`,
+`calibrate`, `stacking`, `ncores`…) are passed on to it.
 
-- **cohort**: the cohort of each sample, in the order of the rows of
-  `features` (as `target_var`, `time_var` and `event_var`; named vectors
-  must have the same samples in the same order);
-- **scaling**: `"pooled"` (default) centres and scales each feature with
-  the mean and SD of the training samples (inside each fold, then of all
-  the training cohorts for the held-out cohort); `"within_cohort"`
-  scales each cohort with its own mean and SD, so a held-out cohort is
-  scaled with its own values (features only, the outcome is not used);
-  `"combat"` removes the batch effects between the training cohorts with
-  ComBat, and corrects the held-out cohort with its own location and
-  scale (features only); `"none"` keeps the features as given;
-- **feature_selection**, **covariates**, **impute**: as in
-  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md),
-  learned on the training samples of each fold and of each split;
-- **custom_features**: features built inside the folds, as in
-  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
-  (see [Custom
-  folds](https://verapancaldilab.github.io/pipeML/articles/a5_custom_folds.md)).
-  Its `test` function is required: it builds the features of the
-  held-out cohort from what was learned on the training cohorts.
-  `cohort_arg` names an argument of the fold function that receives the
-  cohort of the training samples;
-- **…**: other arguments of
-  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
-  (`methods`, `metric`, `k_folds`, `n_rep`, `inner_cv`, `threshold`,
-  `calibrate`, `stacking`, `ncores`, …).
+Cohorts often differ in scale (sequencing platform, normalization), so
+[`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
+scales the features inside each split with `scaling`:
+
+- `"pooled"` (default): each feature is centred and scaled with the mean
+  and SD of the training samples, and the held-out cohort with those of
+  the training cohorts. Use it when the cohorts are on comparable
+  scales.
+- `"within_cohort"`: each cohort is scaled with its own mean and SD, so
+  the held-out cohort uses its own values (from its features only, never
+  its outcome). Use it when the cohorts differ by a shift or a scale
+  factor.
+- `"combat"`: the batch effects between the training cohorts are removed
+  with ComBat, and the held-out cohort is corrected with its own
+  location and scale (features only). Use it for stronger batch effects
+  that differ between features.
+- `"none"`: the features are kept as given, when they are already
+  comparable (e.g. proportions).
+
+`feature_selection`, `covariates` and `impute` work as in
+[`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+(see the [classification
+article](https://verapancaldilab.github.io/pipeML/articles/a1_classification.md)):
+they are learned on the training samples of each fold and of each split,
+never on the held-out cohort.
 
 [`plot_classification_performance()`](https://verapancaldilab.github.io/pipeML/reference/plot_classification_performance.md)
 draws the ROC and precision-recall curves of the selected model of each

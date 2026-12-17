@@ -1,6 +1,5 @@
 <urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
 <url><loc>https://verapancaldilab.github.io/pipeML/404.html</loc></url>
-<url><loc>https://verapancaldilab.github.io/pipeML/CLAUDE.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/LICENSE.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/articles/a1_classification.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/articles/a2_survival.html</loc></url>
@@ -71,6 +70,7 @@
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/construct_stratified_cohort_folds.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/counts_example.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/covariate_test_fun.html</loc></url>
+<url><loc>https://verapancaldilab.github.io/pipeML/reference/cv_metrics_or_null.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/data_example_classification.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/data_example_survival.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/deg_table.html</loc></url>
@@ -85,6 +85,7 @@
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/fit_calibration.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/fit_eigengenes.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/fit_rir.html</loc></url>
+<url><loc>https://verapancaldilab.github.io/pipeML/reference/fit_seed.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/fit_stack_meta.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/fit_survival_meta.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/fit_threshold.html</loc></url>

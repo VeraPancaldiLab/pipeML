@@ -40,10 +40,10 @@
 <li><a class="dropdown-item" href="../articles/a1_classification.html">Classification</a></li>
     <li><a class="dropdown-item" href="../articles/a2_survival.html">Survival analysis</a></li>
     <li><a class="dropdown-item" href="../articles/a3_shap.html">Interpreting models with SHAP values</a></li>
-    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation (LODO)</a></li>
+    <li><a class="dropdown-item" href="../articles/a4_lodo.html">Multi-cohort validation</a></li>
     <li><a class="dropdown-item" href="../articles/a5_custom_folds.html">Leakage-aware custom cross-validation</a></li>
-    <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Fold functions for omics</a></li>
-    <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Model checks: shuffled labels and baselines</a></li>
+    <li><a class="dropdown-item" href="../articles/a6_omics_folds.html">Prebuilt fold functions for omics data</a></li>
+    <li><a class="dropdown-item" href="../articles/a7_model_checks.html">Baselines comparisons</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -75,14 +75,22 @@
 
     
     
-<p><code>pipeML</code> is a leakage-aware machine learning framework for
-classification and survival tasks on high-dimensional biological data,
-as described in <a href="https://doi.org/10.64898/2026.03.12.711429" class="external-link">Hurtado and Pancaldi,
-2026</a>. Its central feature is custom cross-validation fold
-construction: features that depend on several samples at once (clusters,
-co-expression modules, enrichment scores, network features) are
-recomputed inside each fold, so the test samples never influence the
-features the model is trained on.</p>
+<p><code>pipeML</code> is a modular framework for leakage-free machine
+learning on omics data, for classification and survival tasks, as
+described in <a href="https://doi.org/10.64898/2026.03.12.711429" class="external-link">Hurtado and Pancaldi,
+2026</a>.</p>
+<p>Many omics features are <em>global dataset features</em>: their
+computation depends on the whole dataset (genes selected by differential
+expression, pathway or transcription factor activity scores, principal
+components, co-expression modules, batch-corrected profiles, cell-type
+groups from deconvolution). Computed before the data are split, they let
+the held-out samples influence the features the model is trained on. In
+<code>pipeML</code>, each feature construction step is a <em>fold
+function</em> that learns its parameters on the training samples of each
+cross-validation fold and applies them to the held-out samples. Prebuilt
+fold functions cover common omics analyses, their parameters can be
+tuned together with the model hyperparameters, and you can write your
+own.</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
@@ -153,14 +161,31 @@ signature) compared with the main model on the same test samples.</li>
 <ul>
 <li>
 <code><a href="../reference/compute_shap_values.html">compute_shap_values()</a></code> and
-<code><a href="../reference/plot_shap_summary.html">plot_shap_summary()</a></code>: SHAP values of the selected
-model.</li>
+<code><a href="../reference/plot_shap_summary.html">plot_shap_summary()</a></code>: SHAP values of the selected model (see
+the <a href="a3_shap.html">SHAP article</a>).</li>
 <li>
 <code><a href="../reference/compute_permutation_importance.html">compute_permutation_importance()</a></code> and
 <code><a href="../reference/plot_partial_dependence.html">plot_partial_dependence()</a></code>: importance of each feature, and
 the effect of a feature on the prediction.</li>
 </ul>
-<p>Several cohorts and fold-aware features:</p>
+<p>Features built inside the folds:</p>
+<ul>
+<li>
+<code><a href="../reference/prepare_pca_folds.html">prepare_pca_folds()</a></code>, <code><a href="../reference/prepare_nmf_folds.html">prepare_nmf_folds()</a></code>,
+<code><a href="../reference/prepare_mofa_folds.html">prepare_mofa_folds()</a></code>, <code><a href="../reference/prepare_wgcna_folds.html">prepare_wgcna_folds()</a></code>,
+<code><a href="../reference/prepare_wtcna_folds.html">prepare_wtcna_folds()</a></code>, <code><a href="../reference/prepare_gsva_folds.html">prepare_gsva_folds()</a></code>,
+<code><a href="../reference/prepare_deg_folds.html">prepare_deg_folds()</a></code>,
+<code><a href="../reference/prepare_differential_TFs_folds.html">prepare_differential_TFs_folds()</a></code>,
+<code><a href="../reference/prepare_moon_folds.html">prepare_moon_folds()</a></code>, <code><a href="../reference/prepare_easier_folds.html">prepare_easier_folds()</a></code>,
+<code><a href="../reference/prepare_racing_folds.html">prepare_racing_folds()</a></code>,
+<code><a href="../reference/prepare_multideconv_folds.html">prepare_multideconv_folds()</a></code>,
+<code><a href="../reference/prepare_celltfusion_folds.html">prepare_celltfusion_folds()</a></code>: prebuilt fold functions for
+omics data, given to <code>train_models(custom_features = )</code>.</li>
+<li>
+<code><a href="../reference/fold_features.html">fold_features()</a></code>: turn your own analysis into a fold
+function.</li>
+</ul>
+<p>Several cohorts and fold processing:</p>
 <ul>
 <li>
 <code><a href="../reference/compute_lodo.html">compute_lodo()</a></code>: leave-one-dataset-out validation across
@@ -209,16 +234,18 @@ generalization across them.</td>
 </tr>
 <tr class="odd">
 <td><strong>Custom folds</strong></td>
-<td>Your features are computed from several samples at once
-(e.g. clustering, PCA, co-expression modules), so they must be
-recomputed inside each fold to avoid leakage. The feature construction
-can also have parameters to tune.</td>
-<td>Leakage-aware custom cross-validation</td>
+<td>Your features are global dataset features, computed from several
+samples at once (e.g. differential expression, PCA, co-expression
+modules, gene set scores), so they must be learned inside each fold to
+avoid leakage. Use a prebuilt fold function or write your own; its
+parameters can be tuned.</td>
+<td>Leakage-aware custom cross-validation, Prebuilt fold functions for
+omics data</td>
 </tr>
 </tbody>
 </table>
 <p>All workflows work for classification and survival tasks, and all of
-them support prediction on a test set and SHAP values.</p>
+them support prediction on a test set and SHAP values (see the <a href="a3_shap.html">SHAP article</a>).</p>
 </div>
 <div class="section level2">
 <h2 id="tutorials">Tutorials<a class="anchor" aria-label="anchor" href="#tutorials"></a>
@@ -228,8 +255,8 @@ section of the navigation bar:</p>
 <ul>
 <li>
 <strong>Classification</strong> — train, tune and select
-classification models, predict on a test set, compare the models, and
-the options of <code><a href="../reference/train_models.html">train_models()</a></code>
+classification models, predict on a test set, compare the models,
+shuffled labels, and the options of <code><a href="../reference/train_models.html">train_models()</a></code>
 </li>
 <li>
 <strong>Survival analysis</strong> — the same workflow for
@@ -238,15 +265,18 @@ time-to-event outcomes, with risk groups and Kaplan-Meier curves</li>
 <strong>Interpreting models</strong> — SHAP values, permutation
 importance and partial dependence</li>
 <li>
-<strong>Multi-cohort validation (LODO)</strong> —
-leave-one-dataset-out validation across cohorts</li>
+<strong>Multi-cohort validation</strong> — leave-one-dataset-out
+validation across cohorts</li>
 <li>
 <strong>Leakage-aware custom cross-validation</strong> — recompute
 sample-dependent features inside each fold, with or without tunable
-parameters</li>
+parameters, and write your own fold function</li>
 <li>
-<strong>Model checks</strong> — the pipeline on shuffled labels, and
-comparison with baseline models</li>
+<strong>Prebuilt fold functions for omics data</strong> — the
+prebuilt fold functions: method and an example for each</li>
+<li>
+<strong>Baselines comparisons</strong> — comparison of the model
+with clinical variables or published signatures</li>
 </ul>
 </div>
 <div class="section level2">
