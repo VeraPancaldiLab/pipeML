@@ -416,12 +416,22 @@ predict_and_evaluate_survival <- function(model_fit,
   })
 
   # ---------------------------------------------------------------------------
-  # censored >= 0.4.0 predicts no time (NA) when the survival curve of a sample stays above 0.5 (its median survival
-  # is not reached, e.g. with bagged trees): that sample is expected to survive longer than the follow-up, so it gets
-  # the longest observed time of the training samples (the lowest risk)
-  if (".pred_time" %in% names(preds) && anyNA(preds$.pred_time)) {
+  # When the survival curve of a sample stays above 0.5, its median survival time is not reached: censored >= 0.4.0
+  # predicts NA (e.g. bagged trees) and partykit predicts Inf. That sample is expected to survive longer than the
+  # follow-up, so it gets the longest observed time of the training samples (the lowest risk). Without this, Inf
+  # passes the NA checks and gives NaN wherever the predictions are centred or scaled (e.g. the stacked ensemble).
+  if (".pred_time" %in% names(preds) && !all(is.finite(preds$.pred_time))) {
+    not_finite <- !is.finite(preds$.pred_time)
     y <- workflows::extract_mold(model_fit)$outcomes[[1]]
-    preds$.pred_time[is.na(preds$.pred_time)] <- max(y[, "time"])
+    longest <- max(y[, "time"])
+    spec <- workflows::extract_spec_parsnip(model_fit)
+    warning(sprintf(paste0("%s (%s): median survival time not reached for %d of %d samples (%d NA, %d Inf); ",
+                           "replaced by the longest follow-up time of the training samples (%s). These samples are ",
+                           "tied at the lowest risk."),
+                    class(spec)[1], spec$engine, sum(not_finite), length(not_finite),
+                    sum(is.na(preds$.pred_time)), sum(is.infinite(preds$.pred_time)), signif(longest, 4)),
+            call. = FALSE)
+    preds$.pred_time[not_finite] <- longest
   }
 
   # Standardize prediction output into a numeric tibble
