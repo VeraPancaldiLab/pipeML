@@ -10,16 +10,16 @@
 #' @param test_data A data frame (or matrix) with the features of the test samples, in rows. It must contain all the
 #'   features of the model (raw features if the model builds its test features, see \code{custom_features} in
 #'   \code{train_models()}); other columns are ignored.
-#' @param target_var Vector of true labels for the test set, in the order of the rows of \code{test_data}, with the
+#' @param target_var Character, factor or numeric vector of true labels for the test set, in the order of the rows of \code{test_data}, with the
 #'   values used in \code{train_models()} (classification): without missing values, and with samples of both the
 #'   positive class (given to \code{train_models()}) and the other classes.
 #' @param time_var Numeric vector of survival/follow-up times of the test samples, in the order of the rows of
 #'   \code{test_data} (survival).
-#' @param event_var Numeric vector of event indicators of the test samples (1 = event, 0 = censored; survival).
+#' @param event_var Numeric vector of 0/1 event indicators of the test samples (1 = event, 0 = censored; survival).
 #' @param eval_times Numeric vector of follow-up times (survival only, in the unit of \code{time_var}) at which the
 #'   time-dependent AUC and Brier score are computed. \code{NULL} (default): the 25th, 50th and 75th percentiles of
 #'   the event times of the training samples. The integrated Brier score is computed from 0 to the largest time.
-#' @param output_dir Optional folder where the plots are saved (created if needed): ROC and precision-recall curves
+#' @param output_dir Character. Optional folder where the plots are saved (created if needed): ROC and precision-recall curves
 #'   for classification, Kaplan-Meier curves of the risk groups for survival. \code{NULL} (default): nothing is saved.
 #'
 #' @return A list with the same elements for classification and survival (and one more for each):

@@ -10,12 +10,12 @@ prediction_list(x, models = NULL, cohort = NULL)
 \item{x}{Classification output of \code{compute_prediction()} (one model), \code{compute_prediction_models()}
 (several models on the same test set) or \code{compute_lodo()} (several held-out cohorts).}
 
-\item{models}{Names of the models to draw (in any case). With the output of \code{compute_prediction_models()}:
+\item{models}{Character vector. Names of the models to draw (in any case). With the output of \code{compute_prediction_models()}:
 \code{NULL} (default) draws all the models, one curve each. With the output of \code{compute_lodo()}: a single
 model, drawn in every held-out cohort (one curve per cohort); with \code{cohort}, the models drawn in that
 cohort. Not used with the output of \code{compute_prediction()} (one model).}
 
-\item{cohort}{Only with the output of \code{compute_lodo()}, which predicts every held-out cohort with every model:
+\item{cohort}{Character. Only with the output of \code{compute_lodo()}, which predicts every held-out cohort with every model:
 the name of one held-out cohort, whose curves are drawn for every model (one curve per model, or the models of
 \code{models}). With neither \code{models} nor \code{cohort}, the curves of the selected model in each held-out
 cohort are drawn (\code{x$Predictions}).}

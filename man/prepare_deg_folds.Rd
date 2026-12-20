@@ -14,12 +14,12 @@ prepare_deg_folds(
 )
 }
 \arguments{
-\item{method}{\code{"limma"} (default), \code{"voom"} (limma-voom with TMM factors; limma and edgeR packages),
+\item{method}{Character. \code{"limma"} (default), \code{"voom"} (limma-voom with TMM factors; limma and edgeR packages),
 \code{"edgeR"} or \code{"DESeq2"} (packages of the same names).}
 
-\item{n_genes}{Number of DE genes (smallest p-values) used as features or for ORA. Default 50.}
+\item{n_genes}{Integer. Number of DE genes (smallest p-values) used as features or for ORA. Default 50.}
 
-\item{enrichment}{\code{"none"} (default), \code{"ORA"} or \code{"GSEA"} (fgsea package).}
+\item{enrichment}{Character. \code{"none"} (default), \code{"ORA"} or \code{"GSEA"} (fgsea package).}
 
 \item{gene_sets}{Gene sets, required with \code{enrichment}: a named list of gene sets (your own; gene names as
 in the features), or the name of a collection of human gene sets with HGNC symbols: \code{"KEGG"},
@@ -28,7 +28,7 @@ collection) or \code{"PROGENy"} (the 500 top genes of each PROGENy pathway, \cod
 their weights are not used, only which genes belong to each pathway). Sets with fewer than 5 of the tested genes
 are ignored.}
 
-\item{n_sets}{Number of gene sets kept. Default 10.}
+\item{n_sets}{Integer. Number of gene sets kept. Default 10.}
 
 \item{tunable}{Named list of candidate values of \code{n_genes}, \code{n_sets}, \code{method} or
 \code{enrichment}, tuned with the models (see \code{fold_features()}).}
@@ -46,7 +46,7 @@ with the outcome of all the samples before the cross-validation, these features 
 performance optimistic.
 }
 \details{
-\code{method = "limma"} takes expression on a log scale (e.g. log2(TPM + 1)); \code{"voom"}, \code{"edgeR"} and
+The features are gene expression, samples x genes. \code{method = "limma"} takes expression on a log scale (e.g. log2(TPM + 1)); \code{"voom"}, \code{"edgeR"} and
 \code{"DESeq2"} take raw counts (samples x genes, all the genes: the library size of each sample is the sum of its
 counts). With counts, the features are the log-CPM of each sample, \code{log2((count + 0.5) / (library size + 1) *
 1e6)}, computed from that sample only.

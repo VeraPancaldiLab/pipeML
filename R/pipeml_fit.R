@@ -21,7 +21,7 @@
 #' \code{plot_partial_dependence()} also accept a \code{pipeml_fit} (they use its selected model and task type).
 #'
 #' @param x,object A \code{pipeml_fit} returned by \code{train_models()}.
-#' @param newdata Features of the new samples (samples in rows), with the same columns as the training features
+#' @param newdata Data frame or matrix of the features of the new samples (samples in rows, features in columns), with the same columns as the training features
 #'   (with \code{custom_features} and its \code{test} function, the raw features, from which the features are built
 #'   as in \code{compute_prediction()}). Their outcome is not needed.
 #' @param metric Character. Classification metric plotted by \code{autoplot()}: \code{"AUROC"} or \code{"AUPRC"}.

@@ -4,8 +4,9 @@
 
 #' Train the models again on shuffled training labels
 #'
-#' Internal helper of \code{train_models(shuffle_labels = TRUE)}: trains the models again with the same arguments
-#' (all models, tuning and model selection), after shuffling the outcome of the training samples, 100 times. The
+#' Internal helper of \code{train_models(shuffle_labels = TRUE)} and \code{compute_label_shuffle()}: trains the models again with the same arguments
+#' (all models, tuning and model selection), after shuffling the outcome of the training samples, \code{n_shuffles}
+#' times. The
 #' labels are shuffled among all the training samples, or within each cohort when \code{batch_var} was given (the
 #' number of positives, or of events, of each cohort stays the same). Survival times and events are shuffled
 #' together. When every model predicts the same value for all the samples (no model can be selected), the pipeline
@@ -14,12 +15,15 @@
 #'
 #' @param res Output of \code{train_models()}, with its arguments in \code{attr(res, "arguments")}.
 #' @param features_train The training features given to \code{train_models()}.
-#' @param n_shuffles Number of shuffles (100; fewer in the tests, through the option \code{pipeML.n_shuffles}).
+#' @param n_shuffles Integer. Number of shuffles.
 #' @return A list with \code{Summary} and \code{Null_distribution} (see \code{shuffle_summary()}), and
 #'   \code{Models}: the model selected in each shuffle (\code{"constant"} or \code{NULL} when none), kept so that
 #'   \code{compute_prediction()} can predict the test samples with it.
 #' @keywords internal
-shuffle_training <- function(res, features_train, n_shuffles = getOption("pipeML.n_shuffles", 100)) {
+shuffle_training <- function(res, features_train, n_shuffles = 100) {
+  if (!is.numeric(n_shuffles) || length(n_shuffles) != 1 || n_shuffles < 1) {
+    stop("`n_shuffles` must be a positive integer.\n")
+  }
   args <- attr(res, "arguments")
   survival <- attr(res, "task_type") == "survival"
   n <- NROW(features_train)
@@ -57,6 +61,39 @@ shuffle_training <- function(res, features_train, n_shuffles = getOption("pipeML
   out <- shuffle_summary(null, stats::setNames(cv_metric_value(res, metric), paste0("CV_", metric)))
   out$Models <- lapply(runs, `[[`, "model")
   out
+}
+
+#' Train the models again on shuffled training labels, after training
+#'
+#' Does what \code{train_models(shuffle_labels = TRUE)} does, for a model already trained without it: trains the
+#' models again \code{n_shuffles} times with the same arguments (all models, tuning and selection), after shuffling
+#' the outcome of the training samples (within each cohort when \code{batch_var} was given; survival times and
+#' events together). The result is added to \code{res} as \code{$Label_shuffle}, as if it had been trained with
+#' \code{shuffle_labels = TRUE}, so \code{compute_prediction()} and \code{plot_baselines()} use it. Each shuffle
+#' takes the time of one \code{train_models()} call.
+#'
+#' @param res Output of \code{train_models()}.
+#' @param features_train Data frame or matrix. The same training features (samples in rows, features in columns)
+#'   given to \code{train_models()}.
+#' @param n_shuffles Integer. Number of shuffles. Default 100. The smallest possible p-value is
+#'   \code{1 / (n_shuffles + 1)}.
+#' @return \code{res} with \code{$Label_shuffle} (see \code{train_models()}).
+#' @examples
+#' data(data_example_classification)
+#' X <- data_example_classification[, setdiff(colnames(data_example_classification), "target")]
+#' y <- data_example_classification$target
+#' set.seed(123)
+#' res <- train_models(features_train = X, target_var = y, task_type = "classification",
+#'                     positive_class = "1", methods = "LASSO", k_folds = 3, n_rep = 1)
+#' res <- compute_label_shuffle(res, X, n_shuffles = 5)
+#' res$Label_shuffle$Summary
+#' @export
+compute_label_shuffle <- function(res, features_train, n_shuffles = 100) {
+  if (!inherits(res, "pipeml_fit") || is.null(attr(res, "arguments"))) {
+    stop("`res` must be the output of train_models().\n")
+  }
+  res$Label_shuffle <- shuffle_training(res, features_train, n_shuffles)
+  res
 }
 
 #' Cross-validation value of the selected model

@@ -15,15 +15,15 @@
 #'   named in \code{covariates} can be of any type. Missing values stop the training unless \code{impute =
 #'   "median"}.
 #' @param task_type Character. Prediction task type: \code{"classification"} or \code{"survival"}.
-#' @param target_var Vector. Target variable for classification tasks: one value per sample, in the same order
+#' @param target_var Character, factor or numeric vector. Class of each sample (classification): one value per sample, in the same order
 #'   as the rows of \code{features_train}, without missing values. This and the other per-sample vectors
 #'   (\code{time_var}, \code{event_var}, \code{batch_var}) must have one value per row; if they have names and
 #'   \code{features_train} has row names, the names must be the same samples in the same order (otherwise an error).
-#' @param positive_class Value in \code{target_var} representing the positive class. All other values form the
+#' @param positive_class A single value of \code{target_var} (same type), the positive class. All other values form the
 #'   negative class. It is stored with the models, so \code{compute_prediction()} does not need it.
 #' @param time_var Numeric vector. Survival/follow-up time of each sample, in the same order as the rows of
 #'   \code{features_train} (required for survival tasks).
-#' @param event_var Vector. Event indicator of each sample (1 = event occurred, 0 = censored), in the same order
+#' @param event_var Numeric vector of 0/1. Event indicator of each sample (1 = event occurred, 0 = censored), in the same order
 #'   as the rows of \code{features_train} (required for survival tasks).
 #' @param metric Character. Performance metric for model selection and tuning (classification):
 #'   \itemize{
@@ -43,7 +43,7 @@
 #'   models trained on the other folds. Default: 10. Not used with \code{inner_cv = "leave_one_cohort_out"}.
 #' @param n_rep Integer. Number of times the k-fold cross-validation is repeated with new random folds (\code{k_folds}
 #'   x \code{n_rep} resamples). Default: 5. Not used with \code{inner_cv = "leave_one_cohort_out"}.
-#' @param batch_var Vector. Cohort/batch of each sample, in the same order as the rows of \code{features_train}.
+#' @param batch_var Character or factor vector. Cohort/batch of each sample, in the same order as the rows of \code{features_train}.
 #'   With \code{inner_cv = "kfold"}, the folds are then stratified by cohort and outcome (each cohort needs at least
 #'   \code{k_folds} samples for classification). The cohort is not used as a predictor. Required with
 #'   \code{inner_cv = "leave_one_cohort_out"}.
@@ -142,7 +142,7 @@
 #'   \code{impute}, \code{feature_selection} and \code{scaling} to add imputation, feature selection and scaling
 #'   learned inside the folds, after the features are built; \code{compute_prediction()} then applies them to the
 #'   test samples.
-#' @param scaling \code{"none"} (default), \code{"pooled"} (each feature centred and scaled with the mean and SD of
+#' @param scaling Character: \code{"none"} (default), \code{"pooled"} (each feature centred and scaled with the mean and SD of
 #'   the training samples of each fold, applied to its validation samples and, for the final model, to the test
 #'   samples), \code{"within_cohort"} (each cohort of \code{batch_var} with its own mean and SD; needs
 #'   \code{batch_var}) or \code{"combat"} (batch effects between the cohorts of \code{batch_var} removed by ComBat,
@@ -152,7 +152,7 @@
 #'   values, permutation importance and partial dependence are then given on the scaled features. glmnet and the
 #'   SVMs scale the features themselves and tree models do not depend on scale; KNN does, so scale features of
 #'   very different ranges for it.
-#' @param feature_selection Feature selection learned on the training samples of each fold (after
+#' @param feature_selection Character. Feature selection learned on the training samples of each fold (after
 #'   \code{custom_features}), and on all the training samples for the final model; \code{compute_prediction()} keeps
 #'   the same features in the test samples. \code{"none"}: all the features are kept. \code{"auc"}: the 20 features with the largest univariate
 #'   effect, |AUROC - 0.5| (survival: |C-index - 0.5|), so that features associated in either direction are kept.
@@ -188,7 +188,7 @@
 #'   scores (Brier, log-loss) and the decision threshold do. The cross-validation results are not calibrated. Default:
 #'   \code{FALSE}. Not available for survival: the survival probabilities come from each model's own baseline
 #'   hazard, and recalibrating them is not a one-parameter step.
-#' @param threshold Decision threshold of the selected model, chosen on its out-of-fold predictions (selected
+#' @param threshold Number or character. Decision threshold of the selected model, chosen on its out-of-fold predictions (selected
 #'   hyperparameters, every repeat), so that the test samples are not used to choose it. Stored in
 #'   \code{$Model$Threshold}; with \code{select_model()}, the threshold of the new model is chosen by the same rule.
 #'   \itemize{
@@ -223,14 +223,15 @@
 #'   are coded as 0/1 columns, as covariates. They are stored in \code{$Baselines}, and \code{compute_prediction()}
 #'   and \code{compute_lodo()} compare them with the main model on the same test samples (\code{Baseline_comparison},
 #'   \code{plot_baselines()}). \code{NULL} (default): no baseline.
-#' @param shuffle_labels Logical. \code{TRUE}: after training, the models are trained again 100 times with the
+#' @param shuffle_labels Logical. \code{TRUE}: after training, the models are trained again \code{n_shuffles} times with the
 #'   same arguments (all models, tuning and selection), after shuffling the outcome of the training samples (within
 #'   each cohort when \code{batch_var} is given; survival times and events together). Shuffled labels carry no
 #'   information, so the cross-validation AUROC (survival: C-index) of the model selected in each shuffle shows what
 #'   the whole pipeline reaches by chance: with many features and few samples, the best of many tuned models can
 #'   reach a high cross-validation AUROC on noise. Stored in \code{$Label_shuffle}; \code{compute_prediction()} adds
-#'   the test AUROC (C-index) of the shuffles, and \code{plot_baselines()} draws them. It takes 100 times the time of
-#'   the training. Default \code{FALSE}.
+#'   the test AUROC (C-index) of the shuffles, and \code{plot_baselines()} draws them. It takes \code{n_shuffles} times
+#'   the time of the training. Default \code{FALSE}. To do it later without training again: \code{compute_label_shuffle()}.
+#' @param n_shuffles Integer. Number of shuffles with \code{shuffle_labels = TRUE}. Default 100.
 #'
 #' @details
 #' Classification trains and tunes up to 16 algorithms with \pkg{caret}: bagged trees (\code{BAG},
@@ -345,7 +346,7 @@
 #'     (\code{CV_AUROC} or \code{CV_CINDEX}), the \code{Observed} value of the selected model, the mean, SD, 2.5th,
 #'     50th and 97.5th percentiles of the values with shuffled labels (\code{Null_mean}, \code{Null_SD},
 #'     \code{Null_lower}, \code{Null_median}, \code{Null_upper}) and \code{Pvalue}, \code{(1 + #shuffles >=
-#'     observed) / (100 + 1)}), \code{Null_distribution} (one row per shuffle: the model selected,
+#'     observed) / (n_shuffles + 1)}), \code{Null_distribution} (one row per shuffle: the model selected,
 #'     \code{Selected_model}, \code{"none"} when every model predicted a constant, counted as 0.5, and its value) and
 #'     \code{Models} (the model selected in each shuffle).}
 #' }
@@ -398,7 +399,7 @@ train_models = function(features_train, task_type = c("classification", "surviva
                         scaling = c("none", "pooled", "within_cohort", "combat"),
                         feature_selection = c("none", "auc", "lasso", "boruta"), covariates = NULL,
                         impute = c("none", "median"), calibrate = FALSE, threshold = NULL, ncores = NULL,
-                        output_dir = NULL, baselines = NULL, shuffle_labels = FALSE){
+                        output_dir = NULL, baselines = NULL, shuffle_labels = FALSE, n_shuffles = 100){
 
   inner_cv <- match.arg(inner_cv)
   scaling <- match.arg(scaling)
@@ -584,7 +585,7 @@ train_models = function(features_train, task_type = c("classification", "surviva
   attr(training, "baseline_columns") <- unlist(lapply(Filter(is.data.frame, arguments$baselines), colnames))
   class(training) <- c("pipeml_fit", class(training))
   # Pipeline trained again on shuffled labels (after everything else, so the results above do not change)
-  if (isTRUE(shuffle_labels)) training$Label_shuffle <- shuffle_training(training, features_train)
+  if (isTRUE(shuffle_labels)) training$Label_shuffle <- shuffle_training(training, features_train, n_shuffles)
 
   return(training)
 

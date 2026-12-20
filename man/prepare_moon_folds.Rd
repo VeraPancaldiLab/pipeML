@@ -21,19 +21,19 @@ prepare_moon_folds(
 \item{network}{Prior knowledge network: \code{"CollecTRI"} (default) or a data frame with \code{source},
 \code{target} and \code{mor} (or \code{interaction}), e.g. a multilayer network of COSMOS.}
 
-\item{tf_network}{Regulons used for the TF activities (\code{"CollecTRI"} or \code{source}, \code{target},
-\code{mor}). Default: \code{network}.}
+\item{tf_network}{Regulons used for the TF activities: \code{"CollecTRI"} or a data frame with columns \code{source},
+\code{target}, \code{mor}. Default: \code{network}.}
 
 \item{method, statistic, n_perm, min_size}{Differential expression method, decoupleR statistic, number of
 permutations and minimum number of targets: see \code{prepare_differential_TFs_folds()}. \code{"limma"} takes
 log expression (e.g. log2(TPM + 1)); \code{"voom"}, \code{"edgeR"} and \code{"DESeq2"} take raw counts (the
 activities of the samples are then computed on their log-CPM).}
 
-\item{n_tfs}{Number of TF anchors. Default 20.}
+\item{n_tfs}{Integer. Number of TF anchors. Default 20.}
 
-\item{n_nodes}{Number of upstream nodes kept. Default 20.}
+\item{n_nodes}{Integer. Number of upstream nodes kept. Default 20.}
 
-\item{n_steps}{Number of steps upstream of the anchors (\code{n_layers} of \code{moon()}). Default 7, as CellTBool.}
+\item{n_steps}{Integer. Number of steps upstream of the anchors (\code{n_layers} of \code{moon()}). Default 7, as CellTBool.}
 
 \item{tunable}{Named list of candidate values of \code{method}, \code{statistic}, \code{n_tfs}, \code{n_nodes},
 \code{n_steps}, \code{n_perm} or \code{min_size}, tuned with the models (see \code{fold_features()}).}
@@ -66,6 +66,8 @@ training samples. Requires the cosmosR and decoupleR packages (and limma, edgeR 
 \details{
 One \code{moon()} run per sample, in each fold and for new samples; with \code{statistic = "consensus"}, the
 permutations take about 90 s per fold for 1000 permutations and 5000 genes (\code{"ulm"}: about 15 s).
+
+The features are gene expression, samples x genes: log scale for \code{method = "limma"}, raw counts otherwise.
 }
 \examples{
 \dontrun{

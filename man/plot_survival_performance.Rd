@@ -18,12 +18,12 @@ plot_survival_performance(
 models on the same test set) or \code{compute_lodo()} (several held-out cohorts). The observed times and events
 of the test samples are taken from \code{x}.}
 
-\item{models}{Names of the models to draw (in any case). With the output of \code{compute_prediction_models()}:
+\item{models}{Character vector. Names of the models to draw (in any case). With the output of \code{compute_prediction_models()}:
 \code{NULL} (default) draws all the models. With the output of \code{compute_lodo()}: a single model, drawn in
 every held-out cohort; with \code{cohort}, the models drawn in that cohort. Not used with the output of
 \code{compute_prediction()} (one model).}
 
-\item{cohort}{Only with the output of \code{compute_lodo()}: the name of one held-out cohort, whose predictions
+\item{cohort}{Character. Only with the output of \code{compute_lodo()}: the name of one held-out cohort, whose predictions
 are drawn for every model (or the models of \code{models}). With neither \code{models} nor \code{cohort}, the
 selected model of each held-out cohort is drawn (\code{x$Predictions}).}
 
@@ -34,11 +34,11 @@ not larger than the number of samples. With 2 groups and no \code{threshold}, th
 groups are quantiles of the predicted risk scores, labelled Low/Medium/High risk (3 groups) or Group 1 (lowest
 risk) to Group n (highest risk).}
 
-\item{threshold}{Optional risk score separating the low-risk and high-risk groups (samples with a risk score of at
+\item{threshold}{Number. Optional risk score separating the low-risk and high-risk groups (samples with a risk score of at
 least \code{threshold} are high risk), the same for every model drawn. With \code{threshold},
 \code{n_groups} is not used. \code{NULL} (default): see \code{n_groups}.}
 
-\item{output_dir}{Optional folder where the plots are saved (created if needed): \code{Survival_KM.pdf}
+\item{output_dir}{Character. Optional folder where the plots are saved (created if needed): \code{Survival_KM.pdf}
 (\code{Survival_KM_<model or cohort>.pdf} with several predictions) and \code{Time_AUC.pdf}. \code{NULL}
 (default): nothing is saved; the plots are only returned.}
 }

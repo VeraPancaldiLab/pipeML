@@ -9,7 +9,9 @@
 #' projected on them. Computed on all the samples before the cross-validation, the components would be defined with
 #' the validation samples too.
 #'
-#' @param n_components Number of components kept. Default 5.
+#' The features are numeric, samples x features.
+#'
+#' @param n_components Integer. Number of components kept. Default 5.
 #' @param scale Logical; whether each feature is scaled to unit variance (with the SD of the training samples) before
 #'   the PCA. Default TRUE.
 #' @param tunable Named list of candidate values of \code{n_components} or \code{scale}, tuned with the models (see
@@ -53,13 +55,13 @@ prepare_pca_folds <- function(n_components = 5, scale = TRUE, tunable = list()) 
 #' are its non-negative least squares coefficients on that basis (\code{nnls::nnls()}), so the training and the new
 #' samples are scored the same way. Requires the NMF and nnls packages.
 #'
-#' The features must be non-negative (e.g. expression in TPM or log2(TPM + 1), cell type proportions). Features that
+#' The features (samples x features) must be non-negative (e.g. expression in TPM or log2(TPM + 1), cell type proportions). Features that
 #' are 0 in all the training samples of a fold are left out of its factorization.
 #'
-#' @param rank Number of factors. Default 5.
-#' @param method NMF algorithm (\code{method} of \code{NMF::nmf()}). Default \code{"brunet"}.
-#' @param nrun Number of runs of the algorithm (the best fit is kept). Default 1.
-#' @param seed Seed of the random starting point of NMF, the same in every fit, so that the factors do not depend on
+#' @param rank Integer. Number of factors. Default 5.
+#' @param method Character. NMF algorithm (\code{method} of \code{NMF::nmf()}). Default \code{"brunet"}.
+#' @param nrun Integer. Number of runs of the algorithm (the best fit is kept). Default 1.
+#' @param seed Integer. Seed of the random starting point of NMF, the same in every fit, so that the factors do not depend on
 #'   the random numbers of the session. Default 123.
 #' @param tunable Named list of candidate values of \code{rank}, \code{method} or \code{nrun}, tuned with the models
 #'   (see \code{fold_features()}).
@@ -104,11 +106,12 @@ prepare_nmf_folds <- function(rank = 5, method = "brunet", nrun = 1, seed = 123,
 #'
 #' The features are gene expression values on a log scale (e.g. log2(TPM + 1)), samples in rows.
 #'
-#' @param power Soft-thresholding power. \code{NULL}: the lowest power whose scale-free fit R^2 reaches 0.85 on the
+#' @param power Number or \code{NULL}. Soft-thresholding power. \code{NULL}: the lowest power whose scale-free fit R^2 reaches 0.85 on the
 #'   training samples (\code{WGCNA::pickSoftThreshold()}), or the best one if none does. Default 6.
-#' @param n_genes Number of most variable genes (in the training samples) used to build the network. Default 5000.
+#' @param n_genes Integer. Number of most variable genes (in the training samples) used to build the network. Default 5000.
 #' @param min_module_size,merge_cut_height,deep_split,network_type Arguments of \code{WGCNA::blockwiseModules()}
-#'   (\code{minModuleSize}, \code{mergeCutHeight}, \code{deepSplit}, \code{networkType}). Defaults 30, 0.25, 2 and
+#'   (\code{minModuleSize}, \code{mergeCutHeight}, \code{deepSplit}, \code{networkType}): numbers, \code{network_type}
+#'   character. Defaults 30, 0.25, 2 and
 #'   \code{"signed"}.
 #' @param tunable Named list of candidate values of these arguments, tuned with the models (see
 #'   \code{fold_features()}).
@@ -158,7 +161,8 @@ prepare_wgcna_folds <- function(power = 6, n_genes = 5000, min_module_size = 30,
 #' \code{compute.WTCNA()} (consensus modules across the cohorts).
 #'
 #' @param min_module_size,corr_mod,corr_type,soft_power,network_type,clustering_method Arguments of
-#'   \code{CellTFusion::compute.WTCNA()}. Defaults 5, 0.9, \code{"spearman"}, \code{NULL} (chosen on the training
+#'   \code{CellTFusion::compute.WTCNA()}: \code{corr_type}, \code{network_type} and \code{clustering_method} character,
+#'   the others numbers (\code{soft_power} may be \code{NULL}). Defaults 5, 0.9, \code{"spearman"}, \code{NULL} (chosen on the training
 #'   samples), \code{"signed"} and \code{"ward.D2"}.
 #' @param tunable Named list of candidate values of these arguments, tuned with the models (see
 #'   \code{fold_features()}).

@@ -9,7 +9,7 @@ select_model(x, model)
 \arguments{
 \item{x}{Output of \code{train_models()}, or of \code{compute_lodo()}.}
 
-\item{model}{Name of the model to use, one of \code{names(res$ML_Models)} (e.g. \code{"RF"}, or \code{"STACK"}
+\item{model}{Character. Name of the model to use, one of \code{names(res$ML_Models)} (e.g. \code{"RF"}, or \code{"STACK"}
 for the stacked ensemble), in any case.}
 }
 \value{

@@ -59,6 +59,7 @@ reference:
   - compute_leaderboard
   - compute_prediction_models
   - select_model
+  - compute_label_shuffle
   - plot_baselines
 - title: Variable importance
   desc: >

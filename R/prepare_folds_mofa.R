@@ -13,9 +13,11 @@
 #' does not depend on the others. Missing values are allowed (left out of the sums). Requires the MOFA2 package
 #' (which runs mofapy2 through basilisk).
 #'
-#' @param views Named list of column names of the features, one element per view (e.g.
+#' The features are numeric, samples x features (all the views side by side).
+#'
+#' @param views Named list of character vectors: column names of the features, one element per view (e.g.
 #'   \code{list(rna = genes, methylation = cpgs)}). Default: one view with all the features.
-#' @param n_factors Maximum number of factors (MOFA drops the factors that explain little variance). Default 10.
+#' @param n_factors Integer. Maximum number of factors (MOFA drops the factors that explain little variance). Default 10.
 #' @param scale_views Logical; whether each view is scaled to unit variance (\code{scale_views} of MOFA). Default
 #'   FALSE.
 #' @param tunable Named list of candidate values of \code{n_factors} or \code{scale_views}, tuned with the models

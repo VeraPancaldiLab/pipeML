@@ -13,16 +13,16 @@ prepare_racing_folds(
 )
 }
 \arguments{
-\item{deconv}{Cell fractions of the samples (one composition, e.g. quanTIseq), samples x cell types, with the
+\item{deconv}{Matrix or data frame of cell fractions of the samples (one composition, e.g. quanTIseq), samples x cell types, with the
 sample names as row names: it must include the new samples given to \code{compute_prediction()}. Or a function
 of the TPM (samples x genes) returning them, computed sample by sample (e.g. quanTIseq).}
 
-\item{cc_network}{Ligand-receptor network (\code{source_genesymbol}, \code{target_genesymbol}); \code{NULL}:
+\item{cc_network}{Data frame, ligand-receptor network with columns \code{source_genesymbol}, \code{target_genesymbol}; \code{NULL}:
 RaCInG's default (OmniPath curated, cached).}
 
-\item{expr_threshold}{Minimum expression (TPM) of a ligand and a receptor in the cell type profiles. Default 10.}
+\item{expr_threshold}{Number. Minimum expression (TPM) of a ligand and a receptor in the cell type profiles. Default 10.}
 
-\item{zero_threshold}{A feature is dropped if it is zero in this fraction of the training samples or more.
+\item{zero_threshold}{Number between 0 and 1. A feature is dropped if it is zero in this fraction of the training samples or more.
 Default 1 (features zero in all the training samples).}
 
 \item{tunable}{Named list of candidate values of \code{expr_threshold} or \code{zero_threshold}, tuned with the

@@ -19,18 +19,18 @@ prepare_differential_TFs_folds(
   FALSE)}) or a data frame with columns \code{source} (TF), \code{target} (gene) and \code{mor} (mode of
 regulation).}
 
-\item{method}{Differential expression method: \code{"limma"} (default; log expression, e.g. log2(TPM + 1)),
+\item{method}{Character. Differential expression method: \code{"limma"} (default; log expression, e.g. log2(TPM + 1)),
 \code{"voom"} (limma-voom with TMM factors, as \code{run_deg_analysis()} of BioinfoTools), \code{"edgeR"} or
 \code{"DESeq2"} (these three take raw counts; see \code{prepare_deg_folds()}).}
 
-\item{statistic}{decoupleR statistic: \code{"consensus"} (default), \code{"ulm"}, \code{"mlm"}, \code{"wmean"},
+\item{statistic}{Character. decoupleR statistic: \code{"consensus"} (default), \code{"ulm"}, \code{"mlm"}, \code{"wmean"},
 \code{"wsum"}, \code{"viper"}, \code{"aucell"}, \code{"udt"}, \code{"mdt"}, \code{"ora"} or \code{"fgsea"}.}
 
-\item{n_tfs}{Number of TFs kept (smallest p-values). Default 20.}
+\item{n_tfs}{Integer. Number of TFs kept (smallest p-values). Default 20.}
 
-\item{n_perm}{Number of permutations of the null distribution. Default 1000.}
+\item{n_perm}{Integer. Number of permutations of the null distribution. Default 1000.}
 
-\item{min_size}{Minimum number of targets of a TF among the genes. Default 5.}
+\item{min_size}{Integer. Minimum number of targets of a TF among the genes. Default 5.}
 
 \item{tunable}{Named list of candidate values of \code{method}, \code{statistic}, \code{n_tfs}, \code{n_perm} or
 \code{min_size}, tuned with the models (see \code{fold_features()}).}
@@ -63,6 +63,8 @@ The default statistic, \code{"consensus"} (decoupleR's mlm, ulm and normalized w
 permutations with 5000 genes and CollecTRI in each fold; \code{"ulm"} about 15 s. The normalized wsum of
 \code{"consensus"} uses random permutations: the activities of a sample change slightly between calls unless
 \code{set.seed()} is called before. \code{"gsva"} is not offered: it scores a sample against the other samples.
+
+The features are gene expression, samples x genes: log scale for \code{method = "limma"}, raw counts otherwise.
 }
 \examples{
 \dontrun{

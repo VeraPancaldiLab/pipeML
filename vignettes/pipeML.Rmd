@@ -48,7 +48,7 @@ Compare and choose the models:
 - `compute_leaderboard()`: cross-validation performance of every model compared with the selected one, and its chance level.
 - `compute_prediction_models()`: every model on the test set.
 - `select_model()`: make another trained model the selected one.
-- `train_models(baselines = )`, `train_models(shuffle_labels = TRUE)` and `plot_baselines()`: baseline models (clinical variables, a signature) compared with the main model on the same test samples, and the whole pipeline rerun on shuffled training labels (chance level).
+- `train_models(baselines = )`, `train_models(shuffle_labels = TRUE)` (or `compute_label_shuffle()` after training) and `plot_baselines()`: baseline models (clinical variables, a signature) compared with the main model on the same test samples, and the whole pipeline rerun on shuffled training labels (chance level).
 
 Explain the model:
 

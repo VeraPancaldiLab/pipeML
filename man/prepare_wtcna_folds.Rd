@@ -16,7 +16,8 @@ prepare_wtcna_folds(
 }
 \arguments{
 \item{min_module_size, corr_mod, corr_type, soft_power, network_type, clustering_method}{Arguments of
-\code{CellTFusion::compute.WTCNA()}. Defaults 5, 0.9, \code{"spearman"}, \code{NULL} (chosen on the training
+\code{CellTFusion::compute.WTCNA()}: \code{corr_type}, \code{network_type} and \code{clustering_method} character,
+the others numbers (\code{soft_power} may be \code{NULL}). Defaults 5, 0.9, \code{"spearman"}, \code{NULL} (chosen on the training
 samples), \code{"signed"} and \code{"ward.D2"}.}
 
 \item{tunable}{Named list of candidate values of these arguments, tuned with the models (see

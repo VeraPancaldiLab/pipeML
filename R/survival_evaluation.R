@@ -11,11 +11,11 @@
 #' @param x Survival output of \code{compute_prediction()} (one model), \code{compute_prediction_models()} (several
 #'   models on the same test set) or \code{compute_lodo()} (several held-out cohorts). The observed times and events
 #'   of the test samples are taken from \code{x}.
-#' @param models Names of the models to draw (in any case). With the output of \code{compute_prediction_models()}:
+#' @param models Character vector. Names of the models to draw (in any case). With the output of \code{compute_prediction_models()}:
 #'   \code{NULL} (default) draws all the models. With the output of \code{compute_lodo()}: a single model, drawn in
 #'   every held-out cohort; with \code{cohort}, the models drawn in that cohort. Not used with the output of
 #'   \code{compute_prediction()} (one model).
-#' @param cohort Only with the output of \code{compute_lodo()}: the name of one held-out cohort, whose predictions
+#' @param cohort Character. Only with the output of \code{compute_lodo()}: the name of one held-out cohort, whose predictions
 #'   are drawn for every model (or the models of \code{models}). With neither \code{models} nor \code{cohort}, the
 #'   selected model of each held-out cohort is drawn (\code{x$Predictions}).
 #' @param n_groups Integer. Number of risk groups of the Kaplan-Meier curves (default 2). It must be at least 2 and
@@ -24,10 +24,10 @@
 #'   \code{train_models(threshold = )}, or the median risk score of the test samples). With more groups, the
 #'   groups are quantiles of the predicted risk scores, labelled Low/Medium/High risk (3 groups) or Group 1 (lowest
 #'   risk) to Group n (highest risk).
-#' @param threshold Optional risk score separating the low-risk and high-risk groups (samples with a risk score of at
+#' @param threshold Number. Optional risk score separating the low-risk and high-risk groups (samples with a risk score of at
 #'   least \code{threshold} are high risk), the same for every model drawn. With \code{threshold},
 #'   \code{n_groups} is not used. \code{NULL} (default): see \code{n_groups}.
-#' @param output_dir Optional folder where the plots are saved (created if needed): \code{Survival_KM.pdf}
+#' @param output_dir Character. Optional folder where the plots are saved (created if needed): \code{Survival_KM.pdf}
 #'   (\code{Survival_KM_<model or cohort>.pdf} with several predictions) and \code{Time_AUC.pdf}. \code{NULL}
 #'   (default): nothing is saved; the plots are only returned.
 #'

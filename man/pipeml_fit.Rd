@@ -21,7 +21,7 @@
 
 \item{...}{Not used.}
 
-\item{newdata}{Features of the new samples (samples in rows), with the same columns as the training features
+\item{newdata}{Data frame or matrix of the features of the new samples (samples in rows, features in columns), with the same columns as the training features
 (with \code{custom_features} and its \code{test} function, the raw features, from which the features are built
 as in \code{compute_prediction()}). Their outcome is not needed.}
 

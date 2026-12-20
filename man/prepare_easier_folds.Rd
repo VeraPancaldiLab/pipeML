@@ -12,10 +12,10 @@ prepare_easier_folds(
 )
 }
 \arguments{
-\item{scores}{Names of the easier scores. Default: those of \code{easier::compute_scores_immune_response()}
+\item{scores}{Character vector. Names of the easier scores. Default: those of \code{easier::compute_scores_immune_response()}
 (CYT, Roh_IS, chemokines, Davoli_IS, IFNy, Ayers_expIS, Tcell_inflamed, RIR, TLS); IMPRES and MSI can be added.}
 
-\item{num_rounds}{Number of random gene sets of RIR. Default 1000, as easier.}
+\item{num_rounds}{Integer. Number of random gene sets of RIR. Default 1000, as easier.}
 
 \item{tunable}{Named list of candidate values of \code{scores} or \code{num_rounds}, tuned with the models (see
 \code{fold_features()}).}

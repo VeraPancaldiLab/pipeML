@@ -7,7 +7,7 @@
 prepare_pca_folds(n_components = 5, scale = TRUE, tunable = list())
 }
 \arguments{
-\item{n_components}{Number of components kept. Default 5.}
+\item{n_components}{Integer. Number of components kept. Default 5.}
 
 \item{scale}{Logical; whether each feature is scaled to unit variance (with the SD of the training samples) before
 the PCA. Default TRUE.}
@@ -25,6 +25,9 @@ of the features, learned on the training samples of each fold (\code{stats::prco
 samples are left out), and the other samples
 projected on them. Computed on all the samples before the cross-validation, the components would be defined with
 the validation samples too.
+}
+\details{
+The features are numeric, samples x features.
 }
 \examples{
 \donttest{

@@ -14,14 +14,14 @@
 #' @param features Data frame or matrix of numeric features (rows = samples of all cohorts, columns = features),
 #'   with the covariate columns if \code{covariates} is given. Missing values are allowed with
 #'   \code{impute = "median"}.
-#' @param target_var Vector with the outcome of each sample (same order as the rows of \code{features}),
+#' @param target_var Character, factor or numeric vector with the class of each sample (same order as the rows of \code{features}),
 #'   for classification, without missing values.
-#' @param positive_class Value of \code{target_var} that is the positive class (classification); all other values
+#' @param positive_class A single value of \code{target_var} (same type), the positive class (classification); all other values
 #'   form the negative class.
-#' @param cohort Vector with the cohort of each sample (same order as the rows of \code{features}). This and the
+#' @param cohort Character or factor vector with the cohort of each sample (same order as the rows of \code{features}). This and the
 #'   other per-sample vectors must have one value per row; if they have names and \code{features} has row names,
 #'   the names must be the same samples in the same order (otherwise an error).
-#' @param time_var,event_var Survival time and event indicator (1 = event, 0 = censored) of each sample, in the order
+#' @param time_var,event_var Numeric vectors. Survival time and event indicator (1 = event, 0 = censored) of each sample, in the order
 #'   of the rows of \code{features}, for survival. Give either \code{target_var} and \code{positive_class}
 #'   (classification) or \code{time_var} and \code{event_var} (survival).
 #' @param custom_features Optional features built inside the folds (see \code{train_models()}): a list with
@@ -31,7 +31,7 @@
 #'   \code{build}), \code{fixed} (list of fixed arguments of \code{build}) and \code{cohort_arg} (name of an
 #'   argument of \code{build} that receives the cohort of the training samples of each split, e.g. \code{"batch"}
 #'   for a fold construction function with a \code{batch} argument).
-#' @param scaling \code{"pooled"} (default): each feature is centred and scaled with the mean and SD of all the
+#' @param scaling Character. \code{"pooled"} (default): each feature is centred and scaled with the mean and SD of all the
 #'   training samples, and these values are applied to the validation samples of each fold and to the held-out
 #'   cohort. \code{"within_cohort"}: each cohort is centred and scaled with its own mean and SD, so that differences
 #'   of scale between cohorts are removed; a cohort not seen in training (the held-out cohort, or the validation
@@ -41,7 +41,7 @@
 #'   scale, estimated from its features only. The corrected features are centred and scaled with the mean and SD of
 #'   the training samples. \code{"none"}: no scaling. Learned inside each fold, after
 #'   \code{custom_features}.
-#' @param feature_selection Feature selection learned on the training samples of each fold (and, for the model
+#' @param feature_selection Character. Feature selection learned on the training samples of each fold (and, for the model
 #'   that predicts a held-out cohort, on all its training cohorts). \code{"none"}: all the features are kept. \code{"auc"}: the 20 features with the largest univariate
 #'   effect, |AUROC - 0.5| (survival: |C-index - 0.5|), so that features associated in either direction are kept.
 #'   \code{"lasso"}: the features with a non-zero coefficient in a LASSO model (logistic, or Cox for survival) whose
@@ -53,7 +53,7 @@
 #' @param covariates Character. Names of clinical covariate columns of \code{features} (e.g. age, sex, stage),
 #'   always kept as predictors and not penalized by the glmnet models; categorical covariates are coded as 0/1
 #'   columns. See \code{train_models()}. \code{NULL} (default): no covariates.
-#' @param impute \code{"none"} (default): stops if a feature has missing values. \code{"median"}: missing values are
+#' @param impute Character. \code{"none"} (default): stops if a feature has missing values. \code{"median"}: missing values are
 #'   filled with the median of the training samples of each fold, and the held-out cohort with the medians of its
 #'   training cohorts.
 #' @param ... Other arguments of \code{train_models()} (for example \code{inner_cv},

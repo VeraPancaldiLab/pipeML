@@ -21,7 +21,7 @@
 #' rather than the best model of each cohort.
 #'
 #' @param x Output of \code{train_models()}, or of \code{compute_lodo()}.
-#' @param model Name of the model to use, one of \code{names(res$ML_Models)} (e.g. \code{"RF"}, or \code{"STACK"}
+#' @param model Character. Name of the model to use, one of \code{names(res$ML_Models)} (e.g. \code{"RF"}, or \code{"STACK"}
 #'   for the stacked ensemble), in any case.
 #'
 #' @return \code{x}, with \code{model} as the selected model.
@@ -104,13 +104,13 @@ model_of <- function(res, name) {
 #' selected model. See "Choosing a model from its test performance" in \code{?select_model}.
 #'
 #' @param res Output of \code{train_models()}.
-#' @param test_data Features of the test samples (samples in rows); raw features if the models build their test
+#' @param test_data Data frame or matrix of the features of the test samples (samples in rows, features in columns); raw features if the models build their test
 #'   features (see \code{custom_features} in \code{train_models()}).
-#' @param target_var Outcome of the test samples, in the order of the rows of \code{test_data}, with the values used
+#' @param target_var Character, factor or numeric vector. Class of each test sample, in the order of the rows of \code{test_data}, with the values used
 #'   in \code{train_models()} (classification). The positive class is the one given to \code{train_models()}.
-#' @param time_var,event_var Survival time and event indicator (1 = event, 0 = censored) of the test samples, in the
+#' @param time_var,event_var Numeric vectors. Survival time and event indicator (1 = event, 0 = censored) of the test samples, in the
 #'   order of the rows of \code{test_data} (survival).
-#' @param models Names of the models to apply (\code{names(res$ML_Models)}, in any case). \code{NULL} (default): all
+#' @param models Character vector. Names of the models to apply (\code{names(res$ML_Models)}, in any case). \code{NULL} (default): all
 #'   the trained models.
 #'
 #' @return A list with:
@@ -177,15 +177,15 @@ compute_prediction_models <- function(res, test_data, target_var = NULL, time_va
 #'
 #' @param x Classification output of \code{compute_prediction()} (one model), \code{compute_prediction_models()}
 #'   (several models on the same test set) or \code{compute_lodo()} (several held-out cohorts).
-#' @param models Names of the models to draw (in any case). With the output of \code{compute_prediction_models()}:
+#' @param models Character vector. Names of the models to draw (in any case). With the output of \code{compute_prediction_models()}:
 #'   \code{NULL} (default) draws all the models, one curve each. With the output of \code{compute_lodo()}: a single
 #'   model, drawn in every held-out cohort (one curve per cohort); with \code{cohort}, the models drawn in that
 #'   cohort. Not used with the output of \code{compute_prediction()} (one model).
-#' @param cohort Only with the output of \code{compute_lodo()}, which predicts every held-out cohort with every model:
+#' @param cohort Character. Only with the output of \code{compute_lodo()}, which predicts every held-out cohort with every model:
 #'   the name of one held-out cohort, whose curves are drawn for every model (one curve per model, or the models of
 #'   \code{models}). With neither \code{models} nor \code{cohort}, the curves of the selected model in each held-out
 #'   cohort are drawn (\code{x$Predictions}).
-#' @param output_dir Optional folder where the plots are saved as \code{ROC_curve.pdf} and \code{PRC_curve.pdf}
+#' @param output_dir Character. Optional folder where the plots are saved as \code{ROC_curve.pdf} and \code{PRC_curve.pdf}
 #'   (created if needed). \code{NULL} (default): nothing is saved; the plots are only returned.
 #'
 #' @return Invisibly, a list with the ggplot objects \code{ROC} and \code{PRC}.

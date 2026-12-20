@@ -347,7 +347,7 @@ res_second <- select_model(res_survival, summary(res_survival)$model[2])
 res_second
 ```
 
-To compare the model with clinical variables or a published signature, see the [baselines article](a7_model_checks.html). `shuffle_labels = TRUE` reruns the pipeline on shuffled outcomes (time and event shuffled together), as in the [classification article](a1_classification.html#shuffled-training-labels), with the C-index:
+To compare the model with clinical variables or a published signature, see the [baselines article](a7_model_checks.html). `shuffle_labels = TRUE` reruns the pipeline on shuffled outcomes (time and event shuffled together), as in the [classification article](a1_classification.html#shuffled-training-labels), with the C-index (`compute_label_shuffle()` does it for a model already trained):
 
 ```{r, eval = FALSE}
 res_shuffled <- train_models(features_train = X_train, task_type = "survival",

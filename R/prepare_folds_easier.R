@@ -22,9 +22,9 @@
 #' The features are gene expression in TPM (not log-transformed), samples x genes, with HGNC symbols as column
 #' names. RIR gives three features (\code{resF_down}, \code{resF_up}, \code{resF}).
 #'
-#' @param scores Names of the easier scores. Default: those of \code{easier::compute_scores_immune_response()}
+#' @param scores Character vector. Names of the easier scores. Default: those of \code{easier::compute_scores_immune_response()}
 #'   (CYT, Roh_IS, chemokines, Davoli_IS, IFNy, Ayers_expIS, Tcell_inflamed, RIR, TLS); IMPRES and MSI can be added.
-#' @param num_rounds Number of random gene sets of RIR. Default 1000, as easier.
+#' @param num_rounds Integer. Number of random gene sets of RIR. Default 1000, as easier.
 #' @param tunable Named list of candidate values of \code{scores} or \code{num_rounds}, tuned with the models (see
 #'   \code{fold_features()}).
 #'

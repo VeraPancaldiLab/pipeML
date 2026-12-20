@@ -22,11 +22,11 @@ measured on these samples, which is recommended: on the training samples, a mode
 features that do not generalize. \code{NULL} (default): the training samples of the final model. The features
 of \code{test_data} are built as in \code{compute_prediction()}.}
 
-\item{target_var}{Classification with \code{test_data}: outcome of the test samples (the positive class is the
+\item{target_var}{Character, factor or numeric vector. Classification with \code{test_data}: class of each test sample, in the order of its rows (the positive class is the
 one given to \code{train_models()}).}
 
-\item{time_var, event_var}{Survival with \code{test_data}: follow-up time and event (1 = event, 0 = censored) of
-the test samples.}
+\item{time_var, event_var}{Numeric vectors. Survival with \code{test_data}: follow-up time and event (1 = event, 0 = censored) of
+the test samples, in the order of the rows of \code{test_data}.}
 
 \item{n_rep}{Integer. Number of shuffles of each feature. Default: 10. The shuffles are drawn from the random
 numbers of the session (\code{set.seed()}).}

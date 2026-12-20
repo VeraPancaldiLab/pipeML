@@ -15,13 +15,14 @@ prepare_wgcna_folds(
 )
 }
 \arguments{
-\item{power}{Soft-thresholding power. \code{NULL}: the lowest power whose scale-free fit R^2 reaches 0.85 on the
+\item{power}{Number or \code{NULL}. Soft-thresholding power. \code{NULL}: the lowest power whose scale-free fit R^2 reaches 0.85 on the
 training samples (\code{WGCNA::pickSoftThreshold()}), or the best one if none does. Default 6.}
 
-\item{n_genes}{Number of most variable genes (in the training samples) used to build the network. Default 5000.}
+\item{n_genes}{Integer. Number of most variable genes (in the training samples) used to build the network. Default 5000.}
 
 \item{min_module_size, merge_cut_height, deep_split, network_type}{Arguments of \code{WGCNA::blockwiseModules()}
-(\code{minModuleSize}, \code{mergeCutHeight}, \code{deepSplit}, \code{networkType}). Defaults 30, 0.25, 2 and
+(\code{minModuleSize}, \code{mergeCutHeight}, \code{deepSplit}, \code{networkType}): numbers, \code{network_type}
+character. Defaults 30, 0.25, 2 and
 \code{"signed"}.}
 
 \item{tunable}{Named list of candidate values of these arguments, tuned with the models (see

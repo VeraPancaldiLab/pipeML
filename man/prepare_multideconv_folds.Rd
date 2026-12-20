@@ -14,7 +14,8 @@ prepare_multideconv_folds(
 )
 }
 \arguments{
-\item{cells_extra, corr, corr_type, zero_thr, cv_thr}{Arguments of \code{multideconv::compute.deconvolution.analysis()}.}
+\item{cells_extra, corr, corr_type, zero_thr, cv_thr}{Arguments of \code{multideconv::compute.deconvolution.analysis()}:
+\code{cells_extra} character vector, \code{corr_type} character, the others numbers.}
 
 \item{tunable}{Named list of candidate values of these arguments (e.g. \code{list(corr = c(0.6, 0.7, 0.8))}),
 tuned with the models (see \code{fold_features()}).}

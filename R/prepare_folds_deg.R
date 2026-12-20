@@ -10,7 +10,7 @@
 #' with the outcome of all the samples before the cross-validation, these features would make the cross-validated
 #' performance optimistic.
 #'
-#' \code{method = "limma"} takes expression on a log scale (e.g. log2(TPM + 1)); \code{"voom"}, \code{"edgeR"} and
+#' The features are gene expression, samples x genes. \code{method = "limma"} takes expression on a log scale (e.g. log2(TPM + 1)); \code{"voom"}, \code{"edgeR"} and
 #' \code{"DESeq2"} take raw counts (samples x genes, all the genes: the library size of each sample is the sum of its
 #' counts). With counts, the features are the log-CPM of each sample, \code{log2((count + 0.5) / (library size + 1) *
 #' 1e6)}, computed from that sample only.
@@ -22,17 +22,17 @@
 #' (ORA) or its leading-edge genes (GSEA), of the gene's expression standardized with the means and SDs of the
 #' training samples, multiplied by the sign of its fold change (higher score = more like the positive class).
 #'
-#' @param method \code{"limma"} (default), \code{"voom"} (limma-voom with TMM factors; limma and edgeR packages),
+#' @param method Character. \code{"limma"} (default), \code{"voom"} (limma-voom with TMM factors; limma and edgeR packages),
 #'   \code{"edgeR"} or \code{"DESeq2"} (packages of the same names).
-#' @param n_genes Number of DE genes (smallest p-values) used as features or for ORA. Default 50.
-#' @param enrichment \code{"none"} (default), \code{"ORA"} or \code{"GSEA"} (fgsea package).
+#' @param n_genes Integer. Number of DE genes (smallest p-values) used as features or for ORA. Default 50.
+#' @param enrichment Character. \code{"none"} (default), \code{"ORA"} or \code{"GSEA"} (fgsea package).
 #' @param gene_sets Gene sets, required with \code{enrichment}: a named list of gene sets (your own; gene names as
 #'   in the features), or the name of a collection of human gene sets with HGNC symbols: \code{"KEGG"},
 #'   \code{"REACTOME"} or \code{"Hallmark"} (MSigDB, from the msigdbr package; KEGG is MSigDB's KEGG legacy
 #'   collection) or \code{"PROGENy"} (the 500 top genes of each PROGENy pathway, \code{decoupleR::get_progeny()};
 #'   their weights are not used, only which genes belong to each pathway). Sets with fewer than 5 of the tested genes
 #'   are ignored.
-#' @param n_sets Number of gene sets kept. Default 10.
+#' @param n_sets Integer. Number of gene sets kept. Default 10.
 #' @param tunable Named list of candidate values of \code{n_genes}, \code{n_sets}, \code{method} or
 #'   \code{enrichment}, tuned with the models (see \code{fold_features()}).
 #'
@@ -127,17 +127,19 @@ prepare_deg_folds <- function(method = "limma", n_genes = 50, enrichment = "none
 #' \code{"consensus"} uses random permutations: the activities of a sample change slightly between calls unless
 #' \code{set.seed()} is called before. \code{"gsva"} is not offered: it scores a sample against the other samples.
 #'
+#' The features are gene expression, samples x genes: log scale for \code{method = "limma"}, raw counts otherwise.
+#'
 #' @param network TF-target network: \code{"CollecTRI"} (default, \code{decoupleR::get_collectri(split_complexes =
 #'   FALSE)}) or a data frame with columns \code{source} (TF), \code{target} (gene) and \code{mor} (mode of
 #'   regulation).
-#' @param method Differential expression method: \code{"limma"} (default; log expression, e.g. log2(TPM + 1)),
+#' @param method Character. Differential expression method: \code{"limma"} (default; log expression, e.g. log2(TPM + 1)),
 #'   \code{"voom"} (limma-voom with TMM factors, as \code{run_deg_analysis()} of BioinfoTools), \code{"edgeR"} or
 #'   \code{"DESeq2"} (these three take raw counts; see \code{prepare_deg_folds()}).
-#' @param statistic decoupleR statistic: \code{"consensus"} (default), \code{"ulm"}, \code{"mlm"}, \code{"wmean"},
+#' @param statistic Character. decoupleR statistic: \code{"consensus"} (default), \code{"ulm"}, \code{"mlm"}, \code{"wmean"},
 #'   \code{"wsum"}, \code{"viper"}, \code{"aucell"}, \code{"udt"}, \code{"mdt"}, \code{"ora"} or \code{"fgsea"}.
-#' @param n_tfs Number of TFs kept (smallest p-values). Default 20.
-#' @param n_perm Number of permutations of the null distribution. Default 1000.
-#' @param min_size Minimum number of targets of a TF among the genes. Default 5.
+#' @param n_tfs Integer. Number of TFs kept (smallest p-values). Default 20.
+#' @param n_perm Integer. Number of permutations of the null distribution. Default 1000.
+#' @param min_size Integer. Minimum number of targets of a TF among the genes. Default 5.
 #' @param tunable Named list of candidate values of \code{method}, \code{statistic}, \code{n_tfs}, \code{n_perm} or
 #'   \code{min_size}, tuned with the models (see \code{fold_features()}).
 #'

@@ -12,10 +12,10 @@ prepare_mofa_folds(
 )
 }
 \arguments{
-\item{views}{Named list of column names of the features, one element per view (e.g.
+\item{views}{Named list of character vectors: column names of the features, one element per view (e.g.
 \code{list(rna = genes, methylation = cpgs)}). Default: one view with all the features.}
 
-\item{n_factors}{Maximum number of factors (MOFA drops the factors that explain little variance). Default 10.}
+\item{n_factors}{Integer. Maximum number of factors (MOFA drops the factors that explain little variance). Default 10.}
 
 \item{scale_views}{Logical; whether each view is scaled to unit variance (\code{scale_views} of MOFA). Default
 FALSE.}
@@ -38,6 +38,9 @@ of every sample, training or new, are then the posterior mean of its factors giv
 (inverse of the variance of its training residuals): the same computation for all the samples, and a new sample
 does not depend on the others. Missing values are allowed (left out of the sums). Requires the MOFA2 package
 (which runs mofapy2 through basilisk).
+}
+\details{
+The features are numeric, samples x features (all the views side by side).
 }
 \examples{
 \dontrun{

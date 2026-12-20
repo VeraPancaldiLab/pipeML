@@ -299,23 +299,31 @@ Choosing a model because it predicts the test set best makes its test performanc
 
 ### **Shuffled training labels** {#shuffled-training-labels}
 
-With many features, few samples and many models, the best model can reach a high cross-validation AUROC on noise. With `shuffle_labels = TRUE`, `train_models()` trains the models again 100 times after shuffling the training labels (within each cohort when `batch_var` is given): all the models, the tuning and the selection. Shuffled labels carry no information, so these runs show what the whole pipeline reaches by chance. `compute_prediction()` then also predicts the test samples with the model selected in each shuffle. Each shuffle takes the time of one training, so here the model is LASSO only:
+With many features, few samples and many models, the best model can reach a high cross-validation AUROC on noise. With `shuffle_labels = TRUE`, `train_models()` trains the models again `n_shuffles` times (default 100) after shuffling the training labels (within each cohort when `batch_var` is given): all the models, the tuning and the selection. Shuffled labels carry no information, so these runs show what the whole pipeline reaches by chance. `compute_prediction()` then also predicts the test samples with the model selected in each shuffle. Each shuffle takes the time of one training, so here the model is LASSO only and 20 shuffles are used:
 
 ```{r}
 set.seed(3)
 res_lasso <- train_models(features_train = X_train, target_var = y_train,
                           task_type = "classification", positive_class = "1",
-                          methods = "LASSO", k_folds = 3, n_rep = 1, shuffle_labels = TRUE)
+                          methods = "LASSO", k_folds = 3, n_rep = 1, shuffle_labels = TRUE, n_shuffles = 20)
 pred_lasso <- compute_prediction(res_lasso, X_test, target_var = y_test)
 pred_lasso$Label_shuffle$Summary
 ```
 
-`Pvalue = (1 + number of shuffles with an AUROC >= the observed one) / (100 + 1)`, so it cannot be below 1/101. `Null_mean`, `Null_SD` and the percentiles describe the AUROC reached on shuffled labels. `plot_baselines()` draws them:
+`Pvalue = (1 + number of shuffles with an AUROC >= the observed one) / (n_shuffles + 1)`, so it cannot be below `1 / (n_shuffles + 1)` (1/101 with 100 shuffles). `Null_mean`, `Null_SD` and the percentiles describe the AUROC reached on shuffled labels. `plot_baselines()` draws them:
 
 ```{r fig-shuffle, fig.cap="Figure 9. AUROC of the pipeline with shuffled training labels (grey) and with the real labels (blue).", fig.align='center', out.width='90%', fig.width=8, fig.height=3.5}
 plot_baselines(pred_lasso)$Shuffle
 ```
 
 With 9 features and one model, the AUROC on shuffled labels stays close to 0.5. With thousands of omics features and 16 models it can move well above 0.5, and the observed AUROC must be read against it.
+
+If the model was trained with `shuffle_labels = FALSE` (for a first look at the results), `compute_label_shuffle()` adds the shuffles later without training it again. It takes the trained model and the same training features, and returns the model with `$Label_shuffle`, as if `train_models()` had been called with `shuffle_labels = TRUE`:
+
+```{r, eval = FALSE}
+res <- compute_label_shuffle(res, X_train, n_shuffles = 100)
+pred <- compute_prediction(res, X_test, target_var = y_test)
+plot_baselines(pred)$Shuffle
+```
 
 To compare the model with clinical variables or a published signature, see the [baselines article](a7_model_checks.html).

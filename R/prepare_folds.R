@@ -14,7 +14,8 @@
 #' the output of \code{multideconv::compute.deconvolution()}). With \code{batch_var}, it is given as \code{batch} to
 #' \code{compute.deconvolution.analysis()}.
 #'
-#' @param cells_extra,corr,corr_type,zero_thr,cv_thr Arguments of \code{multideconv::compute.deconvolution.analysis()}.
+#' @param cells_extra,corr,corr_type,zero_thr,cv_thr Arguments of \code{multideconv::compute.deconvolution.analysis()}:
+#'   \code{cells_extra} character vector, \code{corr_type} character, the others numbers.
 #' @param tunable Named list of candidate values of these arguments (e.g. \code{list(corr = c(0.6, 0.7, 0.8))}),
 #'   tuned with the models (see \code{fold_features()}).
 #'
@@ -60,7 +61,7 @@ prepare_multideconv_folds <- function(cells_extra = NULL, corr = 0.7, corr_type 
 #' are scored on their own means and SDs (unreliable with fewer than about 10 samples per cohort and fold: prefer
 #' \code{inner_cv = "leave_one_cohort_out"}).
 #'
-#' @param raw_counts Raw counts (genes x samples) of the training samples, with the sample names (row names of the
+#' @param raw_counts Matrix or data frame of raw counts (genes x samples) of the training samples, with the sample names (row names of the
 #'   features) as column names. Used to compute the transcription factor and pathway activities in each fold.
 #' @param tunable Named list of candidate values of arguments of \code{CellTFusion()}, tuned with the models (see
 #'   \code{fold_features()}).

@@ -3,10 +3,12 @@
 ## New features
 
 * `train_models(shuffle_labels = TRUE)` reruns the whole pipeline (all models, tuning and selection) on shuffled
-  training labels (within each cohort with `batch_var`) 100 times and stores the cross-validation AUROC (C-index) of
-  each shuffle in `res$Label_shuffle`; `compute_prediction()` adds the test AUROC (C-index) of each shuffle
-  (`$Label_shuffle`): mean, SD, percentiles and the p-value of the real model (smallest p-value 1/101).
-  `plot_baselines()` draws them (`$Shuffle`). Not available in `compute_lodo()`.
+  training labels (within each cohort with `batch_var`) `n_shuffles` times (default 100) and stores the
+  cross-validation AUROC (C-index) of each shuffle in `res$Label_shuffle`; `compute_prediction()` adds the test AUROC
+  (C-index) of each shuffle (`$Label_shuffle`): mean, SD, percentiles and the p-value of the real model (smallest
+  p-value `1 / (n_shuffles + 1)`). `plot_baselines()` draws them (`$Shuffle`). `compute_label_shuffle(res,
+  features_train, n_shuffles)` does the same for a model already trained, without training it again. Not available
+  in `compute_lodo()`.
 * `train_models(baselines = )`: baseline models (column names of the features, e.g. a signature or the clinical
   covariates, or a data frame of other variables) trained with the same folds, models, tuning and selection rule as
   the main model. `compute_prediction()` and `compute_lodo()` return `Baseline_comparison`: the test AUROC (C-index)

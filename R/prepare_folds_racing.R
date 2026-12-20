@@ -17,13 +17,13 @@
 #'
 #' The features are gene expression in linear TPM, samples x genes (HGNC symbols).
 #'
-#' @param deconv Cell fractions of the samples (one composition, e.g. quanTIseq), samples x cell types, with the
+#' @param deconv Matrix or data frame of cell fractions of the samples (one composition, e.g. quanTIseq), samples x cell types, with the
 #'   sample names as row names: it must include the new samples given to \code{compute_prediction()}. Or a function
 #'   of the TPM (samples x genes) returning them, computed sample by sample (e.g. quanTIseq).
-#' @param cc_network Ligand-receptor network (\code{source_genesymbol}, \code{target_genesymbol}); \code{NULL}:
+#' @param cc_network Data frame, ligand-receptor network with columns \code{source_genesymbol}, \code{target_genesymbol}; \code{NULL}:
 #'   RaCInG's default (OmniPath curated, cached).
-#' @param expr_threshold Minimum expression (TPM) of a ligand and a receptor in the cell type profiles. Default 10.
-#' @param zero_threshold A feature is dropped if it is zero in this fraction of the training samples or more.
+#' @param expr_threshold Number. Minimum expression (TPM) of a ligand and a receptor in the cell type profiles. Default 10.
+#' @param zero_threshold Number between 0 and 1. A feature is dropped if it is zero in this fraction of the training samples or more.
 #'   Default 1 (features zero in all the training samples).
 #' @param tunable Named list of candidate values of \code{expr_threshold} or \code{zero_threshold}, tuned with the
 #'   models (see \code{fold_features()}).

@@ -16,16 +16,16 @@ compute_prediction_models(
 \arguments{
 \item{res}{Output of \code{train_models()}.}
 
-\item{test_data}{Features of the test samples (samples in rows); raw features if the models build their test
+\item{test_data}{Data frame or matrix of the features of the test samples (samples in rows, features in columns); raw features if the models build their test
 features (see \code{custom_features} in \code{train_models()}).}
 
-\item{target_var}{Outcome of the test samples, in the order of the rows of \code{test_data}, with the values used
+\item{target_var}{Character, factor or numeric vector. Class of each test sample, in the order of the rows of \code{test_data}, with the values used
 in \code{train_models()} (classification). The positive class is the one given to \code{train_models()}.}
 
-\item{time_var, event_var}{Survival time and event indicator (1 = event, 0 = censored) of the test samples, in the
+\item{time_var, event_var}{Numeric vectors. Survival time and event indicator (1 = event, 0 = censored) of the test samples, in the
 order of the rows of \code{test_data} (survival).}
 
-\item{models}{Names of the models to apply (\code{names(res$ML_Models)}, in any case). \code{NULL} (default): all
+\item{models}{Character vector. Names of the models to apply (\code{names(res$ML_Models)}, in any case). \code{NULL} (default): all
 the trained models.}
 }
 \value{

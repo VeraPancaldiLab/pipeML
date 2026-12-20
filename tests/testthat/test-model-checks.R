@@ -80,7 +80,6 @@ test_that("compute_lodo compares the baselines per cohort and pooled", {
 test_that("shuffle_labels retrains on shuffled labels, within cohorts", {
   skip_on_cran()
   local_temp_wd()
-  withr::local_options(pipeML.n_shuffles = 3) # 3 shuffles instead of 100
   d <- sim_classification(n = 90)
   train <- 1:60
   cohort <- rep(c("A", "B"), 30)
@@ -89,7 +88,7 @@ test_that("shuffle_labels retrains on shuffled labels, within cohorts", {
   set.seed(1)
   res0 <- quiet(do.call(train_models, args))
   set.seed(1)
-  res <- quiet(do.call(train_models, c(args, list(shuffle_labels = TRUE))))
+  res <- quiet(do.call(train_models, c(args, list(shuffle_labels = TRUE, n_shuffles = 3))))
   # The shuffles come after the training: the model is the same as without them
   expect_equal(res$CV_metrics, res0$CV_metrics)
   shuffled <- res$Label_shuffle
@@ -107,6 +106,14 @@ test_that("shuffle_labels retrains on shuffled labels, within cohorts", {
   expect_true(all(!is.na(pred$Label_shuffle$Null_distribution$Test_AUROC)))
   expect_s3_class(plot_baselines(pred)$Shuffle, "ggplot")
   expect_error(plot_baselines(res0), "shuffle_labels")
+  # compute_label_shuffle() after training gives what train_models(shuffle_labels = TRUE) gives
+  set.seed(1)
+  res1 <- quiet(do.call(train_models, args))
+  res1 <- quiet(compute_label_shuffle(res1, args$features_train, n_shuffles = 3))
+  expect_equal(res1$Label_shuffle$Summary, shuffled$Summary)
+  expect_equal(res1$Label_shuffle$Null_distribution, shuffled$Null_distribution)
+  expect_error(compute_label_shuffle(res$Model, args$features_train), "output of train_models")
+  expect_error(compute_label_shuffle(res0, args$features_train, n_shuffles = 0), "positive integer")
 })
 
 test_that("survival baselines compare C-indexes", {
@@ -129,10 +136,10 @@ test_that("survival baselines compare C-indexes", {
   expect_named(plots, c("CINDEX", "KM"))
   expect_s3_class(plots$KM, "ggplot")
   # Survival shuffles: C-index
-  withr::local_options(pipeML.n_shuffles = 2)
   set.seed(1)
   res_s <- quiet(train_models(d$X[train, ], "survival", time_var = d$time[train], event_var = d$event[train],
-                              methods = "cox_ph_survival", k_folds = 3, n_rep = 1, shuffle_labels = TRUE))
+                              methods = "cox_ph_survival", k_folds = 3, n_rep = 1, shuffle_labels = TRUE,
+                              n_shuffles = 2))
   pred_s <- quiet(compute_prediction(res_s, d$X[-train, ], time_var = d$time[-train], event_var = d$event[-train]))
   expect_equal(pred_s$Label_shuffle$Summary$Metric, c("CV_CINDEX", "Test_CINDEX"))
   expect_equal(pred_s$Label_shuffle$Summary$Observed[2], pred_s$Performance$Estimate[1], tolerance = 0.01)

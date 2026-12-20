@@ -18,9 +18,9 @@ of human gene sets with HGNC symbols: \code{"KEGG"}, \code{"REACTOME"} or \code{
 msigdbr package; KEGG is MSigDB's KEGG legacy collection) or \code{"PROGENy"} (the 500 top genes of each
 PROGENy pathway, \code{decoupleR::get_progeny()}; their weights are not used).}
 
-\item{method}{\code{"gsva"} (default), \code{"ssgsea"}, \code{"zscore"} or \code{"plage"}.}
+\item{method}{Character. \code{"gsva"} (default), \code{"ssgsea"}, \code{"zscore"} or \code{"plage"}.}
 
-\item{min_size, max_size}{Smallest and largest number of genes of a set. Defaults 5 and 500.}
+\item{min_size, max_size}{Integers. Smallest and largest number of genes of a set. Defaults 5 and 500.}
 
 \item{tunable}{Named list of candidate values of \code{method}, \code{min_size} or \code{max_size}, tuned with
 the models (see \code{fold_features()}).}

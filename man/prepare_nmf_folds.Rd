@@ -13,13 +13,13 @@ prepare_nmf_folds(
 )
 }
 \arguments{
-\item{rank}{Number of factors. Default 5.}
+\item{rank}{Integer. Number of factors. Default 5.}
 
-\item{method}{NMF algorithm (\code{method} of \code{NMF::nmf()}). Default \code{"brunet"}.}
+\item{method}{Character. NMF algorithm (\code{method} of \code{NMF::nmf()}). Default \code{"brunet"}.}
 
-\item{nrun}{Number of runs of the algorithm (the best fit is kept). Default 1.}
+\item{nrun}{Integer. Number of runs of the algorithm (the best fit is kept). Default 1.}
 
-\item{seed}{Seed of the random starting point of NMF, the same in every fit, so that the factors do not depend on
+\item{seed}{Integer. Seed of the random starting point of NMF, the same in every fit, so that the factors do not depend on
 the random numbers of the session. Default 123.}
 
 \item{tunable}{Named list of candidate values of \code{rank}, \code{method} or \code{nrun}, tuned with the models
@@ -37,6 +37,6 @@ are its non-negative least squares coefficients on that basis (\code{nnls::nnls(
 samples are scored the same way. Requires the NMF and nnls packages.
 }
 \details{
-The features must be non-negative (e.g. expression in TPM or log2(TPM + 1), cell type proportions). Features that
+The features (samples x features) must be non-negative (e.g. expression in TPM or log2(TPM + 1), cell type proportions). Features that
 are 0 in all the training samples of a fold are left out of its factorization.
 }

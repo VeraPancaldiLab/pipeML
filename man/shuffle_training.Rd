@@ -4,18 +4,14 @@
 \alias{shuffle_training}
 \title{Train the models again on shuffled training labels}
 \usage{
-shuffle_training(
-  res,
-  features_train,
-  n_shuffles = getOption("pipeML.n_shuffles", 100)
-)
+shuffle_training(res, features_train, n_shuffles = 100)
 }
 \arguments{
 \item{res}{Output of \code{train_models()}, with its arguments in \code{attr(res, "arguments")}.}
 
 \item{features_train}{The training features given to \code{train_models()}.}
 
-\item{n_shuffles}{Number of shuffles (100; fewer in the tests, through the option \code{pipeML.n_shuffles}).}
+\item{n_shuffles}{Integer. Number of shuffles.}
 }
 \value{
 A list with \code{Summary} and \code{Null_distribution} (see \code{shuffle_summary()}), and
@@ -23,8 +19,9 @@ A list with \code{Summary} and \code{Null_distribution} (see \code{shuffle_summa
 \code{compute_prediction()} can predict the test samples with it.
 }
 \description{
-Internal helper of \code{train_models(shuffle_labels = TRUE)}: trains the models again with the same arguments
-(all models, tuning and model selection), after shuffling the outcome of the training samples, 100 times. The
+Internal helper of \code{train_models(shuffle_labels = TRUE)} and \code{compute_label_shuffle()}: trains the models again with the same arguments
+(all models, tuning and model selection), after shuffling the outcome of the training samples, \code{n_shuffles}
+times. The
 labels are shuffled among all the training samples, or within each cohort when \code{batch_var} was given (the
 number of positives, or of events, of each cohort stays the same). Survival times and events are shuffled
 together. When every model predicts the same value for all the samples (no model can be selected), the pipeline
