@@ -57,10 +57,10 @@ train_models(
 - features_train:
 
   A data frame (or matrix) of numeric features, with samples in rows and
-  features in columns (with `custom_features`, the raw data from which
-  the fold function builds the features). Covariate columns named in
-  `covariates` can be of any type. Missing values stop the training
-  unless `impute = "median"`.
+  features in columns (with `custom_features`, the input of the fold
+  function, e.g. gene expression, from which it builds the features in
+  each fold). Covariate columns named in `covariates` can be of any
+  type. Missing values stop the training unless `impute = "median"`.
 
 - task_type:
 
@@ -250,13 +250,15 @@ train_models(
   - `build`: the fold construction function (see below);
 
   - `test` (optional): a function `function(custom_output, test_data)`
-    building the features of new samples from their raw features, with
-    the custom output of `build` learned on all training samples (e.g.
+    building the features of new samples from a table in the same format
+    as `features_train`, with the custom output of `build` learned on
+    all training samples (e.g.
     [`multideconv::replicate_deconvolution_subgroups`](https://verapancaldilab.github.io/multideconv/reference/replicate_deconvolution_subgroups.html)).
     It is stored with the selected model (`$Model$Test_features`), so
     that
     [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
-    receives the raw features of the test samples;
+    is given the test samples in the same format as `features_train`
+    (e.g. gene expression) and builds their features itself;
 
   - `fixed`: list of arguments of `build` fixed across cross-validation
     and final training;
@@ -339,7 +341,7 @@ train_models(
   that features associated in either direction are kept. `"lasso"`: the
   features with a non-zero coefficient in a LASSO model (logistic, or
   Cox for survival) whose penalty is chosen by 5-fold cross-validation
-  ([`glmnet::cv.glmnet()`](https://rdrr.io/pkg/glmnet/man/cv.glmnet.html),
+  ([`glmnet::cv.glmnet()`](https://glmnet.stanford.edu/reference/cv.glmnet.html),
   `lambda.min`). `"boruta"` (classification only, needs the Boruta
   package): the features confirmed or tentative in
   [`Boruta::Boruta()`](https://rdrr.io/pkg/Boruta/man/Boruta.html). If

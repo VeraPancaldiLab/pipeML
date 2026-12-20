@@ -191,10 +191,11 @@ training samples</td>
 </tr>
 </tbody>
 </table>
-<p>So the validation and test samples never influence the features, and
-the test samples are given to <code><a href="../reference/compute_prediction.html">compute_prediction()</a></code> raw:
-their features are built the same way as during the
-cross-validation.</p>
+<p>So the validation and test samples never influence the features. Give
+<code><a href="../reference/compute_prediction.html">compute_prediction()</a></code> the test samples in the same format as
+<code>features_train</code> (for example their gene expression), not
+features you computed yourself: <code>pipeML</code> builds them with
+<code>project()</code>, the same way as during the cross-validation.</p>
 </div>
 <div class="section level3">
 <h3 id="step-1---write-fit">Step 1 - Write <code>fit()</code><a class="anchor" aria-label="anchor" href="#step-1---write-fit"></a>
@@ -283,7 +284,7 @@ or tunable, not both. Each combination multiplies the running time.</li>
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span><span class="va">X_train</span>, target_var <span class="op">=</span> <span class="va">y_train</span>, task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
 <span>                    custom_features <span class="op">=</span> <span class="va">my_folds</span><span class="op">)</span></span>
 <span><span class="va">res</span><span class="op">$</span><span class="va">Custom_output</span>              <span class="co"># what fit() returned on all the training samples (+ Parameters)</span></span>
-<span><span class="va">pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">X_test</span>, target_var <span class="op">=</span> <span class="va">y_test</span><span class="op">)</span>     <span class="co"># X_test raw: project() is applied</span></span>
+<span><span class="va">pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">X_test</span>, target_var <span class="op">=</span> <span class="va">y_test</span><span class="op">)</span>     <span class="co"># X_test in the same format as X_train: project() builds the features</span></span>
 <span><span class="va">shap</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_shap_values.html">compute_shap_values</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span>                                  <span class="co"># on the features of the final model</span></span></code></pre></div>
 </div>
 <div class="section level3">
@@ -409,7 +410,7 @@ write it yourself.)</p>
 <span><span class="va">res_wgcna</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">Parameters</span>          <span class="co"># selected power</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/lengths.html" class="external-link">lengths</a></span><span class="op">(</span><span class="va">res_wgcna</span><span class="op">$</span><span class="va">Custom_output</span><span class="op">$</span><span class="va">modules</span><span class="op">)</span>    <span class="co"># genes per module of the final model</span></span>
 <span></span>
-<span><span class="va">pred_wgcna</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span><span class="va">res_wgcna</span>, <span class="va">X_test</span>, target_var <span class="op">=</span> <span class="va">y_test</span><span class="op">)</span>   <span class="co"># raw expression of the test samples</span></span>
+<span><span class="va">pred_wgcna</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span><span class="va">res_wgcna</span>, <span class="va">X_test</span>, target_var <span class="op">=</span> <span class="va">y_test</span><span class="op">)</span>   <span class="co"># gene expression of the test samples, as X_train</span></span>
 <span><span class="va">pred_wgcna</span><span class="op">$</span><span class="va">Performance</span></span></code></pre></div>
 <p>Notice why <code>fit()</code> returns more than the features:
 <code>project()</code> needs the genes, means, SDs and loadings learned

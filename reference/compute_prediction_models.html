@@ -83,8 +83,9 @@ selected model. See "Choosing a model from its test performance" in <code><a hre
 
 
 <dt id="arg-test-data">test_data<a class="anchor" aria-label="anchor" href="#arg-test-data"></a></dt>
-<dd><p>Data frame or matrix of the features of the test samples (samples in rows, features in columns); raw features if the models build their test
-features (see <code>custom_features</code> in <code><a href="train_models.html">train_models()</a></code>).</p></dd>
+<dd><p>Data frame or matrix of the test samples (samples in rows, features in columns), as <code>test_data</code>
+of <code><a href="compute_prediction.html">compute_prediction()</a></code>: the same kind of table as <code>features_train</code> (with <code>custom_features</code>,
+the input of the fold function, e.g. gene expression, not the features it built).</p></dd>
 
 
 <dt id="arg-target-var">target_var<a class="anchor" aria-label="anchor" href="#arg-target-var"></a></dt>

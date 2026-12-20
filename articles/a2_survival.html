@@ -605,6 +605,73 @@ Figure 2. Time-dependent AUC of the selected model on the test set.
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">res_survival</span>, test_data <span class="op">=</span> <span class="va">X_test</span>, time_var <span class="op">=</span> <span class="va">time_test</span>, event_var <span class="op">=</span> <span class="va">event_test</span>,</span>
 <span>                   eval_times <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">180</span>, <span class="fl">365</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">Time_metrics</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="reading-the-time-dependent-auc">
+<strong>Reading the time-dependent AUC</strong><a class="anchor" aria-label="anchor" href="#reading-the-time-dependent-auc"></a>
+</h3>
+<p>At a time <em>t</em>, the cases are the samples with an event by
+<em>t</em> and the controls those still event-free after <em>t</em>;
+AUC(t) is the probability that a case has a higher risk score than a
+control. Samples censored before <em>t</em> are not classified, and the
+others are reweighted for them (inverse probability of censoring
+weights). Where the C-index summarizes the whole follow-up, AUC(t) tells
+at which horizons the model is useful:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>What you see</th>
+<th>Conclusion</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Interval above 0.5</td>
+<td>Better than chance at that time</td>
+</tr>
+<tr class="even">
+<td>Interval includes 0.5</td>
+<td>No evidence of discrimination at that time</td>
+</tr>
+<tr class="odd">
+<td>High early, falling later</td>
+<td>The model identifies early events, not late ones</td>
+</tr>
+<tr class="even">
+<td>Low early, rising later</td>
+<td>The model captures long-term risk; early events depend on something
+else</td>
+</tr>
+<tr class="odd">
+<td>Flat</td>
+<td>Similar at every time; the C-index summarizes the model well</td>
+</tr>
+<tr class="even">
+<td>Wide intervals at late times</td>
+<td>Few events or few samples still followed: no conclusion</td>
+</tr>
+</tbody>
+</table>
+<p>AUC(t) measures ranking only: whether the predicted survival
+probabilities are right is measured by the Brier score at the same
+times.</p>
+<p>Possible next steps:</p>
+<ul>
+<li>Choose a clinically meaningful time where AUC(t) is high and give it
+in <code>eval_times</code>.</li>
+<li>Compare the risk groups at that time (<a href="#risk-groups-and-kaplan-meier-curves">Kaplan-Meier
+curves</a>).</li>
+<li>Compare with a clinical model (<code>baselines</code>, see the <a href="a7_model_checks.html">baselines article</a>) and with the other
+models (<code><a href="../reference/compute_prediction_models.html">compute_prediction_models()</a></code>, <a href="#compare-and-choose-the-models">below</a>): one model may be
+better early and another late.</li>
+<li>If a single time matters, a classification model of the event by
+that time (samples censored before it removed) gives calibrated
+probabilities and a decision threshold.</li>
+<li>Check that the shape of the curve holds in each cohort with
+<code><a href="../reference/compute_lodo.html">compute_lodo()</a></code> (see the <a href="a4_lodo.html">multi-cohort
+article</a>).</li>
+</ul>
 <p><code>Predictions</code> has one row per test sample: its risk score
 (<code>risk</code>, see below), its risk group (<code>group</code>, see
 <a href="#risk-groups-and-kaplan-meier-curves">Risk groups</a>) and its
@@ -618,6 +685,7 @@ observed <code>time</code> and <code>event</code>:</p>
 <span><span class="co">#&gt; 15 -383.7001  Low risk  567     1</span></span>
 <span><span class="co">#&gt; 17 -314.9167 High risk  613     1</span></span>
 <span><span class="co">#&gt; 24 -426.5415  Low risk  371     1</span></span></code></pre></div>
+</div>
 <div class="section level3">
 <h3 id="what-the-risk-score-means">
 <strong>What the risk score means</strong><a class="anchor" aria-label="anchor" href="#what-the-risk-score-means"></a>

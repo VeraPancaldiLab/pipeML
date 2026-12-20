@@ -354,7 +354,7 @@ Model interpretability
 - [`compute_shap_values()`](https://verapancaldilab.github.io/pipeML/reference/compute_shap_values.md)
   : Compute SHAP Values for Machine Learning Models
 - [`plot_shap_summary()`](https://verapancaldilab.github.io/pipeML/reference/plot_shap_summary.md)
-  : SHAP summary plot
+  : SHAP plots
 - [`compute_permutation_importance()`](https://verapancaldilab.github.io/pipeML/reference/compute_permutation_importance.md)
   : Permutation importance of the features of the final model
 - [`plot_partial_dependence()`](https://verapancaldilab.github.io/pipeML/reference/plot_partial_dependence.md)

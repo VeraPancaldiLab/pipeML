@@ -25,7 +25,12 @@ to `custom_features` of
 [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
 (or
 [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)),
-with the **raw input** of the method as features:
+with the input of the method as features (e.g. the gene expression for
+PCA, not the principal components). Give
+[`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+and [`predict()`](https://rdrr.io/r/stats/predict.html) the test samples
+in the same format: `pipeML` builds their features with what was learned
+on the training samples.
 
 ``` r
 
@@ -34,7 +39,7 @@ res <- train_models(features_train = expression_train,       # samples x genes
                     task_type = "classification",
                     positive_class = "R",
                     custom_features = prepare_pca_folds(n_components = 5))
-pred <- compute_prediction(res, expression_test, target_var = response_test)   # raw test samples
+pred <- compute_prediction(res, expression_test, target_var = response_test)   # samples x genes, as expression_train
 ```
 
 The arguments of each function are the parameters of its method (column

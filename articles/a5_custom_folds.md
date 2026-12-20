@@ -87,10 +87,11 @@ You write these two functions;
 | final model | all the training samples (with the selected tunable values) | \- |
 | [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md), [`predict()`](https://rdrr.io/r/stats/predict.html) | \- | the new samples, with what `fit()` learned on all the training samples |
 
-So the validation and test samples never influence the features, and the
-test samples are given to
+So the validation and test samples never influence the features. Give
 [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
-raw: their features are built the same way as during the
+the test samples in the same format as `features_train` (for example
+their gene expression), not features you computed yourself: `pipeML`
+builds them with `project()`, the same way as during the
 cross-validation.
 
 ### Step 1 - Write `fit()`
@@ -171,7 +172,7 @@ my_folds <- fold_features(fit, project, fixed = list(...), tunable = list(...))
 res <- train_models(X_train, target_var = y_train, task_type = "classification", positive_class = "R",
                     custom_features = my_folds)
 res$Custom_output              # what fit() returned on all the training samples (+ Parameters)
-pred <- compute_prediction(res, X_test, target_var = y_test)     # X_test raw: project() is applied
+pred <- compute_prediction(res, X_test, target_var = y_test)     # X_test in the same format as X_train: project() builds the features
 shap <- compute_shap_values(res)                                  # on the features of the final model
 ```
 
@@ -310,7 +311,7 @@ res_wgcna <- train_models(X_train, target_var = y_train, task_type = "classifica
 res_wgcna$Custom_output$Parameters          # selected power
 lengths(res_wgcna$Custom_output$modules)    # genes per module of the final model
 
-pred_wgcna <- compute_prediction(res_wgcna, X_test, target_var = y_test)   # raw expression of the test samples
+pred_wgcna <- compute_prediction(res_wgcna, X_test, target_var = y_test)   # gene expression of the test samples, as X_train
 pred_wgcna$Performance
 ```
 

@@ -30,11 +30,19 @@ evaluate_test_set(
 
 - test_data:
 
-  A data frame (or matrix) with the features of the test samples, in
-  rows. It must contain all the features of the model (raw features if
-  the model builds its test features, see `custom_features` in
-  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md));
-  other columns are ignored.
+  Data frame or matrix of the test samples (samples in rows, features in
+  columns): the same kind of table as `features_train` of
+  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md),
+  with the same columns; other columns are ignored. With
+  `custom_features` (e.g.
+  [`prepare_pca_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_pca_folds.md)),
+  give the table the fold function received at training (e.g. the gene
+  expression of the test samples), not the features it built (e.g. the
+  principal components):
+  [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+  builds them with what was learned on the training samples. If
+  `custom_features` has no `test` function, give the built features
+  instead.
 
 - target_var:
 

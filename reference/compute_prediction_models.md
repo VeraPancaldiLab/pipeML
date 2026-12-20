@@ -37,10 +37,12 @@ compute_prediction_models(
 
 - test_data:
 
-  Data frame or matrix of the features of the test samples (samples in
-  rows, features in columns); raw features if the models build their
-  test features (see `custom_features` in
-  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)).
+  Data frame or matrix of the test samples (samples in rows, features in
+  columns), as `test_data` of
+  [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md):
+  the same kind of table as `features_train` (with `custom_features`,
+  the input of the fold function, e.g. gene expression, not the features
+  it built).
 
 - target_var:
 

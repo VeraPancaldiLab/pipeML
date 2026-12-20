@@ -98,7 +98,7 @@ the training samples.
 <dd><p><code>"none"</code>: all the features are kept. <code>"auc"</code>: the 20 features with the largest univariate
 effect, |AUROC - 0.5| (survival: |C-index - 0.5|), so that features associated in either direction are kept.
 <code>"lasso"</code>: the features with a non-zero coefficient in a LASSO model (logistic, or Cox for survival) whose
-penalty is chosen by 5-fold cross-validation (<code><a href="https://rdrr.io/pkg/glmnet/man/cv.glmnet.html" class="external-link">glmnet::cv.glmnet()</a></code>, <code>lambda.min</code>).
+penalty is chosen by 5-fold cross-validation (<code><a href="https://glmnet.stanford.edu/reference/cv.glmnet.html" class="external-link">glmnet::cv.glmnet()</a></code>, <code>lambda.min</code>).
 <code>"boruta"</code> (classification only, needs the <span class="pkg">Boruta</span> package): the features confirmed or tentative in
 <code><a href="https://rdrr.io/pkg/Boruta/man/Boruta.html" class="external-link">Boruta::Boruta()</a></code>. If fewer than 2 features are kept, the 2 with the largest univariate effect are used,
 with a warning. Covariates are never removed.

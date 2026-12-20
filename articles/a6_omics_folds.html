@@ -93,15 +93,19 @@ features of the held-out samples with what was learned, and does the
 same for the final model and for new samples in
 <code><a href="../reference/compute_prediction.html">compute_prediction()</a></code> and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>. Give its
 result to <code>custom_features</code> of <code><a href="../reference/train_models.html">train_models()</a></code>
-(or <code><a href="../reference/compute_lodo.html">compute_lodo()</a></code>), with the <strong>raw input</strong> of
-the method as features:</p>
+(or <code><a href="../reference/compute_lodo.html">compute_lodo()</a></code>), with the input of the method as
+features (e.g. the gene expression for PCA, not the principal
+components). Give <code><a href="../reference/compute_prediction.html">compute_prediction()</a></code> and
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> the test samples in the same format:
+<code>pipeML</code> builds their features with what was learned on the
+training samples.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">expression_train</span>,       <span class="co"># samples x genes</span></span>
 <span>                    target_var <span class="op">=</span> <span class="va">response_train</span>,</span>
 <span>                    task_type <span class="op">=</span> <span class="st">"classification"</span>,</span>
 <span>                    positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
 <span>                    custom_features <span class="op">=</span> <span class="fu"><a href="../reference/prepare_pca_folds.html">prepare_pca_folds</a></span><span class="op">(</span>n_components <span class="op">=</span> <span class="fl">5</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">expression_test</span>, target_var <span class="op">=</span> <span class="va">response_test</span><span class="op">)</span>   <span class="co"># raw test samples</span></span></code></pre></div>
+<span><span class="va">pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">expression_test</span>, target_var <span class="op">=</span> <span class="va">response_test</span><span class="op">)</span>   <span class="co"># samples x genes, as expression_train</span></span></code></pre></div>
 <p>The arguments of each function are the parameters of its method
 (column “Parameters” below). Each one is either fixed or tunable:</p>
 <ul>

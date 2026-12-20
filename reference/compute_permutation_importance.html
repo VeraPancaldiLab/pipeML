@@ -80,8 +80,9 @@ faster than SHAP values.</p>
 <dt id="arg-test-data">test_data<a class="anchor" aria-label="anchor" href="#arg-test-data"></a></dt>
 <dd><p>Optional data frame of test samples (rows) and features (columns). If given, the importance is
 measured on these samples, which is recommended: on the training samples, a model that overfits relies on
-features that do not generalize. <code>NULL</code> (default): the training samples of the final model. The features
-of <code>test_data</code> are built as in <code><a href="compute_prediction.html">compute_prediction()</a></code>.</p></dd>
+features that do not generalize. <code>NULL</code> (default): the training samples of the final model. Same format as
+<code>test_data</code> of <code><a href="compute_prediction.html">compute_prediction()</a></code> (with <code>custom_features</code>, the input of the fold function,
+not the features it built).</p></dd>
 
 
 <dt id="arg-target-var">target_var<a class="anchor" aria-label="anchor" href="#arg-target-var"></a></dt>

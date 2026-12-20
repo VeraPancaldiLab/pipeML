@@ -38,6 +38,12 @@
   bands (`ROC`, classification) or the Kaplan-Meier curves of the risk
   groups of every model with their 95% confidence bands (`KM`,
   survival), and `Shuffle` with `shuffle_labels = TRUE`.
+- `plot_shap_summary(type = )` draws, besides the beeswarm plot
+  (default), a bar plot of the mean absolute SHAP values (`"bar"`), a
+  waterfall plot of one sample (`"waterfall"`, `sample`) and a
+  dependence plot of one feature (`"dependence"`, `feature`). The SHAP
+  article shows each one with its interpretation, and explains how to
+  read a partial dependence plot.
 - [`with_fold_processing()`](https://verapancaldilab.github.io/pipeML/reference/with_fold_processing.md)
   and
   [`prepare_test_features()`](https://verapancaldilab.github.io/pipeML/reference/prepare_test_features.md)

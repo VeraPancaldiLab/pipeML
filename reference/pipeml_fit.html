@@ -113,9 +113,9 @@ at training (see <code>custom_features</code> in <code><a href="train_models.htm
 
 
 <dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
-<dd><p>Data frame or matrix of the features of the new samples (samples in rows, features in columns), with the same columns as the training features
-(with <code>custom_features</code> and its <code>test</code> function, the raw features, from which the features are built
-as in <code><a href="compute_prediction.html">compute_prediction()</a></code>). Their outcome is not needed.</p></dd>
+<dd><p>Data frame or matrix of the new samples (samples in rows, features in columns), as <code>test_data</code>
+of <code><a href="compute_prediction.html">compute_prediction()</a></code>: the same kind of table as <code>features_train</code> (with <code>custom_features</code>,
+the input of the fold function, e.g. gene expression, not the features it built). Their outcome is not needed.</p></dd>
 
 
 <dt id="arg-metric">metric<a class="anchor" aria-label="anchor" href="#arg-metric"></a></dt>

@@ -20,13 +20,23 @@ average, a negative value below. SHAP values are in the units of the
 model output:
 
 - **Classification**: probability of the positive class. A SHAP value of
-  0.05 means the feature raised the predicted probability by 5%.
+  0.05 means the feature raised the predicted probability of the sample
+  by 5 percentage points (e.g. from 0.40 to 0.45).
 - **Survival**: risk score, where a higher score means the event is
   expected sooner (shorter survival). Positive values push towards a
-  higher risk. The scale of the risk score depends on the model (log of
-  the relative hazard for the Cox models, minus the predicted survival
-  time for the tree models; see the [survival
-  article](https://verapancaldilab.github.io/pipeML/articles/a2_survival.html#what-the-risk-score-means)).
+  higher risk. The unit depends on the model (see the [survival
+  article](https://verapancaldilab.github.io/pipeML/articles/a2_survival.html#what-the-risk-score-means)):
+  - Cox models (`cox_ph_survival`, `proportional_hazards_glmnet`,
+    stacked model): log of the relative hazard. A SHAP value of 0.7
+    multiplies the hazard of the sample by exp(0.7) ≈ 2.
+  - Parametric model (`survreg_flexsurv`): minus the linear predictor of
+    the model, on the log scale of the survival time.
+  - Tree models (`decision_tree_partykit`, `bag_tree_rpart`,
+    `rand_forest_aorsf`): minus the predicted survival time, in the unit
+    of the follow-up time. A SHAP value of 100 (days) means the feature
+    shortens the predicted survival of the sample by 100 days.
+
+  SHAP values of different survival models are therefore not comparable.
 
 `pipeML` estimates SHAP values with the `kernelshap` package (Kernel
 SHAP): for each sample, it measures how much including each feature
@@ -106,32 +116,84 @@ random: call [`set.seed()`](https://rdrr.io/r/base/Random.html) before
 [`compute_shap_values()`](https://verapancaldilab.github.io/pipeML/reference/compute_shap_values.md)
 to get the same values again.
 
-## **Feature importance across samples**
-
-The global importance of a feature is its mean absolute SHAP value
-across samples:
-
-``` r
-
-sort(colMeans(abs(shap)), decreasing = TRUE)
-#>     Bare.nuclei       Cell.size      Cell.shape    Cl.thickness     Bl.cromatin 
-#>    0.0885725949    0.0531432602    0.0526029774    0.0420101512    0.0347730603 
-#> Normal.nucleoli   Marg.adhesion    Epith.c.size         Mitoses 
-#>    0.0281697136    0.0206438944    0.0183742541    0.0004156724
-```
+## **SHAP plots**
 
 [`plot_shap_summary()`](https://verapancaldilab.github.io/pipeML/reference/plot_shap_summary.md)
-shows the most important features (`top_n`), with one point per sample:
-its SHAP value, coloured by its value of the feature. It shows both the
-importance of each feature and the direction of its effect (whether high
-values increase or decrease the prediction):
+draws four plots of the SHAP values, chosen with `type`. For more
+information about the interpretation of SHAP values, see this well
+detailed article by Aidan Cooper: [Explaining Machine Learning Models: A
+Non-Technical Guide to Interpreting SHAP
+Analyses](https://www.aidancooper.co.uk/a-non-technical-guide-to-interpreting-shap-analyses/)
+(2021).
+
+### Waterfall plot: one prediction
 
 ``` r
 
-plot_shap_summary(shap, top_n = 10)
+plot_shap_summary(shap, type = "waterfall", sample = 1, top_n = 5)
+```
+
+![](a3_shap_files/figure-html/unnamed-chunk-5-1.png)
+
+**Interpretation.** It explains the prediction of one sample (`sample`,
+a row name or number). It starts from the average prediction of the
+model (dashed line, `attr(shap, "baseline")`) and each bar adds the SHAP
+value of one feature, labelled with the sample’s value of the feature:
+red bars raise the prediction, blue bars lower it. The last bar ends at
+the prediction of the sample (solid line). Features outside the `top_n`
+largest are summed in one bar. It explains this sample only, not the
+model in general.
+
+### Bar plot: mean absolute SHAP value
+
+``` r
+
+plot_shap_summary(shap, type = "bar", top_n = 10)
 ```
 
 ![](a3_shap_files/figure-html/unnamed-chunk-6-1.png)
+
+Here the length of a bar is the mean absolute SHAP value of the feature
+across samples: how much, on average, the feature moves the prediction,
+in the units of the model output. Longer bars are more important
+features. It says nothing about the direction of the effect.
+
+### Beeswarm plot
+
+``` r
+
+plot_shap_summary(shap, type = "beeswarm", top_n = 10)
+```
+
+![](a3_shap_files/figure-html/unnamed-chunk-7-1.png)
+
+In this plot, features are sorted by importance, as in the bar plot.
+Each point is a sample: its position is its SHAP value (right: the
+feature raises the prediction, left: lowers it), and its colour its
+value of the feature (red high, blue low). Here, high values of
+`Bare.nuclei` (red points on the right) raise the predicted probability
+of the positive class. Points of the same colour spread horizontally
+show that the effect of the feature depends on the other features
+(interactions).
+
+### Dependence plot
+
+``` r
+
+plot_shap_summary(shap, type = "dependence", feature = "Bare.nuclei")
+```
+
+![](a3_shap_files/figure-html/unnamed-chunk-8-1.png)
+
+Again, each point is a sample: the value of the feature (x) against its
+SHAP value (y). The shape of the cloud is the shape of the effect
+learned by the model (linear, threshold, plateau…); the value where it
+crosses 0 separates values that lower and raise the prediction. A
+vertical spread at the same feature value comes from interactions with
+other features.
+
+Remember,SHAP values describe what the model learned from its training
+data, not cause and effect!
 
 ## **Permutation importance**
 
@@ -177,7 +239,18 @@ its range (`grid_size` quantiles of its training values, 20 by default).
 plot_partial_dependence(res, features = c("Cl.thickness", "Bare.nuclei"))
 ```
 
-![](a3_shap_files/figure-html/unnamed-chunk-8-1.png)
+![](a3_shap_files/figure-html/unnamed-chunk-10-1.png)
+
+The y axis is the mean prediction of the training samples (probability
+of the positive class; risk score for survival) when every sample is
+given the value of the x axis for that feature. A rising line means that
+higher values of the feature raise the prediction, a flat line that the
+model does not use the feature in that range; the vertical distance
+between two points is the average change in prediction between those two
+values. The ticks at the bottom show the values of the training samples:
+where there are few, the curve is less reliable. Unlike the SHAP
+dependence plot, it shows the average effect only, not the spread
+between samples.
 
 ## **Survival models**
 

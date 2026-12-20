@@ -79,9 +79,12 @@ positive class and the decision threshold are taken from it.</p></dd>
 
 
 <dt id="arg-test-data">test_data<a class="anchor" aria-label="anchor" href="#arg-test-data"></a></dt>
-<dd><p>A data frame (or matrix) with the features of the test samples, in rows. It must contain all the
-features of the model (raw features if the model builds its test features, see <code>custom_features</code> in
-<code><a href="train_models.html">train_models()</a></code>); other columns are ignored.</p></dd>
+<dd><p>Data frame or matrix of the test samples (samples in rows, features in columns): the same kind of
+table as <code>features_train</code> of <code><a href="train_models.html">train_models()</a></code>, with the same columns; other columns are ignored. With
+<code>custom_features</code> (e.g. <code><a href="prepare_pca_folds.html">prepare_pca_folds()</a></code>), give the table the fold function received at training
+(e.g. the gene expression of the test samples), not the features it built (e.g. the principal components):
+<code>compute_prediction()</code> builds them with what was learned on the training samples. If
+<code>custom_features</code> has no <code>test</code> function, give the built features instead.</p></dd>
 
 
 <dt id="arg-target-var">target_var<a class="anchor" aria-label="anchor" href="#arg-target-var"></a></dt>

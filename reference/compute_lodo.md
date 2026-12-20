@@ -36,7 +36,8 @@ compute_lodo(
 - features:
 
   Data frame or matrix of numeric features (rows = samples of all
-  cohorts, columns = features), with the covariate columns if
+  cohorts, columns = features; with `custom_features`, the input of the
+  fold function, e.g. gene expression), with the covariate columns if
   `covariates` is given. Missing values are allowed with
   `impute = "median"`.
 
@@ -109,7 +110,7 @@ compute_lodo(
   direction are kept. `"lasso"`: the features with a non-zero
   coefficient in a LASSO model (logistic, or Cox for survival) whose
   penalty is chosen by 5-fold cross-validation
-  ([`glmnet::cv.glmnet()`](https://rdrr.io/pkg/glmnet/man/cv.glmnet.html),
+  ([`glmnet::cv.glmnet()`](https://glmnet.stanford.edu/reference/cv.glmnet.html),
   `lambda.min`). `"boruta"` (classification only, needs the Boruta
   package): the features confirmed or tentative in
   [`Boruta::Boruta()`](https://rdrr.io/pkg/Boruta/man/Boruta.html). If

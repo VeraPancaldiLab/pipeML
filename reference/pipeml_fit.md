@@ -61,12 +61,12 @@ autoplot(object, metric = "AUROC", ...)
 
 - newdata:
 
-  Data frame or matrix of the features of the new samples (samples in
-  rows, features in columns), with the same columns as the training
-  features (with `custom_features` and its `test` function, the raw
-  features, from which the features are built as in
-  [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)).
-  Their outcome is not needed.
+  Data frame or matrix of the new samples (samples in rows, features in
+  columns), as `test_data` of
+  [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md):
+  the same kind of table as `features_train` (with `custom_features`,
+  the input of the fold function, e.g. gene expression, not the features
+  it built). Their outcome is not needed.
 
 - metric:
 

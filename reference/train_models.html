@@ -104,7 +104,8 @@ depend on the other samples do not leak information from the validation samples.
 
 <dl><dt id="arg-features-train">features_train<a class="anchor" aria-label="anchor" href="#arg-features-train"></a></dt>
 <dd><p>A data frame (or matrix) of numeric features, with samples in rows and features in columns
-(with <code>custom_features</code>, the raw data from which the fold function builds the features). Covariate columns
+(with <code>custom_features</code>, the input of the fold function, e.g. gene expression, from which it builds the
+features in each fold). Covariate columns
 named in <code>covariates</code> can be of any type. Missing values stop the training unless <code>impute =
   "median"</code>.</p></dd>
 
@@ -238,10 +239,10 @@ used as they are.</p></dd>
 <dd><p>Features built inside each fold, so that features depending on the other samples are
 learned on the training samples of each fold only. Either a fold construction function, or a list with:</p><ul><li><p><code>build</code>: the fold construction function (see below);</p></li>
 <li><p><code>test</code> (optional): a function <code>function(custom_output, test_data)</code> building the features of new
-samples from their raw features, with the custom output of <code>build</code> learned on all training samples
-(e.g. <code><a href="https://verapancaldilab.github.io/multideconv/reference/replicate_deconvolution_subgroups.html" class="external-link">multideconv::replicate_deconvolution_subgroups</a></code>). It is stored with the selected model
-(<code>$Model$Test_features</code>), so that <code><a href="compute_prediction.html">compute_prediction()</a></code> receives the raw features of the test
-samples;</p></li>
+samples from a table in the same format as <code>features_train</code>, with the custom output of <code>build</code>
+learned on all training samples (e.g. <code><a href="https://verapancaldilab.github.io/multideconv/reference/replicate_deconvolution_subgroups.html" class="external-link">multideconv::replicate_deconvolution_subgroups</a></code>). It is stored
+with the selected model (<code>$Model$Test_features</code>), so that <code><a href="compute_prediction.html">compute_prediction()</a></code> is given the test
+samples in the same format as <code>features_train</code> (e.g. gene expression) and builds their features itself;</p></li>
 <li><p><code>fixed</code>: list of arguments of <code>build</code> fixed across cross-validation and final training;</p></li>
 <li><p><code>tunable</code>: list of arguments of <code>build</code> tuned as hyperparameters (candidate values);</p></li>
 <li><p><code>cohort_arg</code>: name of an argument of <code>build</code> that receives <code>batch_var</code>.</p></li>
@@ -287,7 +288,7 @@ very different ranges for it.</p></dd>
 the same features in the test samples. <code>"none"</code>: all the features are kept. <code>"auc"</code>: the 20 features with the largest univariate
 effect, |AUROC - 0.5| (survival: |C-index - 0.5|), so that features associated in either direction are kept.
 <code>"lasso"</code>: the features with a non-zero coefficient in a LASSO model (logistic, or Cox for survival) whose
-penalty is chosen by 5-fold cross-validation (<code><a href="https://rdrr.io/pkg/glmnet/man/cv.glmnet.html" class="external-link">glmnet::cv.glmnet()</a></code>, <code>lambda.min</code>).
+penalty is chosen by 5-fold cross-validation (<code><a href="https://glmnet.stanford.edu/reference/cv.glmnet.html" class="external-link">glmnet::cv.glmnet()</a></code>, <code>lambda.min</code>).
 <code>"boruta"</code> (classification only, needs the <span class="pkg">Boruta</span> package): the features confirmed or tentative in
 <code><a href="https://rdrr.io/pkg/Boruta/man/Boruta.html" class="external-link">Boruta::Boruta()</a></code>. If fewer than 2 features are kept, the 2 with the largest univariate effect are used,
 with a warning. Covariates are never removed.

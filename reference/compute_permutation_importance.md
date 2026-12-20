@@ -34,9 +34,10 @@ compute_permutation_importance(
   given, the importance is measured on these samples, which is
   recommended: on the training samples, a model that overfits relies on
   features that do not generalize. `NULL` (default): the training
-  samples of the final model. The features of `test_data` are built as
-  in
-  [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md).
+  samples of the final model. Same format as `test_data` of
+  [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+  (with `custom_features`, the input of the fold function, not the
+  features it built).
 
 - target_var:
 

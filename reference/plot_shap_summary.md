@@ -1,15 +1,33 @@
-# SHAP summary plot
+# SHAP plots
 
-One row per feature, sorted by mean absolute SHAP value (global
-importance), with one point per sample: its SHAP value (impact on the
-model output) coloured by its value of the feature (from low, blue, to
-high, red). It shows both how much each feature matters and in which
-direction.
+Plots of the SHAP values of
+[`compute_shap_values()`](https://verapancaldilab.github.io/pipeML/reference/compute_shap_values.md):
+
+- `"beeswarm"` (default): one row per feature, sorted by mean absolute
+  SHAP value, with one point per sample: its SHAP value coloured by its
+  value of the feature (from low, blue, to high, red). It shows both how
+  much each feature matters and in which direction.
+
+- `"bar"`: mean absolute SHAP value of each feature (global importance,
+  without direction).
+
+- `"waterfall"`: one sample. Starting from the average prediction of the
+  model, each bar adds the SHAP value of one feature (red: raises the
+  prediction, blue: lowers it) until the prediction of the sample.
+
+- `"dependence"`: one feature. Its value (x) against its SHAP value (y),
+  one point per sample: the shape of its effect on the prediction.
 
 ## Usage
 
 ``` r
-plot_shap_summary(shap_values, top_n = 20)
+plot_shap_summary(
+  shap_values,
+  top_n = 20,
+  type = c("beeswarm", "bar", "waterfall", "dependence"),
+  sample = 1,
+  feature = NULL
+)
 ```
 
 ## Arguments
@@ -21,8 +39,23 @@ plot_shap_summary(shap_values, top_n = 20)
 
 - top_n:
 
-  Integer. Number of features shown (the most important ones). Default:
-  20.
+  Integer. Number of features shown (the most important ones; in a
+  waterfall plot, the largest SHAP values of the sample, the others
+  summed in one bar). Default: 20.
+
+- type:
+
+  Character. `"beeswarm"`, `"bar"`, `"waterfall"` or `"dependence"`.
+
+- sample:
+
+  Character or integer. Waterfall plot: name (row name of `shap_values`)
+  or row number of the sample. Default: the first sample.
+
+- feature:
+
+  Character. Dependence plot: name of the feature. Default: the most
+  important feature.
 
 ## Value
 
@@ -48,5 +81,11 @@ shap <- compute_shap_values(res)
 #> SHAP analysis finished! 
 #> 
 plot_shap_summary(shap, top_n = 10)
+
+plot_shap_summary(shap, type = "bar")
+
+plot_shap_summary(shap, type = "waterfall", sample = 1)
+
+plot_shap_summary(shap, type = "dependence", feature = "Cl.thickness")
 
 ```
