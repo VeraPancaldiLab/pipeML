@@ -33,7 +33,8 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::pkgdown, local::.
+          # BH pinned: BH 1.93.0-1 (CRAN, 2026-12-14) does not compile with the Boost patch of BiocParallel 1.46.0
+          extra-packages: any::pkgdown, local::., BH@1.90.0-1
           needs: website
 
       # pkgdown renders every .md file of the root folder (it ignores .Rbuildignore):
