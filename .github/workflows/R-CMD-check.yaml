@@ -42,8 +42,9 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          # BH pinned: BH 1.93.0-1 (CRAN, 2026-12-14) does not compile with the Boost patch of BiocParallel 1.46.0
-          extra-packages: any::rcmdcheck, BH@1.90.0-1
+          # BH pinned: BH 1.93.0-1 (CRAN, 2026-12-14) does not compile with the Boost patch of BiocParallel 1.46.0.
+          # url:: because BH@1.90.0-1 gives a pak dependency conflict with the RSPM repository
+          extra-packages: any::rcmdcheck, url::https://cran.r-project.org/src/contrib/Archive/BH/BH_1.90.0-1.tar.gz
           needs: check
 
       - uses: r-lib/actions/check-r-package@v2
