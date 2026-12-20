@@ -32,6 +32,8 @@ baseline models and shuffled labels
   : Predict test samples with several of the trained models
 - [`select_model()`](https://verapancaldilab.github.io/pipeML/reference/select_model.md)
   : Use another of the trained models
+- [`compute_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/compute_label_shuffle.md)
+  : Train the models again on shuffled training labels, after training
 - [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md)
   : Plot the comparison with the baseline models
 

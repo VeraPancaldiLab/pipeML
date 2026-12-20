@@ -32,8 +32,8 @@ select_model(x, model)
 
 - model:
 
-  Name of the model to use, one of `names(res$ML_Models)` (e.g. `"RF"`,
-  or `"STACK"` for the stacked ensemble), in any case.
+  Character. Name of the model to use, one of `names(res$ML_Models)`
+  (e.g. `"RF"`, or `"STACK"` for the stacked ensemble), in any case.
 
 ## Value
 

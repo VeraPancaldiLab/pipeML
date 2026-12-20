@@ -56,29 +56,30 @@ prepare_differential_TFs_folds(
 
 - method:
 
-  Differential expression method: `"limma"` (default; log expression,
-  e.g. log2(TPM + 1)), `"voom"` (limma-voom with TMM factors, as
-  `run_deg_analysis()` of BioinfoTools), `"edgeR"` or `"DESeq2"` (these
-  three take raw counts; see
+  Character. Differential expression method: `"limma"` (default; log
+  expression, e.g. log2(TPM + 1)), `"voom"` (limma-voom with TMM
+  factors, as `run_deg_analysis()` of BioinfoTools), `"edgeR"` or
+  `"DESeq2"` (these three take raw counts; see
   [`prepare_deg_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_deg_folds.md)).
 
 - statistic:
 
-  decoupleR statistic: `"consensus"` (default), `"ulm"`, `"mlm"`,
-  `"wmean"`, `"wsum"`, `"viper"`, `"aucell"`, `"udt"`, `"mdt"`, `"ora"`
-  or `"fgsea"`.
+  Character. decoupleR statistic: `"consensus"` (default), `"ulm"`,
+  `"mlm"`, `"wmean"`, `"wsum"`, `"viper"`, `"aucell"`, `"udt"`, `"mdt"`,
+  `"ora"` or `"fgsea"`.
 
 - n_tfs:
 
-  Number of TFs kept (smallest p-values). Default 20.
+  Integer. Number of TFs kept (smallest p-values). Default 20.
 
 - n_perm:
 
-  Number of permutations of the null distribution. Default 1000.
+  Integer. Number of permutations of the null distribution. Default
+  1000.
 
 - min_size:
 
-  Minimum number of targets of a TF among the genes. Default 5.
+  Integer. Minimum number of targets of a TF among the genes. Default 5.
 
 - tunable:
 
@@ -105,6 +106,9 @@ and CollecTRI in each fold; `"ulm"` about 15 s. The normalized wsum of
 change slightly between calls unless
 [`set.seed()`](https://rdrr.io/r/base/Random.html) is called before.
 `"gsva"` is not offered: it scores a sample against the other samples.
+
+The features are gene expression, samples x genes: log scale for
+`method = "limma"`, raw counts otherwise.
 
 ## Examples
 

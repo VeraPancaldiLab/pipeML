@@ -592,34 +592,36 @@ With many features, few samples and many models, the best model can
 reach a high cross-validation AUROC on noise. With
 `shuffle_labels = TRUE`,
 [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
-trains the models again 100 times after shuffling the training labels
-(within each cohort when `batch_var` is given): all the models, the
-tuning and the selection. Shuffled labels carry no information, so these
-runs show what the whole pipeline reaches by chance.
+trains the models again `n_shuffles` times (default 100) after shuffling
+the training labels (within each cohort when `batch_var` is given): all
+the models, the tuning and the selection. Shuffled labels carry no
+information, so these runs show what the whole pipeline reaches by
+chance.
 [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
 then also predicts the test samples with the model selected in each
 shuffle. Each shuffle takes the time of one training, so here the model
-is LASSO only:
+is LASSO only and 20 shuffles are used:
 
 ``` r
 
 set.seed(3)
 res_lasso <- train_models(features_train = X_train, target_var = y_train,
                           task_type = "classification", positive_class = "1",
-                          methods = "LASSO", k_folds = 3, n_rep = 1, shuffle_labels = TRUE)
+                          methods = "LASSO", k_folds = 3, n_rep = 1, shuffle_labels = TRUE, n_shuffles = 20)
 pred_lasso <- compute_prediction(res_lasso, X_test, target_var = y_test)
 pred_lasso$Label_shuffle$Summary
 #>       Metric  Observed Null_mean    Null_SD Null_lower Null_median Null_upper
-#> 1   CV_AUROC 0.9955715 0.5231379 0.02247493 0.50000000   0.5201231  0.5823484
-#> 2 Test_AUROC 0.9936320 0.5052613 0.24684238 0.03942413   0.5000000  0.9737127
+#> 1   CV_AUROC 0.9955715 0.5258144 0.02164808  0.5000000   0.5244574  0.5580891
+#> 2 Test_AUROC 0.9936320 0.4818374 0.26510438  0.0260897   0.5000000  0.9488334
 #>       Pvalue
-#> 1 0.00990099
-#> 2 0.00990099
+#> 1 0.04761905
+#> 2 0.04761905
 ```
 
-`Pvalue = (1 + number of shuffles with an AUROC >= the observed one) / (100 + 1)`,
-so it cannot be below 1/101. `Null_mean`, `Null_SD` and the percentiles
-describe the AUROC reached on shuffled labels.
+`Pvalue = (1 + number of shuffles with an AUROC >= the observed one) / (n_shuffles + 1)`,
+so it cannot be below `1 / (n_shuffles + 1)` (1/101 with 100 shuffles).
+`Null_mean`, `Null_SD` and the percentiles describe the AUROC reached on
+shuffled labels.
 [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md)
 draws them:
 
@@ -638,6 +640,22 @@ with the real labels (blue).
 With 9 features and one model, the AUROC on shuffled labels stays close
 to 0.5. With thousands of omics features and 16 models it can move well
 above 0.5, and the observed AUROC must be read against it.
+
+If the model was trained with `shuffle_labels = FALSE` (for a first look
+at the results),
+[`compute_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/compute_label_shuffle.md)
+adds the shuffles later without training it again. It takes the trained
+model and the same training features, and returns the model with
+`$Label_shuffle`, as if
+[`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+had been called with `shuffle_labels = TRUE`:
+
+``` r
+
+res <- compute_label_shuffle(res, X_train, n_shuffles = 100)
+pred <- compute_prediction(res, X_test, target_var = y_test)
+plot_baselines(pred)$Shuffle
+```
 
 To compare the model with clinical variables or a published signature,
 see the [baselines

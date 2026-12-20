@@ -87,22 +87,22 @@ with the training profiles, <code><a href="https://rdrr.io/pkg/RaCInG/man/comput
 
 
 <dl><dt id="arg-deconv">deconv<a class="anchor" aria-label="anchor" href="#arg-deconv"></a></dt>
-<dd><p>Cell fractions of the samples (one composition, e.g. quanTIseq), samples x cell types, with the
+<dd><p>Matrix or data frame of cell fractions of the samples (one composition, e.g. quanTIseq), samples x cell types, with the
 sample names as row names: it must include the new samples given to <code><a href="compute_prediction.html">compute_prediction()</a></code>. Or a function
 of the TPM (samples x genes) returning them, computed sample by sample (e.g. quanTIseq).</p></dd>
 
 
 <dt id="arg-cc-network">cc_network<a class="anchor" aria-label="anchor" href="#arg-cc-network"></a></dt>
-<dd><p>Ligand-receptor network (<code>source_genesymbol</code>, <code>target_genesymbol</code>); <code>NULL</code>:
+<dd><p>Data frame, ligand-receptor network with columns <code>source_genesymbol</code>, <code>target_genesymbol</code>; <code>NULL</code>:
 RaCInG's default (OmniPath curated, cached).</p></dd>
 
 
 <dt id="arg-expr-threshold">expr_threshold<a class="anchor" aria-label="anchor" href="#arg-expr-threshold"></a></dt>
-<dd><p>Minimum expression (TPM) of a ligand and a receptor in the cell type profiles. Default 10.</p></dd>
+<dd><p>Number. Minimum expression (TPM) of a ligand and a receptor in the cell type profiles. Default 10.</p></dd>
 
 
 <dt id="arg-zero-threshold">zero_threshold<a class="anchor" aria-label="anchor" href="#arg-zero-threshold"></a></dt>
-<dd><p>A feature is dropped if it is zero in this fraction of the training samples or more.
+<dd><p>Number between 0 and 1. A feature is dropped if it is zero in this fraction of the training samples or more.
 Default 1 (features zero in all the training samples).</p></dd>
 
 

@@ -85,13 +85,13 @@ of <code>test_data</code> are built as in <code><a href="compute_prediction.html
 
 
 <dt id="arg-target-var">target_var<a class="anchor" aria-label="anchor" href="#arg-target-var"></a></dt>
-<dd><p>Classification with <code>test_data</code>: outcome of the test samples (the positive class is the
+<dd><p>Character, factor or numeric vector. Classification with <code>test_data</code>: class of each test sample, in the order of its rows (the positive class is the
 one given to <code><a href="train_models.html">train_models()</a></code>).</p></dd>
 
 
 <dt id="arg-time-var-event-var">time_var, event_var<a class="anchor" aria-label="anchor" href="#arg-time-var-event-var"></a></dt>
-<dd><p>Survival with <code>test_data</code>: follow-up time and event (1 = event, 0 = censored) of
-the test samples.</p></dd>
+<dd><p>Numeric vectors. Survival with <code>test_data</code>: follow-up time and event (1 = event, 0 = censored) of
+the test samples, in the order of the rows of <code>test_data</code>.</p></dd>
 
 
 <dt id="arg-n-rep">n_rep<a class="anchor" aria-label="anchor" href="#arg-n-rep"></a></dt>

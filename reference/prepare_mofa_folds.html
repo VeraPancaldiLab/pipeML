@@ -86,12 +86,12 @@ does not depend on the others. Missing values are allowed (left out of the sums)
 
 
 <dl><dt id="arg-views">views<a class="anchor" aria-label="anchor" href="#arg-views"></a></dt>
-<dd><p>Named list of column names of the features, one element per view (e.g.
+<dd><p>Named list of character vectors: column names of the features, one element per view (e.g.
 <code>list(rna = genes, methylation = cpgs)</code>). Default: one view with all the features.</p></dd>
 
 
 <dt id="arg-n-factors">n_factors<a class="anchor" aria-label="anchor" href="#arg-n-factors"></a></dt>
-<dd><p>Maximum number of factors (MOFA drops the factors that explain little variance). Default 10.</p></dd>
+<dd><p>Integer. Maximum number of factors (MOFA drops the factors that explain little variance). Default 10.</p></dd>
 
 
 <dt id="arg-scale-views">scale_views<a class="anchor" aria-label="anchor" href="#arg-scale-views"></a></dt>
@@ -109,6 +109,10 @@ FALSE.</p></dd>
     <p>The <code>custom_features</code> argument of <code><a href="train_models.html">train_models()</a></code> (see <code><a href="fold_features.html">fold_features()</a></code>). The custom
 output of the final model has <code>features</code>, <code>weights</code> (features x factors), <code>center</code>,
 <code>scale</code>, <code>precision</code> and <code>Z</code> (MOFA's factors of the training samples).</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The features are numeric, samples x features (all the views side by side).</p>
     </div>
 
     <div class="section level2">

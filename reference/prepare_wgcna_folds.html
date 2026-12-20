@@ -77,17 +77,18 @@ training samples; the other samples are projected on them. Requires the WGCNA pa
 
 
 <dl><dt id="arg-power">power<a class="anchor" aria-label="anchor" href="#arg-power"></a></dt>
-<dd><p>Soft-thresholding power. <code>NULL</code>: the lowest power whose scale-free fit R^2 reaches 0.85 on the
+<dd><p>Number or <code>NULL</code>. Soft-thresholding power. <code>NULL</code>: the lowest power whose scale-free fit R^2 reaches 0.85 on the
 training samples (<code><a href="https://rdrr.io/pkg/WGCNA/man/pickSoftThreshold.html" class="external-link">WGCNA::pickSoftThreshold()</a></code>), or the best one if none does. Default 6.</p></dd>
 
 
 <dt id="arg-n-genes">n_genes<a class="anchor" aria-label="anchor" href="#arg-n-genes"></a></dt>
-<dd><p>Number of most variable genes (in the training samples) used to build the network. Default 5000.</p></dd>
+<dd><p>Integer. Number of most variable genes (in the training samples) used to build the network. Default 5000.</p></dd>
 
 
 <dt id="arg-min-module-size-merge-cut-height-deep-split-network-type">min_module_size, merge_cut_height, deep_split, network_type<a class="anchor" aria-label="anchor" href="#arg-min-module-size-merge-cut-height-deep-split-network-type"></a></dt>
 <dd><p>Arguments of <code><a href="https://rdrr.io/pkg/WGCNA/man/blockwiseModules.html" class="external-link">WGCNA::blockwiseModules()</a></code>
-(<code>minModuleSize</code>, <code>mergeCutHeight</code>, <code>deepSplit</code>, <code>networkType</code>). Defaults 30, 0.25, 2 and
+(<code>minModuleSize</code>, <code>mergeCutHeight</code>, <code>deepSplit</code>, <code>networkType</code>): numbers, <code>network_type</code>
+character. Defaults 30, 0.25, 2 and
 <code>"signed"</code>.</p></dd>
 
 

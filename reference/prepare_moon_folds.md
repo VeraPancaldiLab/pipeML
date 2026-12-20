@@ -59,8 +59,8 @@ prepare_moon_folds(
 
 - tf_network:
 
-  Regulons used for the TF activities (`"CollecTRI"` or `source`,
-  `target`, `mor`). Default: `network`.
+  Regulons used for the TF activities: `"CollecTRI"` or a data frame
+  with columns `source`, `target`, `mor`. Default: `network`.
 
 - method, statistic, n_perm, min_size:
 
@@ -73,16 +73,16 @@ prepare_moon_folds(
 
 - n_tfs:
 
-  Number of TF anchors. Default 20.
+  Integer. Number of TF anchors. Default 20.
 
 - n_nodes:
 
-  Number of upstream nodes kept. Default 20.
+  Integer. Number of upstream nodes kept. Default 20.
 
 - n_steps:
 
-  Number of steps upstream of the anchors (`n_layers` of `moon()`).
-  Default 7, as CellTBool.
+  Integer. Number of steps upstream of the anchors (`n_layers` of
+  `moon()`). Default 7, as CellTBool.
 
 - tunable:
 
@@ -106,6 +106,9 @@ the contrast on all the training samples) and the compressed network.
 One `moon()` run per sample, in each fold and for new samples; with
 `statistic = "consensus"`, the permutations take about 90 s per fold for
 1000 permutations and 5000 genes (`"ulm"`: about 15 s).
+
+The features are gene expression, samples x genes: log scale for
+`method = "limma"`, raw counts otherwise.
 
 ## Examples
 

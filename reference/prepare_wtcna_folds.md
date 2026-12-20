@@ -32,9 +32,11 @@ prepare_wtcna_folds(
   clustering_method:
 
   Arguments of
-  [`CellTFusion::compute.WTCNA()`](https://verapancaldilab.github.io/CellTFusion/reference/compute.WTCNA.html).
-  Defaults 5, 0.9, `"spearman"`, `NULL` (chosen on the training
-  samples), `"signed"` and `"ward.D2"`.
+  [`CellTFusion::compute.WTCNA()`](https://verapancaldilab.github.io/CellTFusion/reference/compute.WTCNA.html):
+  `corr_type`, `network_type` and `clustering_method` character, the
+  others numbers (`soft_power` may be `NULL`). Defaults 5, 0.9,
+  `"spearman"`, `NULL` (chosen on the training samples), `"signed"` and
+  `"ward.D2"`.
 
 - tunable:
 

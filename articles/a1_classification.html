@@ -869,30 +869,32 @@ it on a new cohort.</li>
 <p>With many features, few samples and many models, the best model can
 reach a high cross-validation AUROC on noise. With
 <code>shuffle_labels = TRUE</code>, <code><a href="../reference/train_models.html">train_models()</a></code> trains
-the models again 100 times after shuffling the training labels (within
-each cohort when <code>batch_var</code> is given): all the models, the
-tuning and the selection. Shuffled labels carry no information, so these
-runs show what the whole pipeline reaches by chance.
-<code><a href="../reference/compute_prediction.html">compute_prediction()</a></code> then also predicts the test samples
-with the model selected in each shuffle. Each shuffle takes the time of
-one training, so here the model is LASSO only:</p>
+the models again <code>n_shuffles</code> times (default 100) after
+shuffling the training labels (within each cohort when
+<code>batch_var</code> is given): all the models, the tuning and the
+selection. Shuffled labels carry no information, so these runs show what
+the whole pipeline reaches by chance. <code><a href="../reference/compute_prediction.html">compute_prediction()</a></code>
+then also predicts the test samples with the model selected in each
+shuffle. Each shuffle takes the time of one training, so here the model
+is LASSO only and 20 shuffles are used:</p>
 <div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
 <span><span class="va">res_lasso</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">X_train</span>, target_var <span class="op">=</span> <span class="va">y_train</span>,</span>
 <span>                          task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"1"</span>,</span>
-<span>                          methods <span class="op">=</span> <span class="st">"LASSO"</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>, shuffle_labels <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span>                          methods <span class="op">=</span> <span class="st">"LASSO"</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>, shuffle_labels <span class="op">=</span> <span class="cn">TRUE</span>, n_shuffles <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
 <span><span class="va">pred_lasso</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span><span class="va">res_lasso</span>, <span class="va">X_test</span>, target_var <span class="op">=</span> <span class="va">y_test</span><span class="op">)</span></span>
 <span><span class="va">pred_lasso</span><span class="op">$</span><span class="va">Label_shuffle</span><span class="op">$</span><span class="va">Summary</span></span>
 <span><span class="co">#&gt;       Metric  Observed Null_mean    Null_SD Null_lower Null_median Null_upper</span></span>
-<span><span class="co">#&gt; 1   CV_AUROC 0.9955715 0.5231379 0.02247493 0.50000000   0.5201231  0.5823484</span></span>
-<span><span class="co">#&gt; 2 Test_AUROC 0.9936320 0.5052613 0.24684238 0.03942413   0.5000000  0.9737127</span></span>
+<span><span class="co">#&gt; 1   CV_AUROC 0.9955715 0.5258144 0.02164808  0.5000000   0.5244574  0.5580891</span></span>
+<span><span class="co">#&gt; 2 Test_AUROC 0.9936320 0.4818374 0.26510438  0.0260897   0.5000000  0.9488334</span></span>
 <span><span class="co">#&gt;       Pvalue</span></span>
-<span><span class="co">#&gt; 1 0.00990099</span></span>
-<span><span class="co">#&gt; 2 0.00990099</span></span></code></pre></div>
-<p><code>Pvalue = (1 + number of shuffles with an AUROC &gt;= the observed one) / (100 + 1)</code>,
-so it cannot be below 1/101. <code>Null_mean</code>,
-<code>Null_SD</code> and the percentiles describe the AUROC reached on
-shuffled labels. <code><a href="../reference/plot_baselines.html">plot_baselines()</a></code> draws them:</p>
+<span><span class="co">#&gt; 1 0.04761905</span></span>
+<span><span class="co">#&gt; 2 0.04761905</span></span></code></pre></div>
+<p><code>Pvalue = (1 + number of shuffles with an AUROC &gt;= the observed one) / (n_shuffles + 1)</code>,
+so it cannot be below <code>1 / (n_shuffles + 1)</code> (1/101 with 100
+shuffles). <code>Null_mean</code>, <code>Null_SD</code> and the
+percentiles describe the AUROC reached on shuffled labels.
+<code><a href="../reference/plot_baselines.html">plot_baselines()</a></code> draws them:</p>
 <div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_baselines.html">plot_baselines</a></span><span class="op">(</span><span class="va">pred_lasso</span><span class="op">)</span><span class="op">$</span><span class="va">Shuffle</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
@@ -904,6 +906,16 @@ with the real labels (blue).
 <p>With 9 features and one model, the AUROC on shuffled labels stays
 close to 0.5. With thousands of omics features and 16 models it can move
 well above 0.5, and the observed AUROC must be read against it.</p>
+<p>If the model was trained with <code>shuffle_labels = FALSE</code>
+(for a first look at the results), <code><a href="../reference/compute_label_shuffle.html">compute_label_shuffle()</a></code>
+adds the shuffles later without training it again. It takes the trained
+model and the same training features, and returns the model with
+<code>$Label_shuffle</code>, as if <code><a href="../reference/train_models.html">train_models()</a></code> had been
+called with <code>shuffle_labels = TRUE</code>:</p>
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_label_shuffle.html">compute_label_shuffle</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">X_train</span>, n_shuffles <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
+<span><span class="va">pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">X_test</span>, target_var <span class="op">=</span> <span class="va">y_test</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/plot_baselines.html">plot_baselines</a></span><span class="op">(</span><span class="va">pred</span><span class="op">)</span><span class="op">$</span><span class="va">Shuffle</span></span></code></pre></div>
 <p>To compare the model with clinical variables or a published
 signature, see the <a href="a7_model_checks.html">baselines
 article</a>.</p>

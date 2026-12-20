@@ -56,6 +56,7 @@
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/compute_cv_CINDEX.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/compute_k_fold_CV.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/compute_k_fold_CV_survival.html</loc></url>
+<url><loc>https://verapancaldilab.github.io/pipeML/reference/compute_label_shuffle.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/compute_leaderboard.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/compute_lodo.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/compute_ml_survival.html</loc></url>

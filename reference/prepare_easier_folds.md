@@ -38,14 +38,14 @@ prepare_easier_folds(
 
 - scores:
 
-  Names of the easier scores. Default: those of
+  Character vector. Names of the easier scores. Default: those of
   [`easier::compute_scores_immune_response()`](https://rdrr.io/pkg/easier/man/compute_scores_immune_response.html)
   (CYT, Roh_IS, chemokines, Davoli_IS, IFNy, Ayers_expIS,
   Tcell_inflamed, RIR, TLS); IMPRES and MSI can be added.
 
 - num_rounds:
 
-  Number of random gene sets of RIR. Default 1000, as easier.
+  Integer. Number of random gene sets of RIR. Default 1000, as easier.
 
 - tunable:
 

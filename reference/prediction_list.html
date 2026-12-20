@@ -65,14 +65,14 @@ compute_prediction() contained in x, selected by models and cohort."><meta prope
 
 
 <dt id="arg-models">models<a class="anchor" aria-label="anchor" href="#arg-models"></a></dt>
-<dd><p>Names of the models to draw (in any case). With the output of <code><a href="compute_prediction_models.html">compute_prediction_models()</a></code>:
+<dd><p>Character vector. Names of the models to draw (in any case). With the output of <code><a href="compute_prediction_models.html">compute_prediction_models()</a></code>:
 <code>NULL</code> (default) draws all the models, one curve each. With the output of <code><a href="compute_lodo.html">compute_lodo()</a></code>: a single
 model, drawn in every held-out cohort (one curve per cohort); with <code>cohort</code>, the models drawn in that
 cohort. Not used with the output of <code><a href="compute_prediction.html">compute_prediction()</a></code> (one model).</p></dd>
 
 
 <dt id="arg-cohort">cohort<a class="anchor" aria-label="anchor" href="#arg-cohort"></a></dt>
-<dd><p>Only with the output of <code><a href="compute_lodo.html">compute_lodo()</a></code>, which predicts every held-out cohort with every model:
+<dd><p>Character. Only with the output of <code><a href="compute_lodo.html">compute_lodo()</a></code>, which predicts every held-out cohort with every model:
 the name of one held-out cohort, whose curves are drawn for every model (one curve per model, or the models of
 <code>models</code>). With neither <code>models</code> nor <code>cohort</code>, the curves of the selected model in each held-out
 cohort are drawn (<code>x$Predictions</code>).</p></dd>

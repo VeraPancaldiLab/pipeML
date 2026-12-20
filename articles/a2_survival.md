@@ -133,7 +133,7 @@ C-index:
 res_survival
 #> pipeML model (survival)
 #> Selected model: rand_forest_aorsf - trained on 117 samples and 8 features
-#> Cross-validation C-index (mean over 3 resamples): 0.627 (SD 0.077)
+#> Cross-validation C-index (mean over 3 resamples): 0.63 (SD 0.048)
 #> 6 models compared: see summary() and autoplot()
 ```
 
@@ -148,7 +148,7 @@ knitr::kable(summary(res_survival), digits = 3)
 
 | model                       | Mean_CINDEX | SD_CINDEX |
 |:----------------------------|------------:|----------:|
-| rand_forest_aorsf           |       0.627 |     0.077 |
+| rand_forest_aorsf           |       0.630 |     0.048 |
 | proportional_hazards_glmnet |       0.610 |     0.058 |
 | survreg_flexsurv            |       0.598 |     0.064 |
 | cox_ph_survival             |       0.597 |     0.058 |
@@ -166,11 +166,11 @@ knitr::kable(data.frame(Risk = predict(res_survival, X_test[1:5, ])), digits = 3
 
 |     |     Risk |
 |:----|---------:|
-| 2   | -425.399 |
-| 4   | -275.526 |
-| 6   | -295.256 |
-| 15  | -390.957 |
-| 17  | -319.139 |
+| 2   | -420.209 |
+| 4   | -254.601 |
+| 6   | -262.884 |
+| 15  | -383.700 |
+| 17  | -314.917 |
 
 The selected model, trained on all training samples with the tuned
 hyperparameters, is `res_survival$Model$finalModel` (a fitted
@@ -183,12 +183,12 @@ res_survival$Model$bestTune
 #> # A tibble: 1 × 3
 #>   trees min_n  mtry
 #>   <dbl> <dbl> <dbl>
-#> 1   500    11     4
+#> 1   500     2     2
 res_survival$Model$resample
 #>      CINDEX   Resample
-#> 1 0.6308244 Fold1.Rep1
-#> 2 0.7018868 Fold2.Rep1
-#> 3 0.5489510 Fold3.Rep1
+#> 1 0.6559140 Fold1.Rep1
+#> 2 0.6603774 Fold2.Rep1
+#> 3 0.5751748 Fold3.Rep1
 ```
 
 `ggplot2::autoplot(res_survival)` plots the C-index of all models across
@@ -433,8 +433,8 @@ useful model beats its baseline, and `Chance_pvalue` tests it (below
 
 pred_survival$Performance
 #>   Metric  Estimate     Lower     Upper  Baseline Chance_pvalue
-#> 1 CINDEX 0.6590457 0.5523910 0.7589148 0.5000000   0.003996004
-#> 2    IBS 0.1569721 0.1317899 0.1850228 0.1725375   0.128871129
+#> 1 CINDEX 0.6302187 0.5097393 0.7374271 0.5000000    0.01098901
+#> 2    IBS 0.1644841 0.1358860 0.1929926 0.1725375    0.29270729
 ```
 
 How the intervals and p-values are obtained:
@@ -474,9 +474,9 @@ the event times of the training samples):
 
 pred_survival$Time_metrics
 #>   Time       AUC AUC_lower AUC_upper     Brier Brier_lower Brier_upper
-#> 1  135 0.7444569 0.4136667 0.9955712 0.1077744  0.06267532   0.1625450
-#> 2  218 0.7701145 0.5985840 0.9212701 0.1844098  0.14334053   0.2303723
-#> 3  361 0.6102456 0.4355344 0.7811460 0.3126204  0.23421919   0.3960517
+#> 1  135 0.7310518 0.4312560 0.9673518 0.1111858  0.06910085   0.1640164
+#> 2  218 0.7740670 0.6015633 0.9197486 0.1958500  0.15167348   0.2391218
+#> 3  361 0.6020656 0.4274500 0.7694106 0.3266343  0.24235341   0.4167017
 ```
 
 [`plot_survival_performance()`](https://verapancaldilab.github.io/pipeML/reference/plot_survival_performance.md)
@@ -518,12 +518,12 @@ and `event`:
 
 head(pred_survival$Predictions)
 #>         risk     group time event
-#> 2  -425.3994  Low risk  455     1
-#> 4  -275.5262 High risk  210     1
-#> 6  -295.2564 High risk 1022     0
-#> 15 -390.9571  Low risk  567     1
-#> 17 -319.1389 High risk  613     1
-#> 24 -465.1366  Low risk  371     1
+#> 2  -420.2087  Low risk  455     1
+#> 4  -254.6012 High risk  210     1
+#> 6  -262.8843 High risk 1022     0
+#> 15 -383.7001  Low risk  567     1
+#> 17 -314.9167 High risk  613     1
+#> 24 -426.5415  Low risk  371     1
 ```
 
 ### **What the risk score means**
@@ -578,8 +578,8 @@ scores, so its curve is expected to drop faster.
 ``` r
 
 pred_survival$Threshold_metrics
-#>   Threshold N_low N_high       HR HR_lower HR_upper Logrank_pvalue
-#> 1  -356.433    24     26 1.859536 0.969743 3.565765     0.05845221
+#>   Threshold N_low N_high       HR  HR_lower HR_upper Logrank_pvalue
+#> 1 -357.9034    23     27 1.407305 0.7402496  2.67546      0.2965467
 ```
 
 [`plot_survival_performance()`](https://verapancaldilab.github.io/pipeML/reference/plot_survival_performance.md)
@@ -646,18 +646,18 @@ compares the models with the selected one in cross-validation:
 
 compute_leaderboard(res_survival)
 #>                         Model Mean_CINDEX  SD_CINDEX Difference_pvalue
-#> 1           rand_forest_aorsf   0.6272207 0.07653153                NA
-#> 2 proportional_hazards_glmnet   0.6102835 0.05812682         0.5984800
-#> 3            survreg_flexsurv   0.5980181 0.06385587         0.1613691
-#> 4             cox_ph_survival   0.5972575 0.05762681         0.3858853
-#> 5              bag_tree_rpart   0.5830992 0.05837702         0.2988292
-#> 6      decision_tree_partykit   0.5000000 0.00000000         0.2102037
+#> 1           rand_forest_aorsf   0.6304887 0.04795519                NA
+#> 2 proportional_hazards_glmnet   0.6102835 0.05812682        0.18248647
+#> 3            survreg_flexsurv   0.5980181 0.06385587        0.40132173
+#> 4             cox_ph_survival   0.5972575 0.05762681        0.47181813
+#> 5              bag_tree_rpart   0.5830992 0.05837702        0.03812770
+#> 6      decision_tree_partykit   0.5000000 0.00000000        0.09652871
 #>   Chance_pvalue
-#> 1   0.005994006
+#> 1   0.004995005
 #> 2   0.004995005
 #> 3   0.012987013
-#> 4   0.035964036
-#> 5   0.020979021
+#> 4   0.037962038
+#> 5   0.019980020
 #> 6   1.000000000
 ```
 
@@ -687,11 +687,11 @@ pred_models <- compute_prediction_models(res_survival, X_test, time_var = time_t
                                          models = summary(res_survival)$model[1:3])
 pred_models$Summary[, c("Model", "Selected", "CV_CINDEX", "Test_CINDEX", "Chance_pvalue", "Test_HR")]
 #>                         Model Selected CV_CINDEX Test_CINDEX Chance_pvalue
-#> 1           rand_forest_aorsf     TRUE 0.6272207   0.6590457   0.002997003
-#> 2 proportional_hazards_glmnet    FALSE 0.6102835   0.6312127   0.007992008
-#> 3            survreg_flexsurv    FALSE 0.5980181   0.6371769   0.005994006
+#> 1           rand_forest_aorsf     TRUE 0.6304887   0.6302187   0.008991009
+#> 2 proportional_hazards_glmnet    FALSE 0.6102835   0.6312127   0.008991009
+#> 3            survreg_flexsurv    FALSE 0.5980181   0.6371769   0.007992008
 #>    Test_HR
-#> 1 1.859536
+#> 1 1.407305
 #> 2 1.767655
 #> 3 1.649583
 ```
@@ -724,7 +724,9 @@ article](https://verapancaldilab.github.io/pipeML/articles/a7_model_checks.md).
 `shuffle_labels = TRUE` reruns the pipeline on shuffled outcomes (time
 and event shuffled together), as in the [classification
 article](https://verapancaldilab.github.io/pipeML/articles/a1_classification.html#shuffled-training-labels),
-with the C-index:
+with the C-index
+([`compute_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/compute_label_shuffle.md)
+does it for a model already trained):
 
 ``` r
 

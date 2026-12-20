@@ -75,19 +75,19 @@ samples are scored the same way. Requires the NMF and nnls packages.</p>
 
 
 <dl><dt id="arg-rank">rank<a class="anchor" aria-label="anchor" href="#arg-rank"></a></dt>
-<dd><p>Number of factors. Default 5.</p></dd>
+<dd><p>Integer. Number of factors. Default 5.</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
-<dd><p>NMF algorithm (<code>method</code> of <code><a href="https://rdrr.io/pkg/NMF/man/nmf.html" class="external-link">NMF::nmf()</a></code>). Default <code>"brunet"</code>.</p></dd>
+<dd><p>Character. NMF algorithm (<code>method</code> of <code><a href="https://rdrr.io/pkg/NMF/man/nmf.html" class="external-link">NMF::nmf()</a></code>). Default <code>"brunet"</code>.</p></dd>
 
 
 <dt id="arg-nrun">nrun<a class="anchor" aria-label="anchor" href="#arg-nrun"></a></dt>
-<dd><p>Number of runs of the algorithm (the best fit is kept). Default 1.</p></dd>
+<dd><p>Integer. Number of runs of the algorithm (the best fit is kept). Default 1.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
-<dd><p>Seed of the random starting point of NMF, the same in every fit, so that the factors do not depend on
+<dd><p>Integer. Seed of the random starting point of NMF, the same in every fit, so that the factors do not depend on
 the random numbers of the session. Default 123.</p></dd>
 
 
@@ -103,7 +103,7 @@ output of the final model has <code>features</code> and <code>basis</code> (feat
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The features must be non-negative (e.g. expression in TPM or log2(TPM + 1), cell type proportions). Features that
+    <p>The features (samples x features) must be non-negative (e.g. expression in TPM or log2(TPM + 1), cell type proportions). Features that
 are 0 in all the training samples of a fold are left out of its factorization.</p>
     </div>
 

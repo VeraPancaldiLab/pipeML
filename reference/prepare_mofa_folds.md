@@ -32,14 +32,14 @@ prepare_mofa_folds(
 
 - views:
 
-  Named list of column names of the features, one element per view (e.g.
-  `list(rna = genes, methylation = cpgs)`). Default: one view with all
-  the features.
+  Named list of character vectors: column names of the features, one
+  element per view (e.g. `list(rna = genes, methylation = cpgs)`).
+  Default: one view with all the features.
 
 - n_factors:
 
-  Maximum number of factors (MOFA drops the factors that explain little
-  variance). Default 10.
+  Integer. Maximum number of factors (MOFA drops the factors that
+  explain little variance). Default 10.
 
 - scale_views:
 
@@ -61,6 +61,11 @@ The `custom_features` argument of
 The custom output of the final model has `features`, `weights` (features
 x factors), `center`, `scale`, `precision` and `Z` (MOFA's factors of
 the training samples).
+
+## Details
+
+The features are numeric, samples x features (all the views side by
+side).
 
 ## Examples
 

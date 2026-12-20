@@ -78,7 +78,9 @@ Compare and choose the models:
 - [`select_model()`](https://verapancaldilab.github.io/pipeML/reference/select_model.md):
   make another trained model the selected one.
 - `train_models(baselines = )`, `train_models(shuffle_labels = TRUE)`
-  and
+  (or
+  [`compute_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/compute_label_shuffle.md)
+  after training) and
   [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md):
   baseline models (clinical variables, a signature) compared with the
   main model on the same test samples, and the whole pipeline rerun on

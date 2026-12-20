@@ -109,26 +109,26 @@ regulation).</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
-<dd><p>Differential expression method: <code>"limma"</code> (default; log expression, e.g. log2(TPM + 1)),
+<dd><p>Character. Differential expression method: <code>"limma"</code> (default; log expression, e.g. log2(TPM + 1)),
 <code>"voom"</code> (limma-voom with TMM factors, as <code>run_deg_analysis()</code> of BioinfoTools), <code>"edgeR"</code> or
 <code>"DESeq2"</code> (these three take raw counts; see <code><a href="prepare_deg_folds.html">prepare_deg_folds()</a></code>).</p></dd>
 
 
 <dt id="arg-statistic">statistic<a class="anchor" aria-label="anchor" href="#arg-statistic"></a></dt>
-<dd><p>decoupleR statistic: <code>"consensus"</code> (default), <code>"ulm"</code>, <code>"mlm"</code>, <code>"wmean"</code>,
+<dd><p>Character. decoupleR statistic: <code>"consensus"</code> (default), <code>"ulm"</code>, <code>"mlm"</code>, <code>"wmean"</code>,
 <code>"wsum"</code>, <code>"viper"</code>, <code>"aucell"</code>, <code>"udt"</code>, <code>"mdt"</code>, <code>"ora"</code> or <code>"fgsea"</code>.</p></dd>
 
 
 <dt id="arg-n-tfs">n_tfs<a class="anchor" aria-label="anchor" href="#arg-n-tfs"></a></dt>
-<dd><p>Number of TFs kept (smallest p-values). Default 20.</p></dd>
+<dd><p>Integer. Number of TFs kept (smallest p-values). Default 20.</p></dd>
 
 
 <dt id="arg-n-perm">n_perm<a class="anchor" aria-label="anchor" href="#arg-n-perm"></a></dt>
-<dd><p>Number of permutations of the null distribution. Default 1000.</p></dd>
+<dd><p>Integer. Number of permutations of the null distribution. Default 1000.</p></dd>
 
 
 <dt id="arg-min-size">min_size<a class="anchor" aria-label="anchor" href="#arg-min-size"></a></dt>
-<dd><p>Minimum number of targets of a TF among the genes. Default 5.</p></dd>
+<dd><p>Integer. Minimum number of targets of a TF among the genes. Default 5.</p></dd>
 
 
 <dt id="arg-tunable">tunable<a class="anchor" aria-label="anchor" href="#arg-tunable"></a></dt>
@@ -148,6 +148,7 @@ training samples) and <code>tfs</code> (the TFs kept).</p>
 permutations with 5000 genes and CollecTRI in each fold; <code>"ulm"</code> about 15 s. The normalized wsum of
 <code>"consensus"</code> uses random permutations: the activities of a sample change slightly between calls unless
 <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> is called before. <code>"gsva"</code> is not offered: it scores a sample against the other samples.</p>
+<p>The features are gene expression, samples x genes: log scale for <code>method = "limma"</code>, raw counts otherwise.</p>
     </div>
 
     <div class="section level2">

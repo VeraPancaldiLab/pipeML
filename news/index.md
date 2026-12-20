@@ -6,14 +6,18 @@
 
 - `train_models(shuffle_labels = TRUE)` reruns the whole pipeline (all
   models, tuning and selection) on shuffled training labels (within each
-  cohort with `batch_var`) 100 times and stores the cross-validation
-  AUROC (C-index) of each shuffle in `res$Label_shuffle`;
+  cohort with `batch_var`) `n_shuffles` times (default 100) and stores
+  the cross-validation AUROC (C-index) of each shuffle in
+  `res$Label_shuffle`;
   [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
   adds the test AUROC (C-index) of each shuffle (`$Label_shuffle`):
   mean, SD, percentiles and the p-value of the real model (smallest
-  p-value 1/101).
+  p-value `1 / (n_shuffles + 1)`).
   [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md)
-  draws them (`$Shuffle`). Not available in
+  draws them (`$Shuffle`).
+  `compute_label_shuffle(res, features_train, n_shuffles)` does the same
+  for a model already trained, without training it again. Not available
+  in
   [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md).
 - `train_models(baselines = )`: baseline models (column names of the
   features, e.g. a signature or the clinical covariates, or a data frame

@@ -38,8 +38,8 @@ evaluate_test_set(
 
 - target_var:
 
-  Vector of true labels for the test set, in the order of the rows of
-  `test_data`, with the values used in
+  Character, factor or numeric vector of true labels for the test set,
+  in the order of the rows of `test_data`, with the values used in
   [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
   (classification): without missing values, and with samples of both the
   positive class (given to
@@ -53,8 +53,8 @@ evaluate_test_set(
 
 - event_var:
 
-  Numeric vector of event indicators of the test samples (1 = event, 0 =
-  censored; survival).
+  Numeric vector of 0/1 event indicators of the test samples (1 = event,
+  0 = censored; survival).
 
 - eval_times:
 
@@ -66,9 +66,10 @@ evaluate_test_set(
 
 - output_dir:
 
-  Optional folder where the plots are saved (created if needed): ROC and
-  precision-recall curves for classification, Kaplan-Meier curves of the
-  risk groups for survival. `NULL` (default): nothing is saved.
+  Character. Optional folder where the plots are saved (created if
+  needed): ROC and precision-recall curves for classification,
+  Kaplan-Meier curves of the risk groups for survival. `NULL` (default):
+  nothing is saved.
 
 - n_perm:
 

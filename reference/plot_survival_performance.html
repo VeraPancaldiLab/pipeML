@@ -79,14 +79,14 @@ of the test samples are taken from <code>x</code>.</p></dd>
 
 
 <dt id="arg-models">models<a class="anchor" aria-label="anchor" href="#arg-models"></a></dt>
-<dd><p>Names of the models to draw (in any case). With the output of <code><a href="compute_prediction_models.html">compute_prediction_models()</a></code>:
+<dd><p>Character vector. Names of the models to draw (in any case). With the output of <code><a href="compute_prediction_models.html">compute_prediction_models()</a></code>:
 <code>NULL</code> (default) draws all the models. With the output of <code><a href="compute_lodo.html">compute_lodo()</a></code>: a single model, drawn in
 every held-out cohort; with <code>cohort</code>, the models drawn in that cohort. Not used with the output of
 <code><a href="compute_prediction.html">compute_prediction()</a></code> (one model).</p></dd>
 
 
 <dt id="arg-cohort">cohort<a class="anchor" aria-label="anchor" href="#arg-cohort"></a></dt>
-<dd><p>Only with the output of <code><a href="compute_lodo.html">compute_lodo()</a></code>: the name of one held-out cohort, whose predictions
+<dd><p>Character. Only with the output of <code><a href="compute_lodo.html">compute_lodo()</a></code>: the name of one held-out cohort, whose predictions
 are drawn for every model (or the models of <code>models</code>). With neither <code>models</code> nor <code>cohort</code>, the
 selected model of each held-out cohort is drawn (<code>x$Predictions</code>).</p></dd>
 
@@ -101,13 +101,13 @@ risk) to Group n (highest risk).</p></dd>
 
 
 <dt id="arg-threshold">threshold<a class="anchor" aria-label="anchor" href="#arg-threshold"></a></dt>
-<dd><p>Optional risk score separating the low-risk and high-risk groups (samples with a risk score of at
+<dd><p>Number. Optional risk score separating the low-risk and high-risk groups (samples with a risk score of at
 least <code>threshold</code> are high risk), the same for every model drawn. With <code>threshold</code>,
 <code>n_groups</code> is not used. <code>NULL</code> (default): see <code>n_groups</code>.</p></dd>
 
 
 <dt id="arg-output-dir">output_dir<a class="anchor" aria-label="anchor" href="#arg-output-dir"></a></dt>
-<dd><p>Optional folder where the plots are saved (created if needed): <code>Survival_KM.pdf</code>
+<dd><p>Character. Optional folder where the plots are saved (created if needed): <code>Survival_KM.pdf</code>
 (<code>Survival_KM_&lt;model or cohort&gt;.pdf</code> with several predictions) and <code>Time_AUC.pdf</code>. <code>NULL</code>
 (default): nothing is saved; the plots are only returned.</p></dd>
 

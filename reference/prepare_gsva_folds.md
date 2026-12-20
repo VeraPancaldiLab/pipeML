@@ -53,11 +53,12 @@ prepare_gsva_folds(
 
 - method:
 
-  `"gsva"` (default), `"ssgsea"`, `"zscore"` or `"plage"`.
+  Character. `"gsva"` (default), `"ssgsea"`, `"zscore"` or `"plage"`.
 
 - min_size, max_size:
 
-  Smallest and largest number of genes of a set. Defaults 5 and 500.
+  Integers. Smallest and largest number of genes of a set. Defaults 5
+  and 500.
 
 - tunable:
 

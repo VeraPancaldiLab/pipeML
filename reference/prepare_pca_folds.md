@@ -21,7 +21,7 @@ prepare_pca_folds(n_components = 5, scale = TRUE, tunable = list())
 
 - n_components:
 
-  Number of components kept. Default 5.
+  Integer. Number of components kept. Default 5.
 
 - scale:
 
@@ -42,6 +42,10 @@ The `custom_features` argument of
 [`fold_features()`](https://verapancaldilab.github.io/pipeML/reference/fold_features.md)).
 The custom output of the final model has `features` and `pca` (the
 `prcomp` object).
+
+## Details
+
+The features are numeric, samples x features.
 
 ## Examples
 

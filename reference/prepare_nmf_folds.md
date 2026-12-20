@@ -29,23 +29,24 @@ prepare_nmf_folds(
 
 - rank:
 
-  Number of factors. Default 5.
+  Integer. Number of factors. Default 5.
 
 - method:
 
-  NMF algorithm (`method` of
+  Character. NMF algorithm (`method` of
   [`NMF::nmf()`](https://rdrr.io/pkg/NMF/man/nmf.html)). Default
   `"brunet"`.
 
 - nrun:
 
-  Number of runs of the algorithm (the best fit is kept). Default 1.
+  Integer. Number of runs of the algorithm (the best fit is kept).
+  Default 1.
 
 - seed:
 
-  Seed of the random starting point of NMF, the same in every fit, so
-  that the factors do not depend on the random numbers of the session.
-  Default 123.
+  Integer. Seed of the random starting point of NMF, the same in every
+  fit, so that the factors do not depend on the random numbers of the
+  session. Default 123.
 
 - tunable:
 
@@ -64,6 +65,6 @@ The custom output of the final model has `features` and `basis`
 
 ## Details
 
-The features must be non-negative (e.g. expression in TPM or log2(TPM +
-1), cell type proportions). Features that are 0 in all the training
-samples of a fold are left out of its factorization.
+The features (samples x features) must be non-negative (e.g. expression
+in TPM or log2(TPM + 1), cell type proportions). Features that are 0 in
+all the training samples of a fold are left out of its factorization.

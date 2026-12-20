@@ -36,7 +36,8 @@ plot_survival_performance(
 
 - models:
 
-  Names of the models to draw (in any case). With the output of
+  Character vector. Names of the models to draw (in any case). With the
+  output of
   [`compute_prediction_models()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction_models.md):
   `NULL` (default) draws all the models. With the output of
   [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md):
@@ -47,7 +48,7 @@ plot_survival_performance(
 
 - cohort:
 
-  Only with the output of
+  Character. Only with the output of
   [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md):
   the name of one held-out cohort, whose predictions are drawn for every
   model (or the models of `models`). With neither `models` nor `cohort`,
@@ -67,17 +68,17 @@ plot_survival_performance(
 
 - threshold:
 
-  Optional risk score separating the low-risk and high-risk groups
-  (samples with a risk score of at least `threshold` are high risk), the
-  same for every model drawn. With `threshold`, `n_groups` is not used.
-  `NULL` (default): see `n_groups`.
+  Number. Optional risk score separating the low-risk and high-risk
+  groups (samples with a risk score of at least `threshold` are high
+  risk), the same for every model drawn. With `threshold`, `n_groups` is
+  not used. `NULL` (default): see `n_groups`.
 
 - output_dir:
 
-  Optional folder where the plots are saved (created if needed):
-  `Survival_KM.pdf` (`Survival_KM_<model or cohort>.pdf` with several
-  predictions) and `Time_AUC.pdf`. `NULL` (default): nothing is saved;
-  the plots are only returned.
+  Character. Optional folder where the plots are saved (created if
+  needed): `Survival_KM.pdf` (`Survival_KM_<model or cohort>.pdf` with
+  several predictions) and `Time_AUC.pdf`. `NULL` (default): nothing is
+  saved; the plots are only returned.
 
 ## Value
 

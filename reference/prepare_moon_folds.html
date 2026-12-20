@@ -114,8 +114,8 @@ training samples. Requires the cosmosR and decoupleR packages (and limma, edgeR 
 
 
 <dt id="arg-tf-network">tf_network<a class="anchor" aria-label="anchor" href="#arg-tf-network"></a></dt>
-<dd><p>Regulons used for the TF activities (<code>"CollecTRI"</code> or <code>source</code>, <code>target</code>,
-<code>mor</code>). Default: <code>network</code>.</p></dd>
+<dd><p>Regulons used for the TF activities: <code>"CollecTRI"</code> or a data frame with columns <code>source</code>,
+<code>target</code>, <code>mor</code>. Default: <code>network</code>.</p></dd>
 
 
 <dt id="arg-method-statistic-n-perm-min-size">method, statistic, n_perm, min_size<a class="anchor" aria-label="anchor" href="#arg-method-statistic-n-perm-min-size"></a></dt>
@@ -126,15 +126,15 @@ activities of the samples are then computed on their log-CPM).</p></dd>
 
 
 <dt id="arg-n-tfs">n_tfs<a class="anchor" aria-label="anchor" href="#arg-n-tfs"></a></dt>
-<dd><p>Number of TF anchors. Default 20.</p></dd>
+<dd><p>Integer. Number of TF anchors. Default 20.</p></dd>
 
 
 <dt id="arg-n-nodes">n_nodes<a class="anchor" aria-label="anchor" href="#arg-n-nodes"></a></dt>
-<dd><p>Number of upstream nodes kept. Default 20.</p></dd>
+<dd><p>Integer. Number of upstream nodes kept. Default 20.</p></dd>
 
 
 <dt id="arg-n-steps">n_steps<a class="anchor" aria-label="anchor" href="#arg-n-steps"></a></dt>
-<dd><p>Number of steps upstream of the anchors (<code>n_layers</code> of <code>moon()</code>). Default 7, as CellTBool.</p></dd>
+<dd><p>Integer. Number of steps upstream of the anchors (<code>n_layers</code> of <code>moon()</code>). Default 7, as CellTBool.</p></dd>
 
 
 <dt id="arg-tunable">tunable<a class="anchor" aria-label="anchor" href="#arg-tunable"></a></dt>
@@ -153,6 +153,7 @@ network.</p>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>One <code>moon()</code> run per sample, in each fold and for new samples; with <code>statistic = "consensus"</code>, the
 permutations take about 90 s per fold for 1000 permutations and 5000 genes (<code>"ulm"</code>: about 15 s).</p>
+<p>The features are gene expression, samples x genes: log scale for <code>method = "limma"</code>, raw counts otherwise.</p>
     </div>
 
     <div class="section level2">

@@ -83,22 +83,22 @@ selected model. See "Choosing a model from its test performance" in <code><a hre
 
 
 <dt id="arg-test-data">test_data<a class="anchor" aria-label="anchor" href="#arg-test-data"></a></dt>
-<dd><p>Features of the test samples (samples in rows); raw features if the models build their test
+<dd><p>Data frame or matrix of the features of the test samples (samples in rows, features in columns); raw features if the models build their test
 features (see <code>custom_features</code> in <code><a href="train_models.html">train_models()</a></code>).</p></dd>
 
 
 <dt id="arg-target-var">target_var<a class="anchor" aria-label="anchor" href="#arg-target-var"></a></dt>
-<dd><p>Outcome of the test samples, in the order of the rows of <code>test_data</code>, with the values used
+<dd><p>Character, factor or numeric vector. Class of each test sample, in the order of the rows of <code>test_data</code>, with the values used
 in <code><a href="train_models.html">train_models()</a></code> (classification). The positive class is the one given to <code><a href="train_models.html">train_models()</a></code>.</p></dd>
 
 
 <dt id="arg-time-var-event-var">time_var, event_var<a class="anchor" aria-label="anchor" href="#arg-time-var-event-var"></a></dt>
-<dd><p>Survival time and event indicator (1 = event, 0 = censored) of the test samples, in the
+<dd><p>Numeric vectors. Survival time and event indicator (1 = event, 0 = censored) of the test samples, in the
 order of the rows of <code>test_data</code> (survival).</p></dd>
 
 
 <dt id="arg-models">models<a class="anchor" aria-label="anchor" href="#arg-models"></a></dt>
-<dd><p>Names of the models to apply (<code>names(res$ML_Models)</code>, in any case). <code>NULL</code> (default): all
+<dd><p>Character vector. Names of the models to apply (<code>names(res$ML_Models)</code>, in any case). <code>NULL</code> (default): all
 the trained models.</p></dd>
 
 </dl></div>

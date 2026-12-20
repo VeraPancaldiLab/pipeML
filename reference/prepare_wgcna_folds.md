@@ -31,22 +31,23 @@ prepare_wgcna_folds(
 
 - power:
 
-  Soft-thresholding power. `NULL`: the lowest power whose scale-free fit
-  R^2 reaches 0.85 on the training samples
+  Number or `NULL`. Soft-thresholding power. `NULL`: the lowest power
+  whose scale-free fit R^2 reaches 0.85 on the training samples
   ([`WGCNA::pickSoftThreshold()`](https://rdrr.io/pkg/WGCNA/man/pickSoftThreshold.html)),
   or the best one if none does. Default 6.
 
 - n_genes:
 
-  Number of most variable genes (in the training samples) used to build
-  the network. Default 5000.
+  Integer. Number of most variable genes (in the training samples) used
+  to build the network. Default 5000.
 
 - min_module_size, merge_cut_height, deep_split, network_type:
 
   Arguments of
   [`WGCNA::blockwiseModules()`](https://rdrr.io/pkg/WGCNA/man/blockwiseModules.html)
-  (`minModuleSize`, `mergeCutHeight`, `deepSplit`, `networkType`).
-  Defaults 30, 0.25, 2 and `"signed"`.
+  (`minModuleSize`, `mergeCutHeight`, `deepSplit`, `networkType`):
+  numbers, `network_type` character. Defaults 30, 0.25, 2 and
+  `"signed"`.
 
 - tunable:
 

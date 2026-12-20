@@ -28,7 +28,8 @@ prediction_list(x, models = NULL, cohort = NULL)
 
 - models:
 
-  Names of the models to draw (in any case). With the output of
+  Character vector. Names of the models to draw (in any case). With the
+  output of
   [`compute_prediction_models()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction_models.md):
   `NULL` (default) draws all the models, one curve each. With the output
   of
@@ -41,7 +42,7 @@ prediction_list(x, models = NULL, cohort = NULL)
 
 - cohort:
 
-  Only with the output of
+  Character. Only with the output of
   [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md),
   which predicts every held-out cohort with every model: the name of one
   held-out cohort, whose curves are drawn for every model (one curve per

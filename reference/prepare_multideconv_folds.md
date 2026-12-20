@@ -31,7 +31,9 @@ prepare_multideconv_folds(
 - cells_extra, corr, corr_type, zero_thr, cv_thr:
 
   Arguments of
-  [`multideconv::compute.deconvolution.analysis()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.analysis.html).
+  [`multideconv::compute.deconvolution.analysis()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.analysis.html):
+  `cells_extra` character vector, `corr_type` character, the others
+  numbers.
 
 - tunable:
 

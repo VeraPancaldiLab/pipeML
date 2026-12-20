@@ -37,27 +37,30 @@ compute_prediction_models(
 
 - test_data:
 
-  Features of the test samples (samples in rows); raw features if the
-  models build their test features (see `custom_features` in
+  Data frame or matrix of the features of the test samples (samples in
+  rows, features in columns); raw features if the models build their
+  test features (see `custom_features` in
   [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)).
 
 - target_var:
 
-  Outcome of the test samples, in the order of the rows of `test_data`,
-  with the values used in
+  Character, factor or numeric vector. Class of each test sample, in the
+  order of the rows of `test_data`, with the values used in
   [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
   (classification). The positive class is the one given to
   [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md).
 
 - time_var, event_var:
 
-  Survival time and event indicator (1 = event, 0 = censored) of the
-  test samples, in the order of the rows of `test_data` (survival).
+  Numeric vectors. Survival time and event indicator (1 = event, 0 =
+  censored) of the test samples, in the order of the rows of `test_data`
+  (survival).
 
 - models:
 
-  Names of the models to apply (`names(res$ML_Models)`, in any case).
-  `NULL` (default): all the trained models.
+  Character vector. Names of the models to apply
+  (`names(res$ML_Models)`, in any case). `NULL` (default): all the
+  trained models.
 
 ## Value
 

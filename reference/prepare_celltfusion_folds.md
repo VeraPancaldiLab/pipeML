@@ -23,9 +23,10 @@ prepare_celltfusion_folds(raw_counts, tunable = list(), ...)
 
 - raw_counts:
 
-  Raw counts (genes x samples) of the training samples, with the sample
-  names (row names of the features) as column names. Used to compute the
-  transcription factor and pathway activities in each fold.
+  Matrix or data frame of raw counts (genes x samples) of the training
+  samples, with the sample names (row names of the features) as column
+  names. Used to compute the transcription factor and pathway activities
+  in each fold.
 
 - tunable:
 

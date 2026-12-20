@@ -47,7 +47,8 @@ train_models(
   ncores = NULL,
   output_dir = NULL,
   baselines = NULL,
-  shuffle_labels = FALSE
+  shuffle_labels = FALSE,
+  n_shuffles = 100
 )
 ```
 
@@ -67,17 +68,18 @@ train_models(
 
 - target_var:
 
-  Vector. Target variable for classification tasks: one value per
-  sample, in the same order as the rows of `features_train`, without
-  missing values. This and the other per-sample vectors (`time_var`,
-  `event_var`, `batch_var`) must have one value per row; if they have
-  names and `features_train` has row names, the names must be the same
-  samples in the same order (otherwise an error).
+  Character, factor or numeric vector. Class of each sample
+  (classification): one value per sample, in the same order as the rows
+  of `features_train`, without missing values. This and the other
+  per-sample vectors (`time_var`, `event_var`, `batch_var`) must have
+  one value per row; if they have names and `features_train` has row
+  names, the names must be the same samples in the same order (otherwise
+  an error).
 
 - positive_class:
 
-  Value in `target_var` representing the positive class. All other
-  values form the negative class. It is stored with the models, so
+  A single value of `target_var` (same type), the positive class. All
+  other values form the negative class. It is stored with the models, so
   [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
   does not need it.
 
@@ -88,9 +90,9 @@ train_models(
 
 - event_var:
 
-  Vector. Event indicator of each sample (1 = event occurred, 0 =
-  censored), in the same order as the rows of `features_train` (required
-  for survival tasks).
+  Numeric vector of 0/1. Event indicator of each sample (1 = event
+  occurred, 0 = censored), in the same order as the rows of
+  `features_train` (required for survival tasks).
 
 - metric:
 
@@ -131,11 +133,11 @@ train_models(
 
 - batch_var:
 
-  Vector. Cohort/batch of each sample, in the same order as the rows of
-  `features_train`. With `inner_cv = "kfold"`, the folds are then
-  stratified by cohort and outcome (each cohort needs at least `k_folds`
-  samples for classification). The cohort is not used as a predictor.
-  Required with `inner_cv = "leave_one_cohort_out"`.
+  Character or factor vector. Cohort/batch of each sample, in the same
+  order as the rows of `features_train`. With `inner_cv = "kfold"`, the
+  folds are then stratified by cohort and outcome (each cohort needs at
+  least `k_folds` samples for classification). The cohort is not used as
+  a predictor. Required with `inner_cv = "leave_one_cohort_out"`.
 
 - inner_cv:
 
@@ -308,15 +310,15 @@ train_models(
 
 - scaling:
 
-  `"none"` (default), `"pooled"` (each feature centred and scaled with
-  the mean and SD of the training samples of each fold, applied to its
-  validation samples and, for the final model, to the test samples),
-  `"within_cohort"` (each cohort of `batch_var` with its own mean and
-  SD; needs `batch_var`) or `"combat"` (batch effects between the
-  cohorts of `batch_var` removed by ComBat, learned on the training
-  samples; a new cohort gets its own location and scale, from its
-  features only). Learned inside the folds, after `custom_features`. The
-  default is `"none"` here but `"pooled"` in
+  Character: `"none"` (default), `"pooled"` (each feature centred and
+  scaled with the mean and SD of the training samples of each fold,
+  applied to its validation samples and, for the final model, to the
+  test samples), `"within_cohort"` (each cohort of `batch_var` with its
+  own mean and SD; needs `batch_var`) or `"combat"` (batch effects
+  between the cohorts of `batch_var` removed by ComBat, learned on the
+  training samples; a new cohort gets its own location and scale, from
+  its features only). Learned inside the folds, after `custom_features`.
+  The default is `"none"` here but `"pooled"` in
   [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md):
   in `train_models()`, any scaling makes the classification models train
   one after another (`ncores` is not used), and SHAP values, permutation
@@ -327,9 +329,9 @@ train_models(
 
 - feature_selection:
 
-  Feature selection learned on the training samples of each fold (after
-  `custom_features`), and on all the training samples for the final
-  model;
+  Character. Feature selection learned on the training samples of each
+  fold (after `custom_features`), and on all the training samples for
+  the final model;
   [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
   keeps the same features in the test samples. `"none"`: all the
   features are kept. `"auc"`: the 20 features with the largest
@@ -337,7 +339,7 @@ train_models(
   that features associated in either direction are kept. `"lasso"`: the
   features with a non-zero coefficient in a LASSO model (logistic, or
   Cox for survival) whose penalty is chosen by 5-fold cross-validation
-  ([`glmnet::cv.glmnet()`](https://glmnet.stanford.edu/reference/cv.glmnet.html),
+  ([`glmnet::cv.glmnet()`](https://rdrr.io/pkg/glmnet/man/cv.glmnet.html),
   `lambda.min`). `"boruta"` (classification only, needs the Boruta
   package): the features confirmed or tentative in
   [`Boruta::Boruta()`](https://rdrr.io/pkg/Boruta/man/Boruta.html). If
@@ -398,9 +400,10 @@ train_models(
 
 - threshold:
 
-  Decision threshold of the selected model, chosen on its out-of-fold
-  predictions (selected hyperparameters, every repeat), so that the test
-  samples are not used to choose it. Stored in `$Model$Threshold`; with
+  Number or character. Decision threshold of the selected model, chosen
+  on its out-of-fold predictions (selected hyperparameters, every
+  repeat), so that the test samples are not used to choose it. Stored in
+  `$Model$Threshold`; with
   [`select_model()`](https://verapancaldilab.github.io/pipeML/reference/select_model.md),
   the threshold of the new model is chosen by the same rule.
 
@@ -470,20 +473,25 @@ train_models(
 
 - shuffle_labels:
 
-  Logical. `TRUE`: after training, the models are trained again 100
-  times with the same arguments (all models, tuning and selection),
-  after shuffling the outcome of the training samples (within each
-  cohort when `batch_var` is given; survival times and events together).
-  Shuffled labels carry no information, so the cross-validation AUROC
-  (survival: C-index) of the model selected in each shuffle shows what
-  the whole pipeline reaches by chance: with many features and few
-  samples, the best of many tuned models can reach a high
-  cross-validation AUROC on noise. Stored in `$Label_shuffle`;
+  Logical. `TRUE`: after training, the models are trained again
+  `n_shuffles` times with the same arguments (all models, tuning and
+  selection), after shuffling the outcome of the training samples
+  (within each cohort when `batch_var` is given; survival times and
+  events together). Shuffled labels carry no information, so the
+  cross-validation AUROC (survival: C-index) of the model selected in
+  each shuffle shows what the whole pipeline reaches by chance: with
+  many features and few samples, the best of many tuned models can reach
+  a high cross-validation AUROC on noise. Stored in `$Label_shuffle`;
   [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
   adds the test AUROC (C-index) of the shuffles, and
   [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md)
-  draws them. It takes 100 times the time of the training. Default
-  `FALSE`.
+  draws them. It takes `n_shuffles` times the time of the training.
+  Default `FALSE`. To do it later without training again:
+  [`compute_label_shuffle()`](https://verapancaldilab.github.io/pipeML/reference/compute_label_shuffle.md).
+
+- n_shuffles:
+
+  Integer. Number of shuffles with `shuffle_labels = TRUE`. Default 100.
 
 ## Value
 
@@ -551,10 +559,10 @@ methods):
   SD, 2.5th, 50th and 97.5th percentiles of the values with shuffled
   labels (`Null_mean`, `Null_SD`, `Null_lower`, `Null_median`,
   `Null_upper`) and `Pvalue`,
-  `(1 + #shuffles >= observed) / (100 + 1)`), `Null_distribution` (one
-  row per shuffle: the model selected, `Selected_model`, `"none"` when
-  every model predicted a constant, counted as 0.5, and its value) and
-  `Models` (the model selected in each shuffle).
+  `(1 + #shuffles >= observed) / (n_shuffles + 1)`), `Null_distribution`
+  (one row per shuffle: the model selected, `Selected_model`, `"none"`
+  when every model predicted a constant, counted as 0.5, and its value)
+  and `Models` (the model selected in each shuffle).
 
 The arguments of the call (except `features_train` and `baselines`) are
 kept in `attr(res, "arguments")`, so that the baselines and the shuffles

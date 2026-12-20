@@ -37,28 +37,29 @@ prepare_racing_folds(
 
 - deconv:
 
-  Cell fractions of the samples (one composition, e.g. quanTIseq),
-  samples x cell types, with the sample names as row names: it must
-  include the new samples given to
+  Matrix or data frame of cell fractions of the samples (one
+  composition, e.g. quanTIseq), samples x cell types, with the sample
+  names as row names: it must include the new samples given to
   [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md).
   Or a function of the TPM (samples x genes) returning them, computed
   sample by sample (e.g. quanTIseq).
 
 - cc_network:
 
-  Ligand-receptor network (`source_genesymbol`, `target_genesymbol`);
-  `NULL`: RaCInG's default (OmniPath curated, cached).
+  Data frame, ligand-receptor network with columns `source_genesymbol`,
+  `target_genesymbol`; `NULL`: RaCInG's default (OmniPath curated,
+  cached).
 
 - expr_threshold:
 
-  Minimum expression (TPM) of a ligand and a receptor in the cell type
-  profiles. Default 10.
+  Number. Minimum expression (TPM) of a ligand and a receptor in the
+  cell type profiles. Default 10.
 
 - zero_threshold:
 
-  A feature is dropped if it is zero in this fraction of the training
-  samples or more. Default 1 (features zero in all the training
-  samples).
+  Number between 0 and 1. A feature is dropped if it is zero in this
+  fraction of the training samples or more. Default 1 (features zero in
+  all the training samples).
 
 - tunable:
 

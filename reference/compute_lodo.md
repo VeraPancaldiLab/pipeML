@@ -42,27 +42,29 @@ compute_lodo(
 
 - target_var:
 
-  Vector with the outcome of each sample (same order as the rows of
-  `features`), for classification, without missing values.
+  Character, factor or numeric vector with the class of each sample
+  (same order as the rows of `features`), for classification, without
+  missing values.
 
 - positive_class:
 
-  Value of `target_var` that is the positive class (classification); all
-  other values form the negative class.
+  A single value of `target_var` (same type), the positive class
+  (classification); all other values form the negative class.
 
 - cohort:
 
-  Vector with the cohort of each sample (same order as the rows of
-  `features`). This and the other per-sample vectors must have one value
-  per row; if they have names and `features` has row names, the names
-  must be the same samples in the same order (otherwise an error).
+  Character or factor vector with the cohort of each sample (same order
+  as the rows of `features`). This and the other per-sample vectors must
+  have one value per row; if they have names and `features` has row
+  names, the names must be the same samples in the same order (otherwise
+  an error).
 
 - time_var, event_var:
 
-  Survival time and event indicator (1 = event, 0 = censored) of each
-  sample, in the order of the rows of `features`, for survival. Give
-  either `target_var` and `positive_class` (classification) or
-  `time_var` and `event_var` (survival).
+  Numeric vectors. Survival time and event indicator (1 = event, 0 =
+  censored) of each sample, in the order of the rows of `features`, for
+  survival. Give either `target_var` and `positive_class`
+  (classification) or `time_var` and `event_var` (survival).
 
 - custom_features:
 
@@ -80,16 +82,16 @@ compute_lodo(
 
 - scaling:
 
-  `"pooled"` (default): each feature is centred and scaled with the mean
-  and SD of all the training samples, and these values are applied to
-  the validation samples of each fold and to the held-out cohort.
-  `"within_cohort"`: each cohort is centred and scaled with its own mean
-  and SD, so that differences of scale between cohorts are removed; a
-  cohort not seen in training (the held-out cohort, or the validation
-  cohort of leave-one-cohort-out) uses its own mean and SD (computed
-  from its features only, never its outcome). A feature with an SD of 0
-  is only centred. `"combat"`: batch effects between the cohorts removed
-  by ComBat (parametric empirical Bayes, as
+  Character. `"pooled"` (default): each feature is centred and scaled
+  with the mean and SD of all the training samples, and these values are
+  applied to the validation samples of each fold and to the held-out
+  cohort. `"within_cohort"`: each cohort is centred and scaled with its
+  own mean and SD, so that differences of scale between cohorts are
+  removed; a cohort not seen in training (the held-out cohort, or the
+  validation cohort of leave-one-cohort-out) uses its own mean and SD
+  (computed from its features only, never its outcome). A feature with
+  an SD of 0 is only centred. `"combat"`: batch effects between the
+  cohorts removed by ComBat (parametric empirical Bayes, as
   [`sva::ComBat()`](https://rdrr.io/pkg/sva/man/ComBat.html)), learned
   on the training samples; a cohort not seen in training gets its own
   location and scale, estimated from its features only. The corrected
@@ -99,15 +101,15 @@ compute_lodo(
 
 - feature_selection:
 
-  Feature selection learned on the training samples of each fold (and,
-  for the model that predicts a held-out cohort, on all its training
-  cohorts). `"none"`: all the features are kept. `"auc"`: the 20
-  features with the largest univariate effect, \|AUROC - 0.5\|
+  Character. Feature selection learned on the training samples of each
+  fold (and, for the model that predicts a held-out cohort, on all its
+  training cohorts). `"none"`: all the features are kept. `"auc"`: the
+  20 features with the largest univariate effect, \|AUROC - 0.5\|
   (survival: \|C-index - 0.5\|), so that features associated in either
   direction are kept. `"lasso"`: the features with a non-zero
   coefficient in a LASSO model (logistic, or Cox for survival) whose
   penalty is chosen by 5-fold cross-validation
-  ([`glmnet::cv.glmnet()`](https://glmnet.stanford.edu/reference/cv.glmnet.html),
+  ([`glmnet::cv.glmnet()`](https://rdrr.io/pkg/glmnet/man/cv.glmnet.html),
   `lambda.min`). `"boruta"` (classification only, needs the Boruta
   package): the features confirmed or tentative in
   [`Boruta::Boruta()`](https://rdrr.io/pkg/Boruta/man/Boruta.html). If
@@ -125,10 +127,10 @@ compute_lodo(
 
 - impute:
 
-  `"none"` (default): stops if a feature has missing values. `"median"`:
-  missing values are filled with the median of the training samples of
-  each fold, and the held-out cohort with the medians of its training
-  cohorts.
+  Character. `"none"` (default): stops if a feature has missing values.
+  `"median"`: missing values are filled with the median of the training
+  samples of each fold, and the held-out cohort with the medians of its
+  training cohorts.
 
 - ...:
 

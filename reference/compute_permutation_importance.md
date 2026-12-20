@@ -40,14 +40,16 @@ compute_permutation_importance(
 
 - target_var:
 
-  Classification with `test_data`: outcome of the test samples (the
-  positive class is the one given to
+  Character, factor or numeric vector. Classification with `test_data`:
+  class of each test sample, in the order of its rows (the positive
+  class is the one given to
   [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)).
 
 - time_var, event_var:
 
-  Survival with `test_data`: follow-up time and event (1 = event, 0 =
-  censored) of the test samples.
+  Numeric vectors. Survival with `test_data`: follow-up time and event
+  (1 = event, 0 = censored) of the test samples, in the order of the
+  rows of `test_data`.
 
 - n_rep:
 
