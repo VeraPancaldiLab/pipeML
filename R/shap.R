@@ -166,14 +166,27 @@ get_model_predictor <- function(model_trained, task_type = "classification") {
   list(fit = fit, X = X, pred_fun = pred_fun)
 }
 
-#' SHAP summary plot
+#' SHAP plots
 #'
-#' One row per feature, sorted by mean absolute SHAP value (global importance), with one point per sample: its SHAP
-#' value (impact on the model output) coloured by its value of the feature (from low, blue, to high, red). It shows
-#' both how much each feature matters and in which direction.
+#' Plots of the SHAP values of \code{compute_shap_values()}:
+#' \itemize{
+#'   \item \code{"beeswarm"} (default): one row per feature, sorted by mean absolute SHAP value, with one point per
+#'     sample: its SHAP value coloured by its value of the feature (from low, blue, to high, red). It shows both how
+#'     much each feature matters and in which direction.
+#'   \item \code{"bar"}: mean absolute SHAP value of each feature (global importance, without direction).
+#'   \item \code{"waterfall"}: one sample. Starting from the average prediction of the model, each bar adds the SHAP
+#'     value of one feature (red: raises the prediction, blue: lowers it) until the prediction of the sample.
+#'   \item \code{"dependence"}: one feature. Its value (x) against its SHAP value (y), one point per sample: the shape
+#'     of its effect on the prediction.
+#' }
 #'
 #' @param shap_values Output of \code{compute_shap_values()}.
-#' @param top_n Integer. Number of features shown (the most important ones). Default: 20.
+#' @param top_n Integer. Number of features shown (the most important ones; in a waterfall plot, the largest SHAP
+#'   values of the sample, the others summed in one bar). Default: 20.
+#' @param type Character. \code{"beeswarm"}, \code{"bar"}, \code{"waterfall"} or \code{"dependence"}.
+#' @param sample Character or integer. Waterfall plot: name (row name of \code{shap_values}) or row number of the
+#'   sample. Default: the first sample.
+#' @param feature Character. Dependence plot: name of the feature. Default: the most important feature.
 #'
 #' @return A ggplot object.
 #'
@@ -189,16 +202,82 @@ get_model_predictor <- function(model_trained, task_type = "classification") {
 #'                     methods = "LASSO", k_folds = 3, n_rep = 1)
 #' shap <- compute_shap_values(res)
 #' plot_shap_summary(shap, top_n = 10)
+#' plot_shap_summary(shap, type = "bar")
+#' plot_shap_summary(shap, type = "waterfall", sample = 1)
+#' plot_shap_summary(shap, type = "dependence", feature = "Cl.thickness")
 #'
 #' @export
-plot_shap_summary <- function(shap_values, top_n = 20) {
+plot_shap_summary <- function(shap_values, top_n = 20, type = c("beeswarm", "bar", "waterfall", "dependence"),
+                              sample = 1, feature = NULL) {
 
+  type <- match.arg(type)
   features <- attr(shap_values, "features")
   if (is.null(features)) {
     stop("`shap_values` must be the output of compute_shap_values() (pipeML >= 0.0.3), which stores the feature values.\n")
   }
   importance <- sort(colMeans(abs(shap_values)), decreasing = TRUE)
   top <- names(importance)[seq_len(min(top_n, length(importance)))]
+  theme <- ggplot2::theme_minimal(base_size = 12) +
+    ggplot2::theme(plot.title = ggplot2::element_text(face = "bold"),
+                   plot.title.position = "plot",
+                   plot.subtitle = ggplot2::element_text(colour = "#52514e"),
+                   panel.grid.minor = ggplot2::element_blank())
+
+  if (type == "bar") {
+    df <- data.frame(feature = factor(top, levels = rev(top)), importance = importance[top])
+    return(ggplot2::ggplot(df, ggplot2::aes(x = .data$importance, y = .data$feature)) +
+             ggplot2::geom_col(fill = "#2a78d6", width = 0.7) +
+             ggplot2::labs(title = "Feature importance of the final model", x = "Mean absolute SHAP value", y = NULL) +
+             theme)
+  }
+
+  if (type == "waterfall") {
+    if (length(sample) != 1 || !(sample %in% rownames(shap_values) ||
+                                 (is.numeric(sample) && sample >= 1 && sample <= nrow(shap_values)))) {
+      stop("`sample` must be a row name or a row number of `shap_values`.\n")
+    }
+    i <- if (is.numeric(sample)) sample else match(sample, rownames(shap_values))
+    s <- unlist(shap_values[i, ])
+    s <- s[order(abs(s), decreasing = TRUE)]
+    shown <- s[seq_len(min(top_n, length(s)))]
+    labels <- paste0(names(shown), " = ", signif(unlist(features[i, names(shown)]), 3))
+    if (length(s) > length(shown)) {
+      shown <- c(shown, sum(s[-seq_along(shown)]))
+      labels <- c(labels, paste(length(s) - top_n, "other features"))
+    }
+    # Bars drawn from the bottom (smallest SHAP value) to the top, starting at the average prediction
+    shown <- rev(shown)
+    labels <- rev(labels)
+    end <- attr(shap_values, "baseline") + cumsum(shown)
+    df <- data.frame(label = factor(labels, levels = labels), start = end - shown, end = end, shap = shown,
+                     y = seq_along(shown))
+    return(ggplot2::ggplot(df) +
+             ggplot2::geom_rect(ggplot2::aes(xmin = .data$start, xmax = .data$end, ymin = .data$y - 0.4,
+                                             ymax = .data$y + 0.4, fill = .data$shap > 0)) +
+             ggplot2::geom_vline(xintercept = attr(shap_values, "baseline"), linetype = "dashed", colour = "#52514e") +
+             ggplot2::geom_vline(xintercept = max(df$end[nrow(df)]), colour = "#52514e") +
+             ggplot2::scale_fill_manual(values = c(`TRUE` = "#d62a2a", `FALSE` = "#2a78d6"), guide = "none") +
+             ggplot2::scale_y_continuous(breaks = df$y, labels = df$label) +
+             ggplot2::labs(title = paste("SHAP values of sample", rownames(shap_values)[i]),
+                           subtitle = paste0("Average prediction (dashed) = ", signif(attr(shap_values, "baseline"), 3),
+                                             ", prediction of the sample (solid) = ", signif(df$end[nrow(df)], 3)),
+                           x = "Model output", y = NULL) +
+             theme)
+  }
+
+  if (type == "dependence") {
+    if (is.null(feature)) feature <- names(importance)[1]
+    if (length(feature) != 1 || !feature %in% colnames(shap_values)) {
+      stop("`feature` must be the name of one feature of `shap_values`.\n")
+    }
+    df <- data.frame(value = features[[feature]], shap = shap_values[[feature]])
+    return(ggplot2::ggplot(df, ggplot2::aes(x = .data$value, y = .data$shap)) +
+             ggplot2::geom_hline(yintercept = 0, linewidth = 0.4, colour = "#52514e") +
+             ggplot2::geom_point(colour = "#2a78d6", size = 1.6, alpha = 0.7) +
+             ggplot2::labs(title = paste("SHAP dependence of", feature), x = paste("Value of", feature),
+                           y = "SHAP value (impact on the model output)") +
+             theme)
+  }
 
   # Feature values scaled by rank within each feature (0 = lowest, 1 = highest), so all features share one colour scale
   df <- data.frame(feature = factor(rep(top, each = nrow(shap_values)), levels = rev(top)),
@@ -213,11 +292,7 @@ plot_shap_summary <- function(shap_values, top_n = 20) {
     ggplot2::labs(title = "SHAP values of the final model",
                   subtitle = "Features sorted by mean absolute SHAP value",
                   x = "SHAP value (impact on the model output)", y = NULL) +
-    ggplot2::theme_minimal(base_size = 12) +
-    ggplot2::theme(plot.title = ggplot2::element_text(face = "bold"),
-                   plot.title.position = "plot",
-                   plot.subtitle = ggplot2::element_text(colour = "#52514e"),
-                   panel.grid.minor = ggplot2::element_blank())
+    theme
 }
 
 #' Permutation importance of the features of the final model
@@ -231,8 +306,9 @@ plot_shap_summary <- function(shap_values, top_n = 20) {
 #'   \code{compute_shap_values()}).
 #' @param test_data Optional data frame of test samples (rows) and features (columns). If given, the importance is
 #'   measured on these samples, which is recommended: on the training samples, a model that overfits relies on
-#'   features that do not generalize. \code{NULL} (default): the training samples of the final model. The features
-#'   of \code{test_data} are built as in \code{compute_prediction()}.
+#'   features that do not generalize. \code{NULL} (default): the training samples of the final model. Same format as
+#'   \code{test_data} of \code{compute_prediction()} (with \code{custom_features}, the input of the fold function,
+#'   not the features it built).
 #' @param target_var Character, factor or numeric vector. Classification with \code{test_data}: class of each test sample, in the order of its rows (the positive class is the
 #'   one given to \code{train_models()}).
 #' @param time_var,event_var Numeric vectors. Survival with \code{test_data}: follow-up time and event (1 = event, 0 = censored) of

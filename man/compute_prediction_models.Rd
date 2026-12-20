@@ -16,8 +16,9 @@ compute_prediction_models(
 \arguments{
 \item{res}{Output of \code{train_models()}.}
 
-\item{test_data}{Data frame or matrix of the features of the test samples (samples in rows, features in columns); raw features if the models build their test
-features (see \code{custom_features} in \code{train_models()}).}
+\item{test_data}{Data frame or matrix of the test samples (samples in rows, features in columns), as \code{test_data}
+of \code{compute_prediction()}: the same kind of table as \code{features_train} (with \code{custom_features},
+the input of the fold function, e.g. gene expression, not the features it built).}
 
 \item{target_var}{Character, factor or numeric vector. Class of each test sample, in the order of the rows of \code{test_data}, with the values used
 in \code{train_models()} (classification). The positive class is the one given to \code{train_models()}.}

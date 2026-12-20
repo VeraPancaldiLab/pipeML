@@ -19,9 +19,12 @@ evaluate_test_set(
 \item{model}{The output of \code{train_models()} (e.g. \code{res}). The task (classification or survival), the
 positive class and the decision threshold are taken from it.}
 
-\item{test_data}{A data frame (or matrix) with the features of the test samples, in rows. It must contain all the
-features of the model (raw features if the model builds its test features, see \code{custom_features} in
-\code{train_models()}); other columns are ignored.}
+\item{test_data}{Data frame or matrix of the test samples (samples in rows, features in columns): the same kind of
+table as \code{features_train} of \code{train_models()}, with the same columns; other columns are ignored. With
+\code{custom_features} (e.g. \code{prepare_pca_folds()}), give the table the fold function received at training
+(e.g. the gene expression of the test samples), not the features it built (e.g. the principal components):
+\code{compute_prediction()} builds them with what was learned on the training samples. If
+\code{custom_features} has no \code{test} function, give the built features instead.}
 
 \item{target_var}{Character, factor or numeric vector of true labels for the test set, in the order of the rows of \code{test_data}, with the
 values used in \code{train_models()} (classification): without missing values, and with samples of both the

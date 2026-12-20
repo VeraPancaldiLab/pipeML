@@ -268,6 +268,29 @@ compute_prediction(model = res_survival, test_data = X_test, time_var = time_tes
                    eval_times = c(180, 365))$Time_metrics
 ```
 
+### **Reading the time-dependent AUC**
+
+At a time *t*, the cases are the samples with an event by *t* and the controls those still event-free after *t*; AUC(t) is the probability that a case has a higher risk score than a control. Samples censored before *t* are not classified, and the others are reweighted for them (inverse probability of censoring weights). Where the C-index summarizes the whole follow-up, AUC(t) tells at which horizons the model is useful:
+
+| What you see | Conclusion |
+|---|---|
+| Interval above 0.5 | Better than chance at that time |
+| Interval includes 0.5 | No evidence of discrimination at that time |
+| High early, falling later | The model identifies early events, not late ones |
+| Low early, rising later | The model captures long-term risk; early events depend on something else |
+| Flat | Similar at every time; the C-index summarizes the model well |
+| Wide intervals at late times | Few events or few samples still followed: no conclusion |
+
+AUC(t) measures ranking only: whether the predicted survival probabilities are right is measured by the Brier score at the same times.
+
+Possible next steps:
+
+- Choose a clinically meaningful time where AUC(t) is high and give it in `eval_times`.
+- Compare the risk groups at that time ([Kaplan-Meier curves](#risk-groups-and-kaplan-meier-curves)).
+- Compare with a clinical model (`baselines`, see the [baselines article](a7_model_checks.html)) and with the other models (`compute_prediction_models()`, [below](#compare-and-choose-the-models)): one model may be better early and another late.
+- If a single time matters, a classification model of the event by that time (samples censored before it removed) gives calibrated probabilities and a decision threshold.
+- Check that the shape of the curve holds in each cohort with `compute_lodo()` (see the [multi-cohort article](a4_lodo.html)).
+
 `Predictions` has one row per test sample: its risk score (`risk`, see below), its risk group (`group`, see [Risk groups](#risk-groups-and-kaplan-meier-curves)) and its observed `time` and `event`:
 
 ```{r}

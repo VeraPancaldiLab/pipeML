@@ -36,6 +36,16 @@ test_that("permutation importance, partial dependence and SHAP summary plot (cla
   expect_s3_class(p, "ggplot")
   expect_equal(levels(p$data$feature), rev(names(sort(colMeans(abs(shap)), decreasing = TRUE))[1:2]))
   expect_error(plot_shap_summary(as.data.frame(as.matrix(shap))), "compute_shap_values")
+  # Bar: mean absolute SHAP values; waterfall: from the baseline to the prediction of the sample; dependence
+  bar <- plot_shap_summary(shap, type = "bar")
+  expect_equal(bar$data$importance, unname(sort(colMeans(abs(shap)), decreasing = TRUE)))
+  wf <- plot_shap_summary(shap, type = "waterfall", sample = 2, top_n = 1)
+  expect_equal(wf$data$start[1], attr(shap, "baseline"))
+  expect_equal(wf$data$end[nrow(wf$data)], pred[2], tolerance = 1e-6)
+  expect_error(plot_shap_summary(shap, type = "waterfall", sample = "unknown"), "row name")
+  dep <- plot_shap_summary(shap, type = "dependence", feature = "g1")
+  expect_equal(dep$data$shap, shap$g1)
+  expect_error(plot_shap_summary(shap, type = "dependence", feature = "unknown"), "one feature")
 })
 
 test_that("permutation importance and partial dependence (survival)", {

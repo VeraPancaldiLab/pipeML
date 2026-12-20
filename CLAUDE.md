@@ -81,7 +81,7 @@ pipeML.Rproj             # RStudio project config
 
 `compute_permutation_chance()` is internal since 2026-12-10 (user's decision: its chance level is returned by `compute_prediction()`, `compute_prediction_models()`, `compute_lodo()`, `compute_leaderboard()`); the deprecated `compute_permutation_auroc()` still calls it.
 | `compute_prediction_models()`, `select_model()`, `plot_classification_performance()` | Every model on the test set; switch the selected model; ROC/PR curves (survival: time-dependent AUC) |
-| `compute_shap_values()`, `plot_shap_summary()` | SHAP values of the final model on its training samples; beeswarm |
+| `compute_shap_values()`, `plot_shap_summary()` | SHAP values of the final model on its training samples; `plot_shap_summary(type = beeswarm/bar/waterfall/dependence, sample, feature)` (2026-12-20, user's request: one example of each in a3 with its interpretation, citing Aidan Cooper's non-technical SHAP guide; partial dependence interpretation added) |
 | `compute_permutation_importance()`, `plot_partial_dependence()` | Drop in AUROC (C-index) when a feature is shuffled; partial dependence |
 | `plot_survival_performance()` | Survival only: Kaplan-Meier curves by predicted risk group (`$KM`, a `km_plot`: `$plot` and `$table`; `n_groups`, `threshold`) and time-dependent AUC (`$AUC`) |
 | `compute_lodo()` | Outer leave-one-dataset-out loop, classification and survival (`time_var`/`event_var`) |

@@ -20,8 +20,9 @@ compute_lodo(
 )
 }
 \arguments{
-\item{features}{Data frame or matrix of numeric features (rows = samples of all cohorts, columns = features),
-with the covariate columns if \code{covariates} is given. Missing values are allowed with
+\item{features}{Data frame or matrix of numeric features (rows = samples of all cohorts, columns = features;
+with \code{custom_features}, the input of the fold function, e.g. gene expression), with the covariate columns
+if \code{covariates} is given. Missing values are allowed with
 \code{impute = "median"}.}
 
 \item{target_var}{Character, factor or numeric vector with the class of each sample (same order as the rows of \code{features}),

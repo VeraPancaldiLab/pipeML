@@ -2,22 +2,44 @@
 % Please edit documentation in R/shap.R
 \name{plot_shap_summary}
 \alias{plot_shap_summary}
-\title{SHAP summary plot}
+\title{SHAP plots}
 \usage{
-plot_shap_summary(shap_values, top_n = 20)
+plot_shap_summary(
+  shap_values,
+  top_n = 20,
+  type = c("beeswarm", "bar", "waterfall", "dependence"),
+  sample = 1,
+  feature = NULL
+)
 }
 \arguments{
 \item{shap_values}{Output of \code{compute_shap_values()}.}
 
-\item{top_n}{Integer. Number of features shown (the most important ones). Default: 20.}
+\item{top_n}{Integer. Number of features shown (the most important ones; in a waterfall plot, the largest SHAP
+values of the sample, the others summed in one bar). Default: 20.}
+
+\item{type}{Character. \code{"beeswarm"}, \code{"bar"}, \code{"waterfall"} or \code{"dependence"}.}
+
+\item{sample}{Character or integer. Waterfall plot: name (row name of \code{shap_values}) or row number of the
+sample. Default: the first sample.}
+
+\item{feature}{Character. Dependence plot: name of the feature. Default: the most important feature.}
 }
 \value{
 A ggplot object.
 }
 \description{
-One row per feature, sorted by mean absolute SHAP value (global importance), with one point per sample: its SHAP
-value (impact on the model output) coloured by its value of the feature (from low, blue, to high, red). It shows
-both how much each feature matters and in which direction.
+Plots of the SHAP values of \code{compute_shap_values()}:
+\itemize{
+\item \code{"beeswarm"} (default): one row per feature, sorted by mean absolute SHAP value, with one point per
+sample: its SHAP value coloured by its value of the feature (from low, blue, to high, red). It shows both how
+much each feature matters and in which direction.
+\item \code{"bar"}: mean absolute SHAP value of each feature (global importance, without direction).
+\item \code{"waterfall"}: one sample. Starting from the average prediction of the model, each bar adds the SHAP
+value of one feature (red: raises the prediction, blue: lowers it) until the prediction of the sample.
+\item \code{"dependence"}: one feature. Its value (x) against its SHAP value (y), one point per sample: the shape
+of its effect on the prediction.
+}
 }
 \examples{
 data(data_example_classification)
@@ -31,5 +53,8 @@ res <- train_models(features_train = X[train_idx, ], target_var = y[train_idx],
                     methods = "LASSO", k_folds = 3, n_rep = 1)
 shap <- compute_shap_values(res)
 plot_shap_summary(shap, top_n = 10)
+plot_shap_summary(shap, type = "bar")
+plot_shap_summary(shap, type = "waterfall", sample = 1)
+plot_shap_summary(shap, type = "dependence", feature = "Cl.thickness")
 
 }

@@ -19,8 +19,9 @@ compute_permutation_importance(
 
 \item{test_data}{Optional data frame of test samples (rows) and features (columns). If given, the importance is
 measured on these samples, which is recommended: on the training samples, a model that overfits relies on
-features that do not generalize. \code{NULL} (default): the training samples of the final model. The features
-of \code{test_data} are built as in \code{compute_prediction()}.}
+features that do not generalize. \code{NULL} (default): the training samples of the final model. Same format as
+\code{test_data} of \code{compute_prediction()} (with \code{custom_features}, the input of the fold function,
+not the features it built).}
 
 \item{target_var}{Character, factor or numeric vector. Classification with \code{test_data}: class of each test sample, in the order of its rows (the positive class is the
 one given to \code{train_models()}).}

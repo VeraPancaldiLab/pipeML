@@ -17,6 +17,10 @@
 * `plot_baselines()` returns a named list: the bars with 95% intervals (`AUROC` or `CINDEX`), the ROC curves of every
   model with 95% pointwise bootstrap bands (`ROC`, classification) or the Kaplan-Meier curves of the risk groups of
   every model with their 95% confidence bands (`KM`, survival), and `Shuffle` with `shuffle_labels = TRUE`.
+* `plot_shap_summary(type = )` draws, besides the beeswarm plot (default), a bar plot of the mean absolute SHAP
+  values (`"bar"`), a waterfall plot of one sample (`"waterfall"`, `sample`) and a dependence plot of one feature
+  (`"dependence"`, `feature`). The SHAP article shows each one with its interpretation, and explains how to read a
+  partial dependence plot.
 * `with_fold_processing()` and `prepare_test_features()` are internal: `train_models(impute, feature_selection,
   scaling, covariates)` and `compute_lodo()` apply them, and `compute_prediction()`/`predict()` build the test features.
 * Articles renamed (Classification tasks, Survival tasks, Interpreting models with SHAP values, Multi-cohort analysis,

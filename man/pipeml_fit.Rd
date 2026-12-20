@@ -21,9 +21,9 @@
 
 \item{...}{Not used.}
 
-\item{newdata}{Data frame or matrix of the features of the new samples (samples in rows, features in columns), with the same columns as the training features
-(with \code{custom_features} and its \code{test} function, the raw features, from which the features are built
-as in \code{compute_prediction()}). Their outcome is not needed.}
+\item{newdata}{Data frame or matrix of the new samples (samples in rows, features in columns), as \code{test_data}
+of \code{compute_prediction()}: the same kind of table as \code{features_train} (with \code{custom_features},
+the input of the fold function, e.g. gene expression, not the features it built). Their outcome is not needed.}
 
 \item{metric}{Character. Classification metric plotted by \code{autoplot()}: \code{"AUROC"} or \code{"AUPRC"}.
 Default: \code{"AUROC"}.}

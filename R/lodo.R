@@ -11,8 +11,9 @@
 #' Classification (give \code{target_var} and \code{positive_class}) or survival (give \code{time_var} and
 #' \code{event_var}).
 #'
-#' @param features Data frame or matrix of numeric features (rows = samples of all cohorts, columns = features),
-#'   with the covariate columns if \code{covariates} is given. Missing values are allowed with
+#' @param features Data frame or matrix of numeric features (rows = samples of all cohorts, columns = features;
+#'   with \code{custom_features}, the input of the fold function, e.g. gene expression), with the covariate columns
+#'   if \code{covariates} is given. Missing values are allowed with
 #'   \code{impute = "median"}.
 #' @param target_var Character, factor or numeric vector with the class of each sample (same order as the rows of \code{features}),
 #'   for classification, without missing values.

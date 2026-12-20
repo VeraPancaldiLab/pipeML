@@ -41,7 +41,7 @@ library(pipeML)
 
 Many omics methods learn from all the samples of the cohort (components, modules, reference distributions) or from the outcome (differentially expressed genes, enriched pathways, differentially active transcription factors). Their output is a *global dataset feature*: computed before the data are split, it lets the validation and test samples shape the features the model is trained on (see the [custom folds article](a5_custom_folds.html)).
 
-`pipeML` provides fold functions for these methods. Each one learns the method on the training samples of each fold, builds the features of the held-out samples with what was learned, and does the same for the final model and for new samples in `compute_prediction()` and `predict()`. Give its result to `custom_features` of `train_models()` (or `compute_lodo()`), with the **raw input** of the method as features:
+`pipeML` provides fold functions for these methods. Each one learns the method on the training samples of each fold, builds the features of the held-out samples with what was learned, and does the same for the final model and for new samples in `compute_prediction()` and `predict()`. Give its result to `custom_features` of `train_models()` (or `compute_lodo()`), with the input of the method as features (e.g. the gene expression for PCA, not the principal components). Give `compute_prediction()` and `predict()` the test samples in the same format: `pipeML` builds their features with what was learned on the training samples.
 
 ```{r, eval = FALSE}
 res <- train_models(features_train = expression_train,       # samples x genes
@@ -49,7 +49,7 @@ res <- train_models(features_train = expression_train,       # samples x genes
                     task_type = "classification",
                     positive_class = "R",
                     custom_features = prepare_pca_folds(n_components = 5))
-pred <- compute_prediction(res, expression_test, target_var = response_test)   # raw test samples
+pred <- compute_prediction(res, expression_test, target_var = response_test)   # samples x genes, as expression_train
 ```
 
 The arguments of each function are the parameters of its method (column "Parameters" below). Each one is either fixed or tunable:

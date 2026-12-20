@@ -37,7 +37,8 @@ train_models(
 }
 \arguments{
 \item{features_train}{A data frame (or matrix) of numeric features, with samples in rows and features in columns
-(with \code{custom_features}, the raw data from which the fold function builds the features). Covariate columns
+(with \code{custom_features}, the input of the fold function, e.g. gene expression, from which it builds the
+features in each fold). Covariate columns
 named in \code{covariates} can be of any type. Missing values stop the training unless \code{impute =
   "median"}.}
 
@@ -149,10 +150,10 @@ learned on the training samples of each fold only. Either a fold construction fu
 \itemize{
 \item \code{build}: the fold construction function (see below);
 \item \code{test} (optional): a function \code{function(custom_output, test_data)} building the features of new
-samples from their raw features, with the custom output of \code{build} learned on all training samples
-(e.g. \code{multideconv::replicate_deconvolution_subgroups}). It is stored with the selected model
-(\code{$Model$Test_features}), so that \code{compute_prediction()} receives the raw features of the test
-samples;
+samples from a table in the same format as \code{features_train}, with the custom output of \code{build}
+learned on all training samples (e.g. \code{multideconv::replicate_deconvolution_subgroups}). It is stored
+with the selected model (\code{$Model$Test_features}), so that \code{compute_prediction()} is given the test
+samples in the same format as \code{features_train} (e.g. gene expression) and builds their features itself;
 \item \code{fixed}: list of arguments of \code{build} fixed across cross-validation and final training;
 \item \code{tunable}: list of arguments of \code{build} tuned as hyperparameters (candidate values);
 \item \code{cohort_arg}: name of an argument of \code{build} that receives \code{batch_var}.
