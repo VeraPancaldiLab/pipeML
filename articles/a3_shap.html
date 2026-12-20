@@ -145,7 +145,7 @@ tuned hyperparameters are not affected, as they come from the folds.</p>
 <strong>Classification</strong> tutorial):</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">data</span> <span class="op">&lt;-</span> <span class="fu">pipeML</span><span class="fu">::</span><span class="va"><a href="../reference/data_example_classification.html">data_example_classification</a></span></span>
-<span><span class="va">X</span> <span class="op">&lt;-</span> <span class="va">data</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="op">-</span><span class="va">target</span><span class="op">)</span></span>
+<span><span class="va">X</span> <span class="op">&lt;-</span> <span class="va">data</span> <span class="op"><a href="https://rdrr.io/pkg/magrittr/man/pipe.html" class="external-link">%&gt;%</a></span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="op">-</span><span class="va">target</span><span class="op">)</span></span>
 <span><span class="va">y</span> <span class="op">&lt;-</span> <span class="va">data</span><span class="op">$</span><span class="va">target</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span>
@@ -257,15 +257,20 @@ training data, not cause and effect!</p>
 <h2 id="permutation-importance">
 <strong>Permutation importance</strong><a class="anchor" aria-label="anchor" href="#permutation-importance"></a>
 </h2>
-<p><code><a href="../reference/compute_permutation_importance.html">compute_permutation_importance()</a></code> shuffles the values of
-one feature at a time and measures how much the AUROC (C-index for
-survival) of the final model drops. It works with any model and only
-needs predictions, so it is much faster than SHAP values. Without
-<code>test_data</code>, the training samples of the final model are
-used. Each feature is shuffled <code>n_rep</code> times (default 10):
-the importance is the mean drop over the shuffles, with its SD; more
-shuffles give a more stable estimate, at a proportional cost. Call
-<code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> before it to get the same values again.</p>
+<p><code><a href="../reference/compute_permutation_importance.html">compute_permutation_importance()</a></code> measures how much the
+performance of the final model depends on each feature. The values of
+one feature are shuffled among the samples (each sample gets the value
+of another sample; the other features and the outcome are unchanged),
+the same model predicts them again, without retraining, and the drop in
+AUROC (C-index for survival) is recorded. Shuffling keeps the values of
+the feature but breaks its link with the outcome, so the more the model
+relies on it, the larger the drop. Each feature is shuffled
+<code>n_rep</code> times (default 10): <code>Importance</code> is the
+mean drop and <code>SD</code> its variation between shuffles. With
+<code>test_data</code> (recommended), it shows which features matter on
+new samples (with <code>custom_features</code>, the built features are
+shuffled); without it, the training samples of the final model are used.
+Call <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> before it to get the same values again.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">imp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_permutation_importance.html">compute_permutation_importance</a></span><span class="op">(</span><span class="va">res</span>,</span>
 <span>                                      test_data <span class="op">=</span> <span class="va">X</span><span class="op">[</span><span class="op">-</span><span class="va">train_idx</span>, <span class="op">]</span>,</span>
@@ -281,6 +286,13 @@ shuffles give a more stable estimate, at a proportional cost. Call
 <span><span class="co">#&gt; 6   Marg.adhesion 0.0002854633 0.0005433273</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">imp</span>, <span class="st">"baseline"</span><span class="op">)</span> <span class="co"># AUROC without shuffling</span></span>
 <span><span class="co">#&gt; [1] 0.9944005</span></span></code></pre></div>
+<p><strong>Interpretation.</strong> A large drop means the model needs
+the feature; a drop near 0 (or negative, by chance) means it does not
+use it. Shuffling one of two correlated features leaves the other, so
+both can look unimportant: interpret groups of correlated features
+together. Unlike SHAP values, which show how the model uses each feature
+for each sample, permutation importance shows how much its performance
+depends on it.</p>
 </div>
 <div class="section level2">
 <h2 id="partial-dependence">

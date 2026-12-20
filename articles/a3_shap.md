@@ -198,13 +198,18 @@ data, not cause and effect!
 ## **Permutation importance**
 
 [`compute_permutation_importance()`](https://verapancaldilab.github.io/pipeML/reference/compute_permutation_importance.md)
-shuffles the values of one feature at a time and measures how much the
-AUROC (C-index for survival) of the final model drops. It works with any
-model and only needs predictions, so it is much faster than SHAP values.
-Without `test_data`, the training samples of the final model are used.
-Each feature is shuffled `n_rep` times (default 10): the importance is
-the mean drop over the shuffles, with its SD; more shuffles give a more
-stable estimate, at a proportional cost. Call
+measures how much the performance of the final model depends on each
+feature. The values of one feature are shuffled among the samples (each
+sample gets the value of another sample; the other features and the
+outcome are unchanged), the same model predicts them again, without
+retraining, and the drop in AUROC (C-index for survival) is recorded.
+Shuffling keeps the values of the feature but breaks its link with the
+outcome, so the more the model relies on it, the larger the drop. Each
+feature is shuffled `n_rep` times (default 10): `Importance` is the mean
+drop and `SD` its variation between shuffles. With `test_data`
+(recommended), it shows which features matter on new samples (with
+`custom_features`, the built features are shuffled); without it, the
+training samples of the final model are used. Call
 [`set.seed()`](https://rdrr.io/r/base/Random.html) before it to get the
 same values again.
 
@@ -225,6 +230,13 @@ head(imp)
 attr(imp, "baseline") # AUROC without shuffling
 #> [1] 0.9944005
 ```
+
+**Interpretation.** A large drop means the model needs the feature; a
+drop near 0 (or negative, by chance) means it does not use it. Shuffling
+one of two correlated features leaves the other, so both can look
+unimportant: interpret groups of correlated features together. Unlike
+SHAP values, which show how the model uses each feature for each sample,
+permutation importance shows how much its performance depends on it.
 
 ## **Partial dependence**
 
