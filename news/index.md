@@ -38,6 +38,11 @@
   bands (`ROC`, classification) or the Kaplan-Meier curves of the risk
   groups of every model with their 95% confidence bands (`KM`,
   survival), and `Shuffle` with `shuffle_labels = TRUE`.
+- [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
+  scales the features within each cohort by default
+  (`scaling = "within_cohort"`, was `"pooled"`); the deprecated
+  [`compute_LODO.ML()`](https://verapancaldilab.github.io/pipeML/reference/pipeML-deprecated.md)
+  keeps `"pooled"`.
 - `plot_shap_summary(type = )` draws, besides the beeswarm plot
   (default), a bar plot of the mean absolute SHAP values (`"bar"`), a
   waterfall plot of one sample (`"waterfall"`, `sample`) and a

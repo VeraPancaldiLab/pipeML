@@ -274,8 +274,10 @@ test samples.</p></dd>
 the training samples of each fold, applied to its validation samples and, for the final model, to the test
 samples), <code>"within_cohort"</code> (each cohort of <code>batch_var</code> with its own mean and SD; needs
 <code>batch_var</code>) or <code>"combat"</code> (batch effects between the cohorts of <code>batch_var</code> removed by ComBat,
-learned on the training samples; a new cohort gets its own location and scale, from its features only). Learned inside the folds, after <code>custom_features</code>. The default is <code>"none"</code> here
-but <code>"pooled"</code> in <code><a href="compute_lodo.html">compute_lodo()</a></code>: in <code>train_models()</code>,
+learned on the training samples; a new cohort gets its own location and scale, from its features only). Learned inside the folds, after <code>custom_features</code>. With <code>"within_cohort"</code> or <code>"combat"</code>,
+<code><a href="compute_prediction.html">compute_prediction()</a></code> and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> treat all the samples they are given as one new cohort, scaled
+with its own mean and SD: give them one cohort at a time, with enough samples. The default is <code>"none"</code> here
+but <code>"within_cohort"</code> in <code><a href="compute_lodo.html">compute_lodo()</a></code>: in <code>train_models()</code>,
 any scaling makes the classification models train one after another (<code>ncores</code> is not used), and SHAP
 values, permutation importance and partial dependence are then given on the scaled features. glmnet and the
 SVMs scale the features themselves and tree models do not depend on scale; KNN does, so scale features of

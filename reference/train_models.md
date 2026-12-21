@@ -320,7 +320,12 @@ train_models(
   between the cohorts of `batch_var` removed by ComBat, learned on the
   training samples; a new cohort gets its own location and scale, from
   its features only). Learned inside the folds, after `custom_features`.
-  The default is `"none"` here but `"pooled"` in
+  With `"within_cohort"` or `"combat"`,
+  [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+  and [`predict()`](https://rdrr.io/r/stats/predict.html) treat all the
+  samples they are given as one new cohort, scaled with its own mean and
+  SD: give them one cohort at a time, with enough samples. The default
+  is `"none"` here but `"within_cohort"` in
   [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md):
   in `train_models()`, any scaling makes the classification models train
   one after another (`ncores` is not used), and SHAP values, permutation

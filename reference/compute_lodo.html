@@ -72,7 +72,7 @@ Classification (give <code>target_var</code> and <code>positive_class</code>) or
 <span>  time_var <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  event_var <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  custom_features <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pooled"</span>, <span class="st">"within_cohort"</span>, <span class="st">"combat"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
+<span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"within_cohort"</span>, <span class="st">"pooled"</span>, <span class="st">"combat"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
 <span>  feature_selection <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"auc"</span>, <span class="st">"lasso"</span>, <span class="st">"boruta"</span><span class="op">)</span>,</span>
 <span>  covariates <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  impute <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"median"</span><span class="op">)</span>,</span>
@@ -124,12 +124,12 @@ for a fold construction function with a <code>batch</code> argument).</p></dd>
 
 
 <dt id="arg-scaling">scaling<a class="anchor" aria-label="anchor" href="#arg-scaling"></a></dt>
-<dd><p>Character. <code>"pooled"</code> (default): each feature is centred and scaled with the mean and SD of all the
-training samples, and these values are applied to the validation samples of each fold and to the held-out
-cohort. <code>"within_cohort"</code>: each cohort is centred and scaled with its own mean and SD, so that differences
-of scale between cohorts are removed; a cohort not seen in training (the held-out cohort, or the validation
+<dd><p>Character. <code>"within_cohort"</code> (default): each cohort is centred and scaled with its own mean
+and SD, so that differences of scale between cohorts are removed; a cohort not seen in training (the held-out cohort, or the validation
 cohort of leave-one-cohort-out) uses its own mean and SD (computed from its features only, never its outcome).
-A feature with an SD of 0 is only centred. <code>"combat"</code>: batch effects between the cohorts removed by ComBat (parametric empirical Bayes, as
+A feature with an SD of 0 is only centred. <code>"pooled"</code>: each feature is centred and scaled with the mean and
+SD of all the training samples, and these values are applied to the validation samples of each fold and to the
+held-out cohort. <code>"combat"</code>: batch effects between the cohorts removed by ComBat (parametric empirical Bayes, as
 <code><a href="https://rdrr.io/pkg/sva/man/ComBat.html" class="external-link">sva::ComBat()</a></code>), learned on the training samples; a cohort not seen in training gets its own location and
 scale, estimated from its features only. The corrected features are centred and scaled with the mean and SD of
 the training samples. <code>"none"</code>: no scaling. Learned inside each fold, after
@@ -259,25 +259,25 @@ the same), with intervals and p-values from the means of the bootstrap resamples
 <span class="r-out co"><span class="r-pr">#&gt;</span> Prediction finished!.................................................</span>
 <span class="r-in"><span><span class="va">lodo</span><span class="op">$</span><span class="va">Performance</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Cohort Model Selected  CV_AUROC  CV_AUPRC Test_AUROC Test_AUROC_lower</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      A LASSO     TRUE 0.9949224 0.9894836  0.9955824        0.9903959</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      B LASSO     TRUE 0.9956645 0.9914496  0.9936655        0.9840372</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      C LASSO     TRUE 0.9947678 0.9893338  0.9937925        0.9847789</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      A LASSO     TRUE 0.9949297 0.9895306  0.9954125        0.9900603</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      B LASSO     TRUE 0.9957274 0.9917232  0.9936655        0.9841216</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      C LASSO     TRUE 0.9948374 0.9892830  0.9961735        0.9903040</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Test_AUROC_upper Test_AUPRC Test_AUPRC_lower Test_AUPRC_upper Chance_pvalue</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1        0.9992354  0.9917223        0.9820924        0.9985123   0.000999001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2        0.9997466  0.9860664        0.9644486        0.9995282   0.000999001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3        1.0000000  0.9852730        0.9642098        1.0000000   0.000999001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1        0.9992375  0.9910783        0.9806040        0.9986031   0.000999001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2        0.9997466  0.9860917        0.9642815        0.9995282   0.000999001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3        1.0000000  0.9918741        0.9797466        1.0000000   0.000999001</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Threshold Test_Sensitivity Test_Sensitivity_lower Test_Sensitivity_upper</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1       0.5        0.8987342              0.8227848              0.9620253</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2       0.5        0.9500000              0.9000000              0.9875000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3       0.5        0.9500000              0.9000000              0.9875000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       0.5        0.9113924              0.8481013              0.9620253</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2       0.5        0.9375000              0.8750000              0.9875000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3       0.5        0.9625000              0.9125000              1.0000000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Test_Specificity Test_Specificity_lower Test_Specificity_upper N_features</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1        0.9798658              0.9530201              1.0000000          9</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2        0.9729730              0.9459459              0.9932432          9</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3        0.9863946              0.9659864              1.0000000          9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1        0.9798658              0.9530201                      1          9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2        0.9797297              0.9527027                      1          9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3        0.9863946              0.9659864                      1          9</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Prediction_SD</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     0.3979291</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     0.4488681</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3     0.3517981</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     0.3707107</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     0.4506982</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3     0.4043524</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

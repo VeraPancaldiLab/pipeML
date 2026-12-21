@@ -23,7 +23,7 @@ compute_lodo(
   time_var = NULL,
   event_var = NULL,
   custom_features = NULL,
-  scaling = c("pooled", "within_cohort", "combat", "none"),
+  scaling = c("within_cohort", "pooled", "combat", "none"),
   feature_selection = c("none", "auc", "lasso", "boruta"),
   covariates = NULL,
   impute = c("none", "median"),
@@ -83,15 +83,15 @@ compute_lodo(
 
 - scaling:
 
-  Character. `"pooled"` (default): each feature is centred and scaled
-  with the mean and SD of all the training samples, and these values are
-  applied to the validation samples of each fold and to the held-out
-  cohort. `"within_cohort"`: each cohort is centred and scaled with its
-  own mean and SD, so that differences of scale between cohorts are
-  removed; a cohort not seen in training (the held-out cohort, or the
-  validation cohort of leave-one-cohort-out) uses its own mean and SD
-  (computed from its features only, never its outcome). A feature with
-  an SD of 0 is only centred. `"combat"`: batch effects between the
+  Character. `"within_cohort"` (default): each cohort is centred and
+  scaled with its own mean and SD, so that differences of scale between
+  cohorts are removed; a cohort not seen in training (the held-out
+  cohort, or the validation cohort of leave-one-cohort-out) uses its own
+  mean and SD (computed from its features only, never its outcome). A
+  feature with an SD of 0 is only centred. `"pooled"`: each feature is
+  centred and scaled with the mean and SD of all the training samples,
+  and these values are applied to the validation samples of each fold
+  and to the held-out cohort. `"combat"`: batch effects between the
   cohorts removed by ComBat (parametric empirical Bayes, as
   [`sva::ComBat()`](https://rdrr.io/pkg/sva/man/ComBat.html)), learned
   on the training samples; a cohort not seen in training gets its own
@@ -259,23 +259,23 @@ lodo <- compute_lodo(X, target_var = y, positive_class = "1", cohort = cohort,
 #> Prediction finished!.................................................
 lodo$Performance
 #>   Cohort Model Selected  CV_AUROC  CV_AUPRC Test_AUROC Test_AUROC_lower
-#> 1      A LASSO     TRUE 0.9949224 0.9894836  0.9955824        0.9903959
-#> 2      B LASSO     TRUE 0.9956645 0.9914496  0.9936655        0.9840372
-#> 3      C LASSO     TRUE 0.9947678 0.9893338  0.9937925        0.9847789
+#> 1      A LASSO     TRUE 0.9949297 0.9895306  0.9954125        0.9900603
+#> 2      B LASSO     TRUE 0.9957274 0.9917232  0.9936655        0.9841216
+#> 3      C LASSO     TRUE 0.9948374 0.9892830  0.9961735        0.9903040
 #>   Test_AUROC_upper Test_AUPRC Test_AUPRC_lower Test_AUPRC_upper Chance_pvalue
-#> 1        0.9992354  0.9917223        0.9820924        0.9985123   0.000999001
-#> 2        0.9997466  0.9860664        0.9644486        0.9995282   0.000999001
-#> 3        1.0000000  0.9852730        0.9642098        1.0000000   0.000999001
+#> 1        0.9992375  0.9910783        0.9806040        0.9986031   0.000999001
+#> 2        0.9997466  0.9860917        0.9642815        0.9995282   0.000999001
+#> 3        1.0000000  0.9918741        0.9797466        1.0000000   0.000999001
 #>   Threshold Test_Sensitivity Test_Sensitivity_lower Test_Sensitivity_upper
-#> 1       0.5        0.8987342              0.8227848              0.9620253
-#> 2       0.5        0.9500000              0.9000000              0.9875000
-#> 3       0.5        0.9500000              0.9000000              0.9875000
+#> 1       0.5        0.9113924              0.8481013              0.9620253
+#> 2       0.5        0.9375000              0.8750000              0.9875000
+#> 3       0.5        0.9625000              0.9125000              1.0000000
 #>   Test_Specificity Test_Specificity_lower Test_Specificity_upper N_features
-#> 1        0.9798658              0.9530201              1.0000000          9
-#> 2        0.9729730              0.9459459              0.9932432          9
-#> 3        0.9863946              0.9659864              1.0000000          9
+#> 1        0.9798658              0.9530201                      1          9
+#> 2        0.9797297              0.9527027                      1          9
+#> 3        0.9863946              0.9659864                      1          9
 #>   Prediction_SD
-#> 1     0.3979291
-#> 2     0.4488681
-#> 3     0.3517981
+#> 1     0.3707107
+#> 2     0.4506982
+#> 3     0.4043524
 ```
