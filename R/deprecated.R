@@ -81,6 +81,7 @@ compute_LODO.ML <- function(...) {
   held_out <- new_args$held_out
   all_models <- isTRUE(new_args$all_models)
   new_args <- new_args[setdiff(names(new_args), c("n_features", "held_out", "all_models", "n_perm"))]
+  if (is.null(new_args$scaling)) new_args$scaling <- "pooled" # old default of compute_LODO.ML()
   out <- with_old_seed(translated$seed, do.call(compute_lodo, new_args))
   if (!is.null(held_out)) {
     keep <- names(out$Predictions) %in% held_out

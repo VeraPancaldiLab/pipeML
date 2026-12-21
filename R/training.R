@@ -147,8 +147,10 @@
 #'   the training samples of each fold, applied to its validation samples and, for the final model, to the test
 #'   samples), \code{"within_cohort"} (each cohort of \code{batch_var} with its own mean and SD; needs
 #'   \code{batch_var}) or \code{"combat"} (batch effects between the cohorts of \code{batch_var} removed by ComBat,
-#'   learned on the training samples; a new cohort gets its own location and scale, from its features only). Learned inside the folds, after \code{custom_features}. The default is \code{"none"} here
-#'   but \code{"pooled"} in \code{compute_lodo()}: in \code{train_models()},
+#'   learned on the training samples; a new cohort gets its own location and scale, from its features only). Learned inside the folds, after \code{custom_features}. With \code{"within_cohort"} or \code{"combat"},
+#'   \code{compute_prediction()} and \code{predict()} treat all the samples they are given as one new cohort, scaled
+#'   with its own mean and SD: give them one cohort at a time, with enough samples. The default is \code{"none"} here
+#'   but \code{"within_cohort"} in \code{compute_lodo()}: in \code{train_models()},
 #'   any scaling makes the classification models train one after another (\code{ncores} is not used), and SHAP
 #'   values, permutation importance and partial dependence are then given on the scaled features. glmnet and the
 #'   SVMs scale the features themselves and tree models do not depend on scale; KNN does, so scale features of

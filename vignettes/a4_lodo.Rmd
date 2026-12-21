@@ -42,10 +42,6 @@ library(dplyr)
 
 When samples come from several cohorts, a model should be evaluated on a cohort it has never seen. In a **Leave-One-Dataset-Out (LODO)** analysis, each cohort is left out in turn: the models are trained on the other cohorts and tested on the left-out one.
 
-Inside the training cohorts, give the cohort of each sample in `batch_var`: the cross-validation folds are then stratified by cohort and outcome, so every fold contains samples of every training cohort in the same proportions. The cohort is only used to build the folds; it is not used as a predictor. For classification, each training cohort needs at least `k_folds` samples.
-
-Alternatively, with `inner_cv = "leave_one_cohort_out"` (an argument of `train_models()`, also passed by `compute_lodo()`), each fold of the inner cross-validation is one training cohort: the models are validated on a cohort they have not seen, as the held-out cohort will be, so the model selected is the one that best predicts a new cohort rather than new samples of the training cohorts.
-
 ## **Classification**
 
 Simulate 90 samples from three cohorts, with 15 features:
@@ -67,7 +63,9 @@ colnames(features_all) <- paste0("Feature", 1:15)
 
 ## **`compute_lodo()`**
 
-`compute_lodo()` runs the whole analysis in one call: for each cohort, it trains the models on the other cohorts (with folds stratified by cohort), predicts the held-out cohort with every trained model and computes the chance level of its AUROC by permuting the labels. `Performance` has one row per held-out cohort and model: `Selected` marks the model selected by the inner cross-validation, and `Chance_pvalue` (chance level of the AUROC) accounts for the number of models compared. The features of this example are random, so the AUROCs are close to 0.5:
+`compute_lodo()` runs the whole analysis in one call: for each cohort, it trains the models on the other cohorts (with folds stratified by cohort), predicts the held-out cohort with every trained model and computes the chance level of its AUROC by permuting the labels. `Performance` has one row per held-out cohort and model: `Selected` marks the model selected by the inner cross-validation, and `Chance_pvalue` (chance level of the AUROC) accounts for the number of models compared. The features of this example are random, so the AUROCs vary around 0.5: with 30 samples per cohort, a held-out cohort can reach a high AUROC by chance.
+
+`inner_cv` decides how the model and its hyperparameters are selected inside each split. With `"kfold"` (default), the training cohorts are split into `k_folds` folds stratified by cohort and outcome, so every fold contains samples of every training cohort in the same proportions (each training cohort needs at least `k_folds` samples); the cohort is only used to build the folds, not as a predictor:
 
 ```{r}
 set.seed(123)
@@ -75,6 +73,7 @@ lodo <- compute_lodo(features_all,
                      target_var = traitData$Response,
                      positive_class = "R",
                      cohort = traitData$Cohort,
+                     inner_cv = "kfold",
                      methods = c("LASSO", "CART", "KNN"),
                      k_folds = 3,
                      n_rep = 1,
@@ -82,16 +81,33 @@ lodo <- compute_lodo(features_all,
 lodo$Performance[, c("Cohort", "Model", "Selected", "CV_AUROC", "Test_AUROC", "Chance_pvalue")]
 ```
 
+Whatever the value of `inner_cv`, the held-out cohort plays no part in selecting the model: the cross-validation score of the selected model (`CV_AUROC`) is optimistic, since it was the best of many candidates on the training samples, while the held-out cohorts (`Test_AUROC`) give the honest estimate.
+
 `Performance` has the same columns as `compute_prediction_models()$Summary` (see the [classification article](a1_classification.html)), plus `Cohort`. The full `compute_prediction()` output of each model in each held-out cohort is in `lodo$Model_predictions[["<cohort>"]][["<model>"]]` (its own `Performance$Chance_pvalue` is not adjusted for the number of models), the trained models in `lodo$Models`.
 
 `cohort` gives the cohort of each sample, in the order of the rows of `features` (as `target_var`). The other arguments of `train_models()` (`methods`, `metric`, `k_folds`, `n_rep`, `inner_cv`, `threshold`, `calibrate`, `stacking`, `ncores`...) are passed on to it.
 
+With `inner_cv = "leave_one_cohort_out"`, each fold of the inner cross-validation is one training cohort: the models are validated on a cohort they have not seen, as the held-out cohort will be, so the model selected is the one that best predicts a new cohort rather than new samples of the training cohorts (`k_folds` and `n_rep` are not used). Inside each split, the model and its hyperparameters are then selected across the training cohorts: cohorts are left out both outside, to test, and inside, to select (**nested LODO**). The final model is selected the same way, on all the cohorts (see [After LODO](#after-lodo-the-final-model)):
+
+```{r}
+set.seed(123)
+lodo_loco <- compute_lodo(features_all,
+                          target_var = traitData$Response,
+                          positive_class = "R",
+                          cohort = traitData$Cohort,
+                          inner_cv = "leave_one_cohort_out",
+                          methods = c("LASSO", "CART", "KNN"))
+lodo_loco$Performance[lodo_loco$Performance$Selected, c("Cohort", "Model", "CV_AUROC", "Test_AUROC")]
+```
+
 Cohorts often differ in scale (sequencing platform, normalization), so `compute_lodo()` scales the features inside each split with `scaling`:
 
-- `"pooled"` (default): each feature is centred and scaled with the mean and SD of the training samples, and the held-out cohort with those of the training cohorts. Use it when the cohorts are on comparable scales.
-- `"within_cohort"`: each cohort is scaled with its own mean and SD, so the held-out cohort uses its own values (from its features only, never its outcome). Use it when the cohorts differ by a shift or a scale factor.
-- `"combat"`: the batch effects between the training cohorts are removed with ComBat, and the held-out cohort is corrected with its own location and scale (features only). Use it for stronger batch effects that differ between features.
+- `"within_cohort"` (default): each cohort is scaled with its own mean and SD, so the held-out cohort uses its own values (from its features only, never its outcome). Use it when the cohorts differ by a shift or a scale factor. New data must then come as a cohort: `compute_prediction()` and `predict()` scale all the samples they are given together, so they cannot predict single patients. Centring each cohort also removes real differences between cohorts (e.g. different proportions of responders).
+- `"pooled"`: each feature is centred and scaled with the mean and SD of the training samples, and the held-out cohort with those of the training cohorts. Use it when the cohorts are on comparable scales. It can predict single patients, as long as the new data are on the same scale as the training cohorts.
+- `"combat"`: the batch effects between the training cohorts are removed with ComBat, and the held-out cohort is corrected with its own location and scale (features only). Use it for stronger batch effects that differ between features. New data must come as a cohort, as with `"within_cohort"`.
 - `"none"`: the features are kept as given, when they are already comparable (e.g. proportions).
+
+Choose the scaling before looking at the results, from how the final model will be used.
 
 `feature_selection`, `covariates` and `impute` work as in `train_models()` (see the [classification article](a1_classification.html)): they are learned on the training samples of each fold and of each split, never on the held-out cohort.
 
@@ -140,3 +156,26 @@ lodo_survival <- compute_lodo(features_all,
 lodo_survival$Performance
 lodo_survival$Pooled_metrics
 ```
+
+## **After LODO: the final model**
+
+`compute_lodo()` does not produce the model to use in other studies: it estimates how well the **whole procedure** (features, scaling, candidate models, selection rule) predicts a cohort it has never seen. The models in `lodo$Models` are by-products of that estimate, each trained without one cohort: do not choose one of them for future use (the best one on its held-out cohort is partly best by chance, and it never saw that cohort). The model to use is the same procedure trained on **all** the cohorts, and the LODO results are the estimate of its performance on a new cohort.
+
+### Training the final model
+
+Train the final model on all the cohorts with **the same settings** as `compute_lodo()`: `custom_features`, `scaling`, `methods`, `covariates`, `inner_cv`. Note that `scaling` is `"within_cohort"` by default in `compute_lodo()` but `"none"` in `train_models()`, and that `"within_cohort"` needs `batch_var`:
+
+```{r}
+set.seed(123)
+final <- train_models(features_all,
+                      target_var = traitData$Response,
+                      task_type = "classification",
+                      positive_class = "R",
+                      batch_var = traitData$Cohort,
+                      inner_cv = "leave_one_cohort_out",
+                      scaling = "within_cohort",
+                      methods = c("LASSO", "CART", "KNN"))
+final
+```
+
+Save it (`saveRDS(final, "final_model.rds")`) and use it unchanged in other studies with `compute_prediction()` or `predict()`. Report the results of `compute_lodo()` (per cohort and `Pooled_metrics`) as its expected performance on a new cohort, not its own cross-validation score, and confirm it on an independent cohort that was used for nothing else.
