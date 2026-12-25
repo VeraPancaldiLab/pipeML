@@ -38,6 +38,14 @@
   bands (`ROC`, classification) or the Kaplan-Meier curves of the risk
   groups of every model with their 95% confidence bands (`KM`,
   survival), and `Shuffle` with `shuffle_labels = TRUE`.
+- `train_models(independent_features = )` and
+  `compute_lodo(independent_features = )`: with `custom_features`, names
+  of numeric columns measured on each sample alone (e.g. the expression
+  of PD-L1) that skip the fold function and are added to the features it
+  builds, in each fold and in the test samples. They are ordinary
+  features (penalized, selected and scaled), unlike `covariates`.
+  Example in the custom cross-validation article (multideconv subgroups
+  with immunotherapy biomarkers).
 - [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
   scales the features within each cohort by default
   (`scaling = "within_cohort"`, was `"pooled"`); the deprecated

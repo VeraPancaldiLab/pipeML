@@ -28,7 +28,8 @@ setup_covariates(
   fold_construction_fun,
   test_construction_fun,
   scaling = "none",
-  feature_selection = "none"
+  feature_selection = "none",
+  independent_features = NULL
 )
 ```
 
@@ -56,6 +57,13 @@ setup_covariates(
 
   See
   [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md).
+
+- independent_features:
+
+  Names of numeric columns of `features` that skip the fold construction
+  function (see
+  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)),
+  or `NULL`.
 
 ## Value
 

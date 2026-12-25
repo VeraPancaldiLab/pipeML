@@ -23,6 +23,7 @@ compute_lodo(
   time_var = NULL,
   event_var = NULL,
   custom_features = NULL,
+  independent_features = NULL,
   scaling = c("within_cohort", "pooled", "combat", "none"),
   feature_selection = c("none", "auc", "lasso", "boruta"),
   covariates = NULL,
@@ -80,6 +81,15 @@ compute_lodo(
   and `cohort_arg` (name of an argument of `build` that receives the
   cohort of the training samples of each split, e.g. `"batch"` for a
   fold construction function with a `batch` argument).
+
+- independent_features:
+
+  Character. Only with `custom_features`: names of numeric columns of
+  `features` measured on each sample alone (e.g. the expression of
+  PD-L1, `"CD274"`), which skip the fold construction function and are
+  used as ordinary features. See
+  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md).
+  `NULL` (default): none.
 
 - scaling:
 

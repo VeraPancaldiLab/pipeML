@@ -69,7 +69,8 @@ with <code><a href="prepare_test_features.html">prepare_test_features()</a></cod
 <span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pooled"</span>, <span class="st">"within_cohort"</span>, <span class="st">"combat"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
 <span>  feature_selection <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"auc"</span>, <span class="st">"lasso"</span>, <span class="st">"boruta"</span><span class="op">)</span>,</span>
 <span>  impute <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"median"</span><span class="op">)</span>,</span>
-<span>  covariates <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  covariates <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  independent <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -116,6 +117,12 @@ training samples is dropped.</p></dd>
 categorical covariates as 0/1 columns before calling the function). <code>NULL</code> (default): none. They are
 not given to <code>fold_fun</code>, are added back to the features it builds (matched by row), are never removed by
 feature selection, and are scaled with the features.</p></dd>
+
+
+<dt id="arg-independent">independent<a class="anchor" aria-label="anchor" href="#arg-independent"></a></dt>
+<dd><p>Character. Names of features that are not given to <code>fold_fun</code> either, but are added back
+as ordinary features (imputed, selected and scaled as the features built by <code>fold_fun</code>). <code>NULL</code>
+(default): none.</p></dd>
 
 </dl></div>
     <div class="section level2">

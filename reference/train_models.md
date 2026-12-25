@@ -38,6 +38,7 @@ train_models(
   stacking = FALSE,
   random_search = NULL,
   custom_features = NULL,
+  independent_features = NULL,
   scaling = c("none", "pooled", "within_cohort", "combat"),
   feature_selection = c("none", "auc", "lasso", "boruta"),
   covariates = NULL,
@@ -309,6 +310,23 @@ train_models(
   inside the folds, after the features are built;
   [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
   then applies them to the test samples.
+
+- independent_features:
+
+  Character. Only with `custom_features`: names of columns of
+  `features_train` that are measured on each sample alone (they do not
+  depend on the other samples), so they do not need to be built inside
+  the folds, e.g. the expression of a biomarker such as PD-L1
+  (`"CD274"`), the tumour mutational burden or a score computed per
+  sample. They must be numeric. The fold construction function does not
+  receive them; they are added to the features it builds in each fold
+  and to the test features, and are then used as any other feature
+  (imputed, selected and scaled; penalized in the glmnet models, unlike
+  `covariates`). The test samples given to
+  [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
+  and [`predict()`](https://rdrr.io/r/stats/predict.html) must have
+  these columns. `NULL` (default): every column of `features_train` goes
+  to the fold construction function.
 
 - scaling:
 

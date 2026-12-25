@@ -20,7 +20,8 @@ with_fold_processing(
   scaling = c("pooled", "within_cohort", "combat", "none"),
   feature_selection = c("none", "auc", "lasso", "boruta"),
   impute = c("none", "median"),
-  covariates = NULL
+  covariates = NULL,
+  independent = NULL
 )
 ```
 
@@ -82,6 +83,12 @@ with_fold_processing(
   not given to `fold_fun`, are added back to the features it builds
   (matched by row), are never removed by feature selection, and are
   scaled with the features.
+
+- independent:
+
+  Character. Names of features that are not given to `fold_fun` either,
+  but are added back as ordinary features (imputed, selected and scaled
+  as the features built by `fold_fun`). `NULL` (default): none.
 
 ## Value
 
