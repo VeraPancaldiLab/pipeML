@@ -123,3 +123,51 @@ test_that("survival with covariates, imputation and leave-one-cohort-out: covari
   expect_lte(nrow(res$ML_Models$proportional_hazards_glmnet$results), 2)
   expect_length(predict(res, X[1:5, ]), 5)
 })
+
+test_that("independent_features skip the fold function and are used as ordinary features", {
+  skip_on_cran()
+  skip_if_not_installed("glmnet")
+  local_temp_wd()
+  d <- sim_classification(n = 100)
+  X <- d$X
+  set.seed(4)
+  X$pdl1 <- X$g1 + rnorm(100, sd = 0.5)
+  tr <- 1:70; te <- 71:100
+  seen <- character()
+  pcs <- fold_features(
+    fit = function(x) {
+      seen <<- union(seen, colnames(x))
+      pca <- stats::prcomp(x)
+      list(features = pca$x[, 1:2, drop = FALSE], pca = pca)
+    },
+    project = function(fitted, x) stats::predict(fitted$pca, as.matrix(x[, rownames(fitted$pca$rotation)]))[, 1:2, drop = FALSE])
+  train <- function(...) train_models(X[tr, ], task_type = "classification", target_var = d$y[tr],
+                                      positive_class = "R", methods = "LASSO", k_folds = 3, n_rep = 1, ...)
+
+  expect_error(train(independent_features = "pdl1"), "needs `custom_features`")
+  expect_error(train(custom_features = pcs, independent_features = "cd8"), "not found")
+  expect_error(train(custom_features = pcs, independent_features = "pdl1", covariates = "pdl1"), "both")
+  res <- suppressWarnings(train(custom_features = pcs, independent_features = "pdl1"))
+  expect_setequal(seen, c("g1", "g2", "g3"))
+  expect_setequal(colnames(res$Model$trainingData), c("PC1", "PC2", "pdl1", ".outcome"))
+  p <- predict(res, X[te, ])
+  expect_length(p, 30)
+  pred <- suppressWarnings(compute_prediction(res, X[te, ], d$y[te]))
+  expect_equal(pred$Predictions$yes, unname(p))
+  expect_error(predict(res, X[te, c("g1", "g2", "g3")]), "Independent features not found")
+  # no custom features or covariates in the baselines, and the same in the shuffles
+  res_b <- suppressWarnings(train(custom_features = pcs, independent_features = "pdl1", baselines = list(pdl1 = "pdl1")))
+  expect_true("pdl1" %in% names(res_b$Baselines))
+
+  # compute_lodo(): set aside in every split, within-cohort scaling by default
+  cohort <- rep(c("A", "B", "C"), length.out = 100)
+  seen <- character()
+  out <- suppressWarnings(compute_lodo(X, target_var = d$y, positive_class = "R", cohort = cohort,
+                                       custom_features = pcs, independent_features = "pdl1", methods = "LASSO",
+                                       k_folds = 2, n_rep = 1))
+  expect_setequal(seen, c("g1", "g2", "g3"))
+  expect_true(all(vapply(out$Models, function(m) "pdl1" %in% colnames(m$Model$trainingData), logical(1))))
+  expect_equal(unique(out$Performance$Cohort), c("A", "B", "C"))
+  expect_error(compute_lodo(X, target_var = d$y, positive_class = "R", cohort = cohort, independent_features = "pdl1"),
+               "needs `custom_features`")
+})

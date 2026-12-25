@@ -143,6 +143,14 @@
 #'   \code{impute}, \code{feature_selection} and \code{scaling} to add imputation, feature selection and scaling
 #'   learned inside the folds, after the features are built; \code{compute_prediction()} then applies them to the
 #'   test samples.
+#' @param independent_features Character. Only with \code{custom_features}: names of columns of \code{features_train}
+#'   that are measured on each sample alone (they do not depend on the other samples), so they do not need to be
+#'   built inside the folds, e.g. the expression of a biomarker such as PD-L1 (\code{"CD274"}), the tumour mutational
+#'   burden or a score computed per sample. They must be numeric. The fold construction function does not receive
+#'   them; they are added to the features it builds in each fold and to the test features, and are then used as any
+#'   other feature (imputed, selected and scaled; penalized in the glmnet models, unlike \code{covariates}). The test
+#'   samples given to \code{compute_prediction()} and \code{predict()} must have these columns. \code{NULL}
+#'   (default): every column of \code{features_train} goes to the fold construction function.
 #' @param scaling Character: \code{"none"} (default), \code{"pooled"} (each feature centred and scaled with the mean and SD of
 #'   the training samples of each fold, applied to its validation samples and, for the final model, to the test
 #'   samples), \code{"within_cohort"} (each cohort of \code{batch_var} with its own mean and SD; needs
@@ -398,7 +406,7 @@ train_models = function(features_train, task_type = c("classification", "surviva
                         time_var = NULL, event_var = NULL, metric = NULL, k_folds = 10, n_rep = 5, batch_var = NULL,
                         inner_cv = c("kfold", "leave_one_cohort_out"),
                         methods = NULL, custom_models = NULL, tune_grids = NULL, stacking = FALSE,
-                        random_search = NULL, custom_features = NULL,
+                        random_search = NULL, custom_features = NULL, independent_features = NULL,
                         scaling = c("none", "pooled", "within_cohort", "combat"),
                         feature_selection = c("none", "auc", "lasso", "boruta"), covariates = NULL,
                         impute = c("none", "median"), calibrate = FALSE, threshold = NULL, ncores = NULL,
@@ -473,6 +481,9 @@ train_models = function(features_train, task_type = c("classification", "surviva
 
   # Custom features: fold construction function, its arguments, and the function building the test features
   custom <- parse_custom_features(custom_features)
+  if (!is.null(independent_features) && is.null(custom$build)) {
+    stop("`independent_features` needs `custom_features`: without it, every feature is already used as it is.\n")
+  }
   fixed_args <- custom$fixed
   if (!is.null(custom$cohort_arg)) {
     if (is.null(batch_var)) stop("`custom_features$cohort_arg` needs `batch_var`.\n")
@@ -480,7 +491,8 @@ train_models = function(features_train, task_type = c("classification", "surviva
   }
 
   # Clinical covariates, imputation, feature selection and scaling inside the folds (see setup_covariates())
-  setup <- setup_covariates(features_train, covariates, impute, custom$build, custom$test, scaling, feature_selection)
+  setup <- setup_covariates(features_train, covariates, impute, custom$build, custom$test, scaling, feature_selection,
+                            independent_features)
   features_train <- setup$features
   fold_fun <- setup$fold_fun
   # Within-cohort scaling of with_fold_processing() needs the cohort of each sample

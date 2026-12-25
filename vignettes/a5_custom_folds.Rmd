@@ -66,6 +66,27 @@ res_ready$Custom_output$Parameters
 pred_ready <- compute_prediction(res_ready, X[-train_idx, ], target_var = y[-train_idx])
 ```
 
+## **Combining global and per-sample features**
+
+A feature table can mix global dataset features with features measured on each sample alone, such as the expression of a biomarker. The fold function only needs the first ones: give the names of the others in `independent_features`. These columns skip the fold function and are added, as they are, to the features it builds in each fold and in the test samples.
+
+Here, the deconvolution subgroups of [multideconv](https://github.com/VeraPancaldiLab/multideconv) (learned in each fold) are combined with immunotherapy biomarkers taken from the gene expression:
+
+```{r, eval = FALSE}
+# deconv: samples x deconvolution features (multideconv::compute.deconvolution())
+# tpm: samples x genes (TPM)
+biomarkers <- c("CD274", "CXCL9", "CD8A")          # PD-L1, IFN-gamma response, CD8 T cells
+features <- cbind(deconv, log2(tpm[, biomarkers] + 1))
+
+res_mixed <- train_models(features_train = features[train_idx, ], target_var = response[train_idx],
+                          task_type = "classification", positive_class = "R",
+                          custom_features = prepare_multideconv_folds(),
+                          independent_features = biomarkers)
+pred_mixed <- compute_prediction(res_mixed, features[-train_idx, ], target_var = response[-train_idx])
+```
+
+`independent_features` takes column names of `features_train`, of numeric columns, and needs `custom_features`. The test samples need the same columns. Unlike `covariates`, these columns are ordinary features: penalized by glmnet, and subject to `feature_selection` and `scaling`.
+
 
 ## **Writing your own fold function**
 

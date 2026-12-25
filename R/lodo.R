@@ -32,6 +32,10 @@
 #'   \code{build}), \code{fixed} (list of fixed arguments of \code{build}) and \code{cohort_arg} (name of an
 #'   argument of \code{build} that receives the cohort of the training samples of each split, e.g. \code{"batch"}
 #'   for a fold construction function with a \code{batch} argument).
+#' @param independent_features Character. Only with \code{custom_features}: names of numeric columns of
+#'   \code{features} measured on each sample alone (e.g. the expression of PD-L1, \code{"CD274"}), which skip the
+#'   fold construction function and are used as ordinary features. See \code{train_models()}. \code{NULL} (default):
+#'   none.
 #' @param scaling Character. \code{"within_cohort"} (default): each cohort is centred and scaled with its own mean
 #'   and SD, so that differences of scale between cohorts are removed; a cohort not seen in training (the held-out cohort, or the validation
 #'   cohort of leave-one-cohort-out) uses its own mean and SD (computed from its features only, never its outcome).
@@ -108,7 +112,8 @@
 #' lodo$Performance
 #' @export
 compute_lodo <- function(features, target_var = NULL, positive_class = NULL, cohort, time_var = NULL, event_var = NULL,
-                         custom_features = NULL, scaling = c("within_cohort", "pooled", "combat", "none"),
+                         custom_features = NULL, independent_features = NULL,
+                         scaling = c("within_cohort", "pooled", "combat", "none"),
                          feature_selection = c("none", "auc", "lasso", "boruta"), covariates = NULL,
                          impute = c("none", "median"), ...) {
   scaling <- match.arg(scaling)
@@ -124,6 +129,9 @@ compute_lodo <- function(features, target_var = NULL, positive_class = NULL, coh
   if (!is.null(custom$build) && is.null(custom$test)) {
     stop("With `custom_features`, give its `test` function to build the features of the held-out cohort.\n")
   }
+  if (!is.null(independent_features) && is.null(custom$build)) {
+    stop("`independent_features` needs `custom_features`: without it, every feature is already used as it is.\n")
+  }
   cohort <- as.character(cohort)
   dots <- list(...)
   if (isTRUE(dots$shuffle_labels)) {
@@ -132,7 +140,7 @@ compute_lodo <- function(features, target_var = NULL, positive_class = NULL, coh
   }
 
   # Covariates coded as numbers (levels learned on all the cohorts: the outcome is not used)
-  setup <- setup_covariates(features, covariates, impute, NULL, NULL)
+  setup <- setup_covariates(features, covariates, impute, NULL, NULL, independent_features = independent_features)
   features <- setup$features
   covariates <- setup$covariates
   # Baselines (train_models(baselines = )): column names of categorical covariates replaced by their 0/1 columns;
@@ -149,10 +157,11 @@ compute_lodo <- function(features, target_var = NULL, positive_class = NULL, coh
   # Imputation, feature selection and scaling are added to the fold construction function (or to a function that
   # keeps the features as they are), so that they are learned inside every fold; train_models() stores the function
   # that applies them to the held-out samples
-  processing <- scaling != "none" || feature_selection != "none" || impute != "none" || !is.null(covariates)
+  processing <- scaling != "none" || feature_selection != "none" || impute != "none" || !is.null(covariates) ||
+    !is.null(independent_features)
   fold_fun <- custom$build
   if (processing) {
-    fold_fun <- with_fold_processing(custom$build, scaling, feature_selection, impute, covariates)
+    fold_fun <- with_fold_processing(custom$build, scaling, feature_selection, impute, covariates, independent_features)
   }
   custom$build <- fold_fun
 
@@ -172,7 +181,7 @@ compute_lodo <- function(features, target_var = NULL, positive_class = NULL, coh
                    time_var = time_var[train], event_var = event_var[train],
                    batch_var = cohort[train],
                    custom_features = if (!is.null(custom$build)) custom,
-                   covariates = covariates, impute = impute),
+                   independent_features = independent_features, covariates = covariates, impute = impute),
               dots)
     if (!is.null(dots$output_dir)) args$output_dir <- file.path(dots$output_dir, paste0("out_", make.names(co)))
     if (length(baselines) > 0) {
@@ -330,6 +339,9 @@ parse_custom_features <- function(custom_features) {
 #'   categorical covariates as 0/1 columns before calling the function). \code{NULL} (default): none. They are
 #'   not given to \code{fold_fun}, are added back to the features it builds (matched by row), are never removed by
 #'   feature selection, and are scaled with the features.
+#' @param independent Character. Names of features that are not given to \code{fold_fun} either, but are added back
+#'   as ordinary features (imputed, selected and scaled as the features built by \code{fold_fun}). \code{NULL}
+#'   (default): none.
 #'
 #' @return A fold construction function (class \code{pipeml_fold_processing}). Its custom output for the final model
 #'   is a list with \code{Features} (the custom output of \code{fold_fun}), \code{Selected_features},
@@ -337,7 +349,7 @@ parse_custom_features <- function(custom_features) {
 #' @keywords internal
 with_fold_processing <- function(fold_fun = NULL, scaling = c("pooled", "within_cohort", "combat", "none"),
                                  feature_selection = c("none", "auc", "lasso", "boruta"),
-                                 impute = c("none", "median"), covariates = NULL) {
+                                 impute = c("none", "median"), covariates = NULL, independent = NULL) {
 
   scaling <- match.arg(scaling)
   feature_selection <- match.arg(feature_selection)
@@ -391,9 +403,10 @@ with_fold_processing <- function(fold_fun = NULL, scaling = c("pooled", "within_
     if (is.null(cohort)) cohort <- rep("all", nrow(data))
     cohort <- as.character(cohort)
 
-    # Covariates are set aside: the fold function only receives the other features
-    cov <- data[, intersect(covariates, colnames(data)), drop = FALSE]
-    out <- do.call(fold_fun, c(list(data = data[, setdiff(colnames(data), covariates), drop = FALSE], folds = folds,
+    # Covariates and independent features are set aside: the fold function only receives the other features
+    cov <- data[, intersect(c(independent, covariates), colnames(data)), drop = FALSE]
+    out <- do.call(fold_fun, c(list(data = data[, setdiff(colnames(data), c(independent, covariates)), drop = FALSE],
+                                    folds = folds,
                                     bestune = bestune), fold_args))
 
     # Covariates of the rows of a table built by fold_fun: by row name if they are the names of rows `idx` of

@@ -22,6 +22,7 @@ train_models(
   stacking = FALSE,
   random_search = NULL,
   custom_features = NULL,
+  independent_features = NULL,
   scaling = c("none", "pooled", "within_cohort", "combat"),
   feature_selection = c("none", "auc", "lasso", "boruta"),
   covariates = NULL,
@@ -185,6 +186,15 @@ With tunable arguments, the file of a fold contains a list with one such element
 \code{impute}, \code{feature_selection} and \code{scaling} to add imputation, feature selection and scaling
 learned inside the folds, after the features are built; \code{compute_prediction()} then applies them to the
 test samples.}
+
+\item{independent_features}{Character. Only with \code{custom_features}: names of columns of \code{features_train}
+that are measured on each sample alone (they do not depend on the other samples), so they do not need to be
+built inside the folds, e.g. the expression of a biomarker such as PD-L1 (\code{"CD274"}), the tumour mutational
+burden or a score computed per sample. They must be numeric. The fold construction function does not receive
+them; they are added to the features it builds in each fold and to the test features, and are then used as any
+other feature (imputed, selected and scaled; penalized in the glmnet models, unlike \code{covariates}). The test
+samples given to \code{compute_prediction()} and \code{predict()} must have these columns. \code{NULL}
+(default): every column of \code{features_train} goes to the fold construction function.}
 
 \item{scaling}{Character: \code{"none"} (default), \code{"pooled"} (each feature centred and scaled with the mean and SD of
 the training samples of each fold, applied to its validation samples and, for the final model, to the test

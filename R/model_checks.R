@@ -347,7 +347,7 @@ train_baselines <- function(baselines, features, arguments) {
   check_baselines(baselines, features)
   # Same folds: every baseline starts from the random state of the main model (created if the session has none)
   if (!exists(".Random.seed", envir = globalenv(), inherits = FALSE)) stats::runif(1)
-  arguments[c("custom_features", "covariates", "baselines", "output_dir")] <- list(NULL)
+  arguments[c("custom_features", "independent_features", "covariates", "baselines", "output_dir")] <- list(NULL)
   arguments$feature_selection <- "none"
   arguments$shuffle_labels <- FALSE
   fits <- lapply(stats::setNames(names(baselines), names(baselines)), function(name) {

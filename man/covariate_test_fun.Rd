@@ -4,20 +4,22 @@
 \alias{covariate_test_fun}
 \title{Function building the test features with covariates and imputation}
 \usage{
-covariate_test_fun(test_construction_fun, levels)
+covariate_test_fun(test_construction_fun, levels, independent = NULL)
 }
 \arguments{
 \item{test_construction_fun}{Function given to \code{train_models()}, or \code{NULL}.}
 
 \item{levels}{Levels of the covariates (\code{encode_covariates()}), or \code{NULL} without covariates.}
+
+\item{independent}{Names of the independent features (\code{train_models(independent_features)}), or \code{NULL}.}
 }
 \value{
 A function \code{function(custom_output, test_data)}.
 }
 \description{
 Internal helper of \code{setup_covariates()}: the returned function (stored in \code{$Model$Test_features})
-takes the covariates out of the test data, builds the other features with \code{test_construction_fun} (if given),
-adds the coded covariates back and applies the imputation learned on all training samples
+takes the covariates and the independent features out of the test data, builds the other features with
+\code{test_construction_fun} (if given), adds the independent features and the coded covariates back and applies the imputation learned on all training samples
 (\code{prepare_test_features()}).
 }
 \keyword{internal}

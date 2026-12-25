@@ -11,7 +11,8 @@ setup_covariates(
   fold_construction_fun,
   test_construction_fun,
   scaling = "none",
-  feature_selection = "none"
+  feature_selection = "none",
+  independent_features = NULL
 )
 }
 \arguments{
@@ -24,6 +25,9 @@ setup_covariates(
 \item{fold_construction_fun, test_construction_fun}{Functions given to \code{train_models()}, or \code{NULL}.}
 
 \item{scaling, feature_selection}{See \code{train_models()}.}
+
+\item{independent_features}{Names of numeric columns of \code{features} that skip the fold construction function
+(see \code{train_models()}), or \code{NULL}.}
 }
 \value{
 A list with \code{features} (other features and coded covariates), \code{fold_fun}, \code{test_fun},

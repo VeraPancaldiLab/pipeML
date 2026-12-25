@@ -12,6 +12,7 @@ compute_lodo(
   time_var = NULL,
   event_var = NULL,
   custom_features = NULL,
+  independent_features = NULL,
   scaling = c("within_cohort", "pooled", "combat", "none"),
   feature_selection = c("none", "auc", "lasso", "boruta"),
   covariates = NULL,
@@ -46,6 +47,11 @@ cohorts, e.g. \code{function(out, x) multideconv::replicate_deconvolution_subgro
 \code{build}), \code{fixed} (list of fixed arguments of \code{build}) and \code{cohort_arg} (name of an
 argument of \code{build} that receives the cohort of the training samples of each split, e.g. \code{"batch"}
 for a fold construction function with a \code{batch} argument).}
+
+\item{independent_features}{Character. Only with \code{custom_features}: names of numeric columns of
+\code{features} measured on each sample alone (e.g. the expression of PD-L1, \code{"CD274"}), which skip the
+fold construction function and are used as ordinary features. See \code{train_models()}. \code{NULL} (default):
+none.}
 
 \item{scaling}{Character. \code{"within_cohort"} (default): each cohort is centred and scaled with its own mean
 and SD, so that differences of scale between cohorts are removed; a cohort not seen in training (the held-out cohort, or the validation

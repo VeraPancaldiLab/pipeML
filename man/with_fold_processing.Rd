@@ -9,7 +9,8 @@ with_fold_processing(
   scaling = c("pooled", "within_cohort", "combat", "none"),
   feature_selection = c("none", "auc", "lasso", "boruta"),
   impute = c("none", "median"),
-  covariates = NULL
+  covariates = NULL,
+  independent = NULL
 )
 }
 \arguments{
@@ -43,6 +44,10 @@ training samples is dropped.}
 categorical covariates as 0/1 columns before calling the function). \code{NULL} (default): none. They are
 not given to \code{fold_fun}, are added back to the features it builds (matched by row), are never removed by
 feature selection, and are scaled with the features.}
+
+\item{independent}{Character. Names of features that are not given to \code{fold_fun} either, but are added back
+as ordinary features (imputed, selected and scaled as the features built by \code{fold_fun}). \code{NULL}
+(default): none.}
 }
 \value{
 A fold construction function (class \code{pipeml_fold_processing}). Its custom output for the final model
