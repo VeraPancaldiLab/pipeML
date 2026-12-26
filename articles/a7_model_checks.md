@@ -71,7 +71,10 @@ pred$Baseline_comparison[, c("Model", "Estimate", "Lower", "Upper", "Difference"
 [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md)
 returns two plots: the test AUROC of each model (`AUROC`) and their ROC
 curves (`ROC`), with 95% pointwise bands from the same bootstrap
-resamples.
+resamples. In `AUROC`, a bracket from the main model to each baseline
+gives the difference and its significance. A difference can be
+significant and small: the test asks whether the main model is better in
+nearly every resample, not by how much.
 
 ``` r
 

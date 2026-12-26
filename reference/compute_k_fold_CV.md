@@ -65,8 +65,9 @@ compute_k_fold_CV(
   Integer. Number of cores used for parallel computation. If `NULL`
   (default), the plan set with
   [`future::plan()`](https://future.futureverse.org/reference/plan.html)
-  is used (sequential if none). Not used when `fold_construction_fun` is
-  provided (the models are trained sequentially).
+  is used (sequential if none). With `fold_construction_fun`, every
+  model of every fold is trained in parallel (see
+  [`run_models()`](https://verapancaldilab.github.io/pipeML/reference/run_models.md)).
 
 - return:
 

@@ -123,7 +123,10 @@ hyperparameters of the models, and the best one is used for the final
 model.</li>
 </ul>
 <p>A parameter cannot be both: name it either as an argument or in
-<code>tunable</code>. Fixed and tunable parameters can be mixed
+<code>tunable</code>. Only parameters with a single value can be tuned
+(not gene sets, networks or other objects): the function stops with the
+list of tunable ones otherwise. Fixed and tunable parameters can be
+mixed
 (<code>prepare_deg_folds(method = "limma", tunable = list(n_genes = c(20, 50)))</code>).
 Each tunable value multiplies the running time. The selected values are
 in <code>res$Custom_output$Parameters</code>, and what was learned on
@@ -262,17 +265,20 @@ vectors</td>
 <td><code><a href="../reference/prepare_multideconv_folds.html">prepare_multideconv_folds()</a></code></td>
 <td>Cell type subgroups across deconvolution methods and signatures</td>
 <td>
-<code>cells_extra</code>, <code>corr</code>, <code>corr_type</code>,
-<code>zero_thr</code>, <code>cv_thr</code>
+<code>corr</code>, <code>corr_type</code>, <code>zero_thr</code>,
+<code>cv_thr</code>
 </td>
 <td>deconvolution</td>
 </tr>
 <tr class="odd">
 <td></td>
 <td><code><a href="../reference/prepare_celltfusion_folds.html">prepare_celltfusion_folds()</a></code></td>
-<td>Cell type groups and latent factors</td>
-<td>arguments of <code>CellTFusion()</code>,
-e.g. <code>min_module_size</code>, <code>corr</code>
+<td>TF modules, cell type groups</td>
+<td>
+<code>min_module_size</code>, <code>corr_mod</code>,
+<code>soft_power</code>, <code>clustering_method</code>,
+<code>corr</code>, <code>corr_type</code>, <code>pval</code>,
+<code>min_cluster_size</code>
 </td>
 <td>deconvolution</td>
 </tr>
@@ -506,16 +512,21 @@ network from its own TF activities.</p>
 </h2>
 <p><strong>easier</strong> (<code><a href="../reference/prepare_easier_folds.html">prepare_easier_folds()</a></code>)
 computes hallmarks of the anti-tumor immune response from bulk
-transcriptomes. Six of its nine scores are computed from each sample
-alone; the chemokine signature (first principal component), the Davoli
-immune signature (ranks across samples) and the immune resistance
-program (genes centred on the cohort mean) are learned on the training
-samples.</p>
+transcriptomes. Three scores are global dataset features, learned on the
+training samples: the chemokine signature (first principal component),
+the Davoli immune signature (ranks across samples) and the immune
+resistance program (genes centred on the cohort mean). The others are
+per-sample features: compute them with easier and give them in
+<code>independent_features</code>.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res_easier</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">tpm_train</span>, target_var <span class="op">=</span> <span class="va">response_train</span>,</span>
+<code class="sourceCode R"><span><span class="va">own</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CYT"</span>, <span class="st">"IFNy"</span>, <span class="st">"TLS"</span><span class="op">)</span>                     <span class="co"># tpm_train: samples x genes, TPM</span></span>
+<span><span class="va">own_scores</span> <span class="op">&lt;-</span> <span class="fu">easier</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/easier/man/compute_scores_immune_response.html" class="external-link">compute_scores_immune_response</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">tpm_train</span><span class="op">)</span>, <span class="va">own</span><span class="op">)</span></span>
+<span><span class="va">res_easier</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">tpm_train</span>, <span class="va">own_scores</span><span class="op">)</span>, target_var <span class="op">=</span> <span class="va">response_train</span>,</span>
 <span>                           task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
 <span>                           methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"RIDGE"</span>, <span class="st">"RF"</span><span class="op">)</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>                           custom_features <span class="op">=</span> <span class="fu"><a href="../reference/prepare_easier_folds.html">prepare_easier_folds</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span>   <span class="co"># tpm_train: samples x genes, TPM</span></span></code></pre></div>
+<span>                           custom_features <span class="op">=</span> <span class="fu"><a href="../reference/prepare_easier_folds.html">prepare_easier_folds</a></span><span class="op">(</span><span class="op">)</span>, independent_features <span class="op">=</span> <span class="va">own</span><span class="op">)</span></span>
+<span><span class="va">test</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">tpm_test</span>, <span class="fu">easier</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/easier/man/compute_scores_immune_response.html" class="external-link">compute_scores_immune_response</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">tpm_test</span><span class="op">)</span>, <span class="va">own</span><span class="op">)</span><span class="op">)</span>  <span class="co"># same columns</span></span>
+<span><span class="va">pred_easier</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span><span class="va">res_easier</span>, <span class="va">test</span>, target_var <span class="op">=</span> <span class="va">response_test</span><span class="op">)</span></span></code></pre></div>
 <p><strong>RaCInG</strong> (<code><a href="../reference/prepare_racing_folds.html">prepare_racing_folds()</a></code>)
 reconstructs patient-specific cell-cell communication networks from cell
 type fractions and ligand-receptor expression, summarized as direct
@@ -527,7 +538,7 @@ fractions and expression.</p>
 <code class="sourceCode R"><span><span class="va">res_racing</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/train_models.html">train_models</a></span><span class="op">(</span>features_train <span class="op">=</span> <span class="va">tpm_train</span>, target_var <span class="op">=</span> <span class="va">response_train</span>,</span>
 <span>                           task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
 <span>                           methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"RIDGE"</span>, <span class="st">"RF"</span><span class="op">)</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>                           custom_features <span class="op">=</span> <span class="fu"><a href="../reference/prepare_racing_folds.html">prepare_racing_folds</a></span><span class="op">(</span>deconv <span class="op">=</span> <span class="va">quantiseq_fractions</span>,</span>
+<span>                           custom_features <span class="op">=</span> <span class="fu"><a href="../reference/prepare_racing_folds.html">prepare_racing_folds</a></span><span class="op">(</span>deconv <span class="op">=</span> <span class="va">quantiseq_fractions</span>, <span class="co"># training and test samples</span></span>
 <span>                                                         tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>expr_threshold <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><strong>multideconv</strong>
 (<code><a href="../reference/prepare_multideconv_folds.html">prepare_multideconv_folds()</a></code>) runs several deconvolution
@@ -550,7 +561,12 @@ abundance scores.</p>
 <span>                        task_type <span class="op">=</span> <span class="st">"classification"</span>, positive_class <span class="op">=</span> <span class="st">"R"</span>,</span>
 <span>                        methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"RIDGE"</span>, <span class="st">"RF"</span><span class="op">)</span>, k_folds <span class="op">=</span> <span class="fl">3</span>, n_rep <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>                        custom_features <span class="op">=</span> <span class="fu"><a href="../reference/prepare_celltfusion_folds.html">prepare_celltfusion_folds</a></span><span class="op">(</span>raw_counts <span class="op">=</span> <span class="va">counts_train</span>,</span>
-<span>                                                     tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>corr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.7</span>, <span class="fl">0.8</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span>                                                     tunable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>corr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.7</span>, <span class="fl">0.8</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">pred_ctf</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_prediction.html">compute_prediction</a></span><span class="op">(</span><span class="va">res_ctf</span>, <span class="va">deconvolution_test</span>, target_var <span class="op">=</span> <span class="va">response_test</span><span class="op">)</span>  <span class="co"># no counts needed</span></span></code></pre></div>
+<p>TF activities computed from each sample alone and not scaled
+(e.g. <code>CellTFusion::compute.TFs.activity(scale = FALSE)</code>) can
+be given in <code>tfs</code>, so they are not recomputed in every
+fold.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

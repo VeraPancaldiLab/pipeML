@@ -5,8 +5,10 @@ Draws the comparison of the main model with the baselines of
 labels of `train_models(shuffle_labels = TRUE)`:
 
 - bars of the test AUROC (survival: C-index) of the main model and of
-  each baseline, with their 95% bootstrap intervals, and the difference
-  between the main model and each baseline with its p-value;
+  each baseline, with their 95% bootstrap intervals, and a bracket from
+  the main model to each baseline with the difference (main model minus
+  baseline) and its significance (paired bootstrap test: `***` p \<
+  0.001, `**` p \< 0.01, `*` p \< 0.05, `ns` not significant);
 
 - classification: the ROC curves of the main model and of each baseline
   on the test samples, with 95% pointwise bootstrap bands (the same

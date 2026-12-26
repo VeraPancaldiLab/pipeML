@@ -16,7 +16,29 @@ Requires the CellTFusion package
 ## Usage
 
 ``` r
-prepare_celltfusion_folds(raw_counts, tunable = list(), ...)
+prepare_celltfusion_folds(
+  raw_counts,
+  tfs = NULL,
+  pathways = NULL,
+  normalized = TRUE,
+  TF.collection = "CollecTRI",
+  method = "ulm",
+  min_targets_size = 5,
+  universe = NULL,
+  cancer_type = NULL,
+  min_module_size = 5,
+  corr_mod = 0.9,
+  soft_power = NULL,
+  consensus_quantile = 0,
+  clustering_method = "ward.D2",
+  corr = 0.7,
+  corr_type = "spearman",
+  cells_extra = NULL,
+  pval = 0.05,
+  padj = FALSE,
+  min_cluster_size = 3,
+  tunable = list()
+)
 ```
 
 ## Arguments
@@ -28,20 +50,46 @@ prepare_celltfusion_folds(raw_counts, tunable = list(), ...)
   names. Used to compute the transcription factor and pathway activities
   in each fold.
 
+- tfs:
+
+  (Optional) TF activity matrix, samples x TFs, not scaled: `TFs_matrix`
+  of `CellTFusion()` run without `batch`, or
+  `CellTFusion::compute.TFs.activity(scale = FALSE)`. Given, it is not
+  computed in every fold; with `batch_var`, each fold z-scores it within
+  its training cohorts, as `CellTFusion()` does. It must be computed
+  from each sample alone (not z-scored on the dataset, not ARACNE
+  without a `mor` column), otherwise the validation samples leak into
+  the features.
+
+- pathways:
+
+  (Optional) Pathway activity matrix, samples x pathways
+  (`Pathways_scores` of `CellTFusion()`). Only returned in the custom
+  output: it changes no feature.
+
+- normalized, TF.collection, method, min_targets_size, universe,
+  cancer_type:
+
+  Arguments of `CellTFusion()` for the expression and the TF activities
+  (ignored for the TF activities when `tfs` is given): see
+  [`?CellTFusion::CellTFusion`](https://verapancaldilab.github.io/CellTFusion/reference/CellTFusion.html).
+  Same defaults.
+
+- min_module_size, corr_mod, soft_power, consensus_quantile,
+  clustering_method:
+
+  Arguments of `CellTFusion()` for the TF network. Same defaults.
+
+- corr, corr_type, cells_extra, pval, padj, min_cluster_size:
+
+  Arguments of `CellTFusion()` for the cell groups. Same defaults.
+
 - tunable:
 
-  Named list of candidate values of arguments of `CellTFusion()`, tuned
-  with the models (see
-  [`fold_features()`](https://verapancaldilab.github.io/pipeML/reference/fold_features.md)).
-
-- ...:
-
-  Other arguments of `CellTFusion()` (e.g. `normalized`,
-  `TF.collection`, `min_module_size`, `corr`). `deconv`, `batch`, `dt`,
-  `tfs` and `pathways` are not allowed (computed within each fold or
-  given by pipeML). The latent factors are not computed
-  (`compute_factors = FALSE`) unless given, and nothing is saved
-  (`return = FALSE`).
+  Named list of candidate values of the arguments of the TF network and
+  of the cell groups (not `cells_extra`), tuned with the models (see
+  [`fold_features()`](https://verapancaldilab.github.io/pipeML/reference/fold_features.md)),
+  e.g. `list(corr = c(0.6, 0.7))`.
 
 ## Value
 
@@ -55,16 +103,15 @@ The custom output of the final model (`res$Custom_output`) has
 
 ## Details
 
-The features given to
-[`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
-are the deconvolution of the samples (samples x cell types); the
-features of new samples in
+The features are the deconvolution of the samples (samples x cell-type
+features, e.g. the output of
+[`multideconv::compute.deconvolution()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.html)).
+`raw_counts` is only needed for training: the test samples of
 [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
-are computed from their deconvolution only. With `batch_var`, it is
-given as `batch` to `CellTFusion()`, and the validation samples of each
-cohort are scored on their own means and SDs (unreliable with fewer than
-about 10 samples per cohort and fold: prefer
-`inner_cv = "leave_one_cohort_out"`).
+need only their deconvolution. With `batch_var`, it is given as `batch`
+to `CellTFusion()`, and the validation samples of each cohort are scored
+on their own means and SDs (unreliable with fewer than about 10 samples
+per cohort and fold: prefer `inner_cv = "leave_one_cohort_out"`).
 
 ## Examples
 

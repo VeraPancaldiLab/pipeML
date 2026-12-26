@@ -61,19 +61,21 @@ res_ready$Custom_output$Parameters
 pred_ready <- compute_prediction(res_ready, X[-train_idx, ], target_var = y[-train_idx])
 ```
 
-## **Combining global and per-sample features**
+## **Combining global dataset features and per-sample features**
 
-A feature table can mix global dataset features with features measured
-on each sample alone, such as the expression of a biomarker. The fold
-function only needs the first ones: give the names of the others in
-`independent_features`. These columns skip the fold function and are
-added, as they are, to the features it builds in each fold and in the
-test samples.
+A feature table can mix global dataset features with per-sample features
+(measured on each sample alone), such as the expression of a biomarker.
+The fold function only needs the first ones: give the names of the
+others in `independent_features`. These columns skip the fold function
+and are added, as they are, to the features it builds in each fold and
+in the test samples.
 
 Here, the deconvolution subgroups of
-[multideconv](https://github.com/VeraPancaldiLab/multideconv) (learned
-in each fold) are combined with immunotherapy biomarkers taken from the
-gene expression:
+[`prepare_multideconv_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_multideconv_folds.md)
+(learned in each fold, see the [tumor microenvironment fold
+functions](https://verapancaldilab.github.io/pipeML/articles/a6_omics_folds.html#tumor-microenvironment-features))
+are combined with immunotherapy biomarkers taken from the gene
+expression:
 
 ``` r
 
@@ -93,6 +95,35 @@ pred_mixed <- compute_prediction(res_mixed, features[-train_idx, ], target_var =
 numeric columns, and needs `custom_features`. The test samples need the
 same columns. Unlike `covariates`, these columns are ordinary features:
 penalized by glmnet, and subject to `feature_selection` and `scaling`.
+
+## **Combining several fold functions**
+
+[`combine_folds()`](https://verapancaldilab.github.io/pipeML/reference/combine_folds.md)
+joins several fold functions: in each fold, each one builds its global
+dataset features on the training samples, and they are put side by side.
+Here the subgroups of
+[`prepare_multideconv_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_multideconv_folds.md)
+and the cell groups of
+[`prepare_celltfusion_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_celltfusion_folds.md)
+(both built from the deconvolution, see the [tumor microenvironment fold
+functions](https://verapancaldilab.github.io/pipeML/articles/a6_omics_folds.html#tumor-microenvironment-features))
+are combined with the biomarkers:
+
+``` r
+
+res_combined <- train_models(features_train = features[train_idx, ], target_var = response[train_idx],
+                             task_type = "classification", positive_class = "R",
+                             custom_features = combine_folds(
+                               multideconv = prepare_multideconv_folds(),
+                               celltfusion = prepare_celltfusion_folds(raw_counts = counts[, train_idx])),
+                             independent_features = biomarkers)
+pred_combined <- compute_prediction(res_combined, features[-train_idx, ], target_var = response[-train_idx])
+```
+
+The names prefix the features of each function (`multideconv_...`,
+`celltfusion_...`). When the functions use different columns of
+`features_train`, give them in `columns`
+(e.g. `columns = list(colnames(deconv), colnames(log_expression))`).
 
 ## **Writing your own fold function**
 

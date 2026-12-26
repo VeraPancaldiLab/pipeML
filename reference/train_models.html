@@ -3,14 +3,14 @@
 trains it on all training samples. Classification (two classes) and survival tasks are supported, with:
 stratified k-fold cross-validation, stratified by cohort too when batch_var is given;
 leave-one-cohort-out cross-validation (inner_cv);
-features built inside each fold by a user function (custom_features), so that features that
-depend on the other samples do not leak information from the validation samples.
+features built inside each fold by a user function (custom_features), so that global dataset
+features (computed from several samples at once) do not leak information from the validation samples.
 Predict new samples with compute_prediction()."><meta property="og:description" content="Trains several models with repeated k-fold cross-validation and hyperparameter tuning, selects the best one and
 trains it on all training samples. Classification (two classes) and survival tasks are supported, with:
 stratified k-fold cross-validation, stratified by cohort too when batch_var is given;
 leave-one-cohort-out cross-validation (inner_cv);
-features built inside each fold by a user function (custom_features), so that features that
-depend on the other samples do not leak information from the validation samples.
+features built inside each fold by a user function (custom_features), so that global dataset
+features (computed from several samples at once) do not leak information from the validation samples.
 Predict new samples with compute_prediction()."><meta property="og:image" content="https://verapancaldilab.github.io/pipeML/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -59,8 +59,8 @@ Predict new samples with compute_prediction()."><meta property="og:image" conten
     <p>Trains several models with repeated k-fold cross-validation and hyperparameter tuning, selects the best one and
 trains it on all training samples. Classification (two classes) and survival tasks are supported, with:</p><ul><li><p>stratified k-fold cross-validation, stratified by cohort too when <code>batch_var</code> is given;</p></li>
 <li><p>leave-one-cohort-out cross-validation (<code>inner_cv</code>);</p></li>
-<li><p>features built inside each fold by a user function (<code>custom_features</code>), so that features that
-depend on the other samples do not leak information from the validation samples.</p></li>
+<li><p>features built inside each fold by a user function (<code>custom_features</code>), so that global dataset
+features (computed from several samples at once) do not leak information from the validation samples.</p></li>
 </ul><p>Predict new samples with <code><a href="compute_prediction.html">compute_prediction()</a></code>.</p>
     </div>
 
@@ -237,8 +237,8 @@ used as they are.</p></dd>
 
 
 <dt id="arg-custom-features">custom_features<a class="anchor" aria-label="anchor" href="#arg-custom-features"></a></dt>
-<dd><p>Features built inside each fold, so that features depending on the other samples are
-learned on the training samples of each fold only. Either a fold construction function, or a list with:</p><ul><li><p><code>build</code>: the fold construction function (see below);</p></li>
+<dd><p>Features built inside each fold, so that global dataset features are learned on the
+training samples of each fold only. Either a fold construction function, or a list with:</p><ul><li><p><code>build</code>: the fold construction function (see below);</p></li>
 <li><p><code>test</code> (optional): a function <code>function(custom_output, test_data)</code> building the features of new
 samples from a table in the same format as <code>features_train</code>, with the custom output of <code>build</code>
 learned on all training samples (e.g. <code><a href="https://verapancaldilab.github.io/multideconv/reference/replicate_deconvolution_subgroups.html" class="external-link">multideconv::replicate_deconvolution_subgroups</a></code>). It is stored
@@ -272,8 +272,8 @@ test samples.</p></dd>
 
 <dt id="arg-independent-features">independent_features<a class="anchor" aria-label="anchor" href="#arg-independent-features"></a></dt>
 <dd><p>Character. Only with <code>custom_features</code>: names of columns of <code>features_train</code>
-that are measured on each sample alone (they do not depend on the other samples), so they do not need to be
-built inside the folds, e.g. the expression of a biomarker such as PD-L1 (<code>"CD274"</code>), the tumour mutational
+that are per-sample features (measured on each sample alone, not global dataset features), so they do not need
+to be built inside the folds, e.g. the expression of a biomarker such as PD-L1 (<code>"CD274"</code>), the tumour mutational
 burden or a score computed per sample. They must be numeric. The fold construction function does not receive
 them; they are added to the features it builds in each fold and to the test features, and are then used as any
 other feature (imputed, selected and scaled; penalized in the glmnet models, unlike <code>covariates</code>). The test
@@ -290,7 +290,7 @@ learned on the training samples; a new cohort gets its own location and scale, f
 <code><a href="compute_prediction.html">compute_prediction()</a></code> and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> treat all the samples they are given as one new cohort, scaled
 with its own mean and SD: give them one cohort at a time, with enough samples. The default is <code>"none"</code> here
 but <code>"within_cohort"</code> in <code><a href="compute_lodo.html">compute_lodo()</a></code>: in <code>train_models()</code>,
-any scaling makes the classification models train one after another (<code>ncores</code> is not used), and SHAP
+any scaling sends classification through the custom-fold path, and SHAP
 values, permutation importance and partial dependence are then given on the scaled features. glmnet and the
 SVMs scale the features themselves and tree models do not depend on scale; KNN does, so scale features of
 very different ranges for it.</p></dd>
@@ -368,7 +368,8 @@ log-rank test.</p></li>
 parallel). Default: <code>NULL</code>: the plan set with <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code> is used (for example
 <code>future::plan(future::multisession, workers = 4)</code>, or a cluster scheduler with <span class="pkg">future.batchtools</span>),
 and the computation is sequential if no plan was set. For classification with <code>custom_features</code>, the
-models are trained sequentially and <code>ncores</code> is not used.</p></dd>
+features of the folds are built first (in parallel only with <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code>), then every model of every
+fold is trained in parallel (one thread each for XGboost and RANGER).</p></dd>
 
 
 <dt id="arg-output-dir">output_dir<a class="anchor" aria-label="anchor" href="#arg-output-dir"></a></dt>

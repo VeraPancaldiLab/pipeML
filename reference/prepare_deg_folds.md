@@ -100,5 +100,6 @@ SDs of the training samples, multiplied by the sign of its fold change
 if (FALSE) { # \dontrun{
 res <- train_models(expression, target_var = response, task_type = "classification", positive_class = "R",
                     custom_features = prepare_deg_folds(enrichment = "ORA", gene_sets = hallmarks))
+compute_prediction(res, expression_test, target_var = response_test)
 } # }
 ```

@@ -90,5 +90,6 @@ out, as in GSVA; a gene set is scored if it has between `min_size` and
 if (FALSE) { # \dontrun{
 res <- train_models(expression, target_var = response, task_type = "classification", positive_class = "R",
                     custom_features = prepare_gsva_folds(hallmarks, method = "gsva"))
+compute_prediction(res, expression_test, target_var = response_test)
 } # }
 ```

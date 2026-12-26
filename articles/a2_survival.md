@@ -398,9 +398,9 @@ largest univariate C-index are used instead, with a warning.
 
 ### **Features built inside the folds**
 
-`custom_features` builds features that depend on several samples (gene
-set scores, principal components, co-expression modules…) inside each
-fold, for survival as for classification. See the [custom
+`custom_features` builds global dataset features (gene set scores,
+principal components, co-expression modules…) inside each fold, for
+survival as for classification. See the [custom
 folds](https://verapancaldilab.github.io/pipeML/articles/a5_custom_folds.md)
 and [omics fold
 functions](https://verapancaldilab.github.io/pipeML/articles/a6_omics_folds.md)

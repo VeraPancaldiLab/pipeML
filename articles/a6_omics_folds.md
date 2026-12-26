@@ -55,7 +55,9 @@ The arguments of each function are the parameters of its method (column
   model.
 
 A parameter cannot be both: name it either as an argument or in
-`tunable`. Fixed and tunable parameters can be mixed
+`tunable`. Only parameters with a single value can be tuned (not gene
+sets, networks or other objects): the function stops with the list of
+tunable ones otherwise. Fixed and tunable parameters can be mixed
 (`prepare_deg_folds(method = "limma", tunable = list(n_genes = c(20, 50)))`).
 Each tunable value multiplies the running time. The selected values are
 in `res$Custom_output$Parameters`, and what was learned on all the
@@ -75,8 +77,8 @@ training samples (rotation, modules, selected genes…) in
 | Mechanistic modeling | [`prepare_moon_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_moon_folds.md) | Seed upstream and downstream nodes, pruned network | `method`, `statistic`, `n_tfs`, `n_nodes`, `n_steps`, `n_perm`, `min_size` | log expression or counts |
 | TME features | [`prepare_easier_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_easier_folds.md) | PCA components and gene means | `scores`, `num_rounds` | TPM |
 |  | [`prepare_racing_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_racing_folds.md) | Cell-type expression profiles, expressed ligand-receptor pairs | `expr_threshold`, `zero_threshold` | TPM |
-|  | [`prepare_multideconv_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_multideconv_folds.md) | Cell type subgroups across deconvolution methods and signatures | `cells_extra`, `corr`, `corr_type`, `zero_thr`, `cv_thr` | deconvolution |
-|  | [`prepare_celltfusion_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_celltfusion_folds.md) | Cell type groups and latent factors | arguments of `CellTFusion()`, e.g. `min_module_size`, `corr` | deconvolution |
+|  | [`prepare_multideconv_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_multideconv_folds.md) | Cell type subgroups across deconvolution methods and signatures | `corr`, `corr_type`, `zero_thr`, `cv_thr` | deconvolution |
+|  | [`prepare_celltfusion_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_celltfusion_folds.md) | TF modules, cell type groups | `min_module_size`, `corr_mod`, `soft_power`, `clustering_method`, `corr`, `corr_type`, `pval`, `min_cluster_size` | deconvolution |
 
 The enrichment, differential TF and MOON functions use the outcome and
 are for classification; the others work for survival too. Give them an
@@ -333,18 +335,23 @@ res_moon$Custom_output$anchors   # TF seed nodes and their scores
 **easier**
 ([`prepare_easier_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_easier_folds.md))
 computes hallmarks of the anti-tumor immune response from bulk
-transcriptomes. Six of its nine scores are computed from each sample
-alone; the chemokine signature (first principal component), the Davoli
-immune signature (ranks across samples) and the immune resistance
-program (genes centred on the cohort mean) are learned on the training
-samples.
+transcriptomes. Three scores are global dataset features, learned on the
+training samples: the chemokine signature (first principal component),
+the Davoli immune signature (ranks across samples) and the immune
+resistance program (genes centred on the cohort mean). The others are
+per-sample features: compute them with easier and give them in
+`independent_features`.
 
 ``` r
 
-res_easier <- train_models(features_train = tpm_train, target_var = response_train,
+own <- c("CYT", "IFNy", "TLS")                     # tpm_train: samples x genes, TPM
+own_scores <- easier::compute_scores_immune_response(t(tpm_train), own)
+res_easier <- train_models(features_train = cbind(tpm_train, own_scores), target_var = response_train,
                            task_type = "classification", positive_class = "R",
                            methods = c("RIDGE", "RF"), k_folds = 3, n_rep = 1,
-                           custom_features = prepare_easier_folds())   # tpm_train: samples x genes, TPM
+                           custom_features = prepare_easier_folds(), independent_features = own)
+test <- cbind(tpm_test, easier::compute_scores_immune_response(t(tpm_test), own))  # same columns
+pred_easier <- compute_prediction(res_easier, test, target_var = response_test)
 ```
 
 **RaCInG**
@@ -361,7 +368,7 @@ fractions and expression.
 res_racing <- train_models(features_train = tpm_train, target_var = response_train,
                            task_type = "classification", positive_class = "R",
                            methods = c("RIDGE", "RF"), k_folds = 3, n_rep = 1,
-                           custom_features = prepare_racing_folds(deconv = quantiseq_fractions,
+                           custom_features = prepare_racing_folds(deconv = quantiseq_fractions, # training and test samples
                                                          tunable = list(expr_threshold = c(5, 10))))
 ```
 
@@ -394,4 +401,9 @@ res_ctf <- train_models(features_train = deconvolution_train, target_var = respo
                         methods = c("RIDGE", "RF"), k_folds = 3, n_rep = 1,
                         custom_features = prepare_celltfusion_folds(raw_counts = counts_train,
                                                      tunable = list(corr = c(0.7, 0.8))))
+pred_ctf <- compute_prediction(res_ctf, deconvolution_test, target_var = response_test)  # no counts needed
 ```
+
+TF activities computed from each sample alone and not scaled
+(e.g. `CellTFusion::compute.TFs.activity(scale = FALSE)`) can be given
+in `tfs`, so they are not recomputed in every fold.

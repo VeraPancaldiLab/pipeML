@@ -19,7 +19,6 @@
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/baseline_plots.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/bootstrap_auc.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/bootstrap_scores.html</loc></url>
-<url><loc>https://verapancaldilab.github.io/pipeML/reference/build_fold_features.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/build_stacked_model.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/build_stacked_survival.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/calculate_accuracy.html</loc></url>
@@ -46,8 +45,10 @@
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/check_sample_vectors.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/check_search.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/check_tf_options.html</loc></url>
+<url><loc>https://verapancaldilab.github.io/pipeML/reference/check_tunable.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/coldata_example.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/combat_cohort.html</loc></url>
+<url><loc>https://verapancaldilab.github.io/pipeML/reference/combine_folds.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/compare_baselines.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/comparison_table.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/compute_cindex_ci.html</loc></url>
@@ -156,11 +157,10 @@
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/risk_group_metrics.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/roc_at_grid.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/roc_points.html</loc></url>
-<url><loc>https://verapancaldilab.github.io/pipeML/reference/run_easier.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/run_fold_function.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/run_gsva.html</loc></url>
+<url><loc>https://verapancaldilab.github.io/pipeML/reference/run_models.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/run_moon.html</loc></url>
-<url><loc>https://verapancaldilab.github.io/pipeML/reference/sample_independent.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/sample_subset.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/score_gene_sets.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/score_rir.html</loc></url>
@@ -182,6 +182,7 @@
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/survival_grid.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/survival_model_fields.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/survival_model_registry.html</loc></url>
+<url><loc>https://verapancaldilab.github.io/pipeML/reference/task_fitter.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/tf_activity.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/tf_scores.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/pipeML/reference/threshold_columns.html</loc></url>

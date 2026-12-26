@@ -46,6 +46,42 @@
   features (penalized, selected and scaled), unlike `covariates`.
   Example in the custom cross-validation article (multideconv subgroups
   with immunotherapy biomarkers).
+- [`prepare_easier_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_easier_folds.md)
+  only builds the scores learned on the training samples (chemokines,
+  Davoli_IS, RIR); the per-sample easier scores (CYT, IFNy, TLS, …) are
+  given as columns of the features in `independent_features`. The
+  internal `per_sample` mechanism of the fold functions was removed.
+- `prepare_celltfusion_folds(tfs, pathways)`: precomputed TF activities
+  (not scaled, from each sample alone) are not recomputed in every fold;
+  with `batch_var` they are z-scored within the training cohorts of each
+  fold, as `CellTFusion()` does. Its `...` was replaced by the
+  `CellTFusion()` arguments that change the features, with the same
+  defaults; only those of the TF network and of the cell groups can be
+  tuned.
+- Every `prepare_*_folds()` function stops when `tunable` names an
+  argument that does not take a single value (gene sets, networks,
+  views, input matrices, …), with the list of the tunable ones. Every
+  help page has an example with
+  [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
+  and
+  [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md).
+- [`combine_folds()`](https://verapancaldilab.github.io/pipeML/reference/combine_folds.md)
+  joins several fold functions made with
+  [`fold_features()`](https://verapancaldilab.github.io/pipeML/reference/fold_features.md)
+  or `prepare_*_folds()` (e.g. multideconv subgroups and CellTFusion
+  cell groups): in each fold every one builds its global dataset
+  features on the training samples, side by side; optional `columns` per
+  function; their tunable parameters are tuned together. Per-sample
+  features stay in `independent_features`.
+- [`plot_baselines()`](https://verapancaldilab.github.io/pipeML/reference/plot_baselines.md):
+  the bars show a bracket from the main model to each baseline with the
+  difference and its significance stars; the subtitle names the test
+  (two-sided paired bootstrap, 1000 stratified resamples).
+- Classification with `custom_features` uses `ncores` (or the
+  [`future::plan()`](https://future.futureverse.org/reference/plan.html)):
+  every model of every fold is trained in parallel (XGboost and RANGER
+  with one thread each), with the same results as sequentially.
+  `future.apply` added to Imports.
 - [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
   scales the features within each cohort by default
   (`scaling = "within_cohort"`, was `"pooled"`); the deprecated

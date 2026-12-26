@@ -54,10 +54,8 @@ samples).
 
 ## Details
 
-The features given to
-[`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
-are the deconvolution matrix (samples x deconvolution features, e.g. the
-output of
+The features are the deconvolution matrix (samples x deconvolution
+features, e.g. the output of
 [`multideconv::compute.deconvolution()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.html)).
 With `batch_var`, it is given as `batch` to
 `compute.deconvolution.analysis()`.

@@ -135,7 +135,11 @@ side of 0.</p>
 <span><span class="co">#&gt; 3      size 0.9816096 0.9635993 0.9940231 0.01279095       0.001998002</span></span></code></pre></div>
 <p><code><a href="../reference/plot_baselines.html">plot_baselines()</a></code> returns two plots: the test AUROC of
 each model (<code>AUROC</code>) and their ROC curves (<code>ROC</code>),
-with 95% pointwise bands from the same bootstrap resamples.</p>
+with 95% pointwise bands from the same bootstrap resamples. In
+<code>AUROC</code>, a bracket from the main model to each baseline gives
+the difference and its significance. A difference can be significant and
+small: the test asks whether the main model is better in nearly every
+resample, not by how much.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plots</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_baselines.html">plot_baselines</a></span><span class="op">(</span><span class="va">pred</span><span class="op">)</span></span>
 <span><span class="va">plots</span><span class="op">$</span><span class="va">AUROC</span></span></code></pre></div>

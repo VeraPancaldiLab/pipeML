@@ -118,11 +118,7 @@ res <- train_models(X, target_var = data$target, task_type = "classification", p
                     methods = c("LASSO", "KNN"), k_folds = 3, n_rep = 1,
                     custom_features = pca_folds)
 #> 
-#> Running ML models with fold 1 
-#> 
-#> Running ML models with fold 2 
-#> 
-#> Running ML models with fold 3 
+#> Running 2 models in 3 folds
 #> 
 #> Running LASSO ....................
 #> 

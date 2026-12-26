@@ -15,7 +15,8 @@ compute_custom_k_fold_CV(
   tuneGrid,
   covariates = NULL,
   seed = NULL,
-  fold = 1
+  fold = 1,
+  single_thread = FALSE
 )
 ```
 
@@ -58,6 +59,12 @@ compute_custom_k_fold_CV(
 
   Position of the fold among the folds, for
   [`fit_seed()`](https://verapancaldilab.github.io/pipeML/reference/fit_seed.md).
+
+- single_thread:
+
+  Logical: xgboost and ranger use one thread (folds run on parallel
+  workers, see
+  [`run_models()`](https://verapancaldilab.github.io/pipeML/reference/run_models.md)).
 
 ## Value
 

@@ -371,10 +371,13 @@ Leave-one-dataset-out validation
 
 fold_features() turns a fit() and a project() function into
 custom_features; the prepare\_\*\_folds() functions are ready-made
-custom_features for analyses that use the other samples or the outcome
+custom_features for global dataset features; combine_folds() joins
+several of them
 
 - [`fold_features()`](https://verapancaldilab.github.io/pipeML/reference/fold_features.md)
   : Features built inside each fold from a fit and a project function
+- [`combine_folds()`](https://verapancaldilab.github.io/pipeML/reference/combine_folds.md)
+  : Combine several fold functions
 - [`prepare_pca_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_pca_folds.md)
   : Principal components computed inside each fold
 - [`prepare_nmf_folds()`](https://verapancaldilab.github.io/pipeML/reference/prepare_nmf_folds.md)

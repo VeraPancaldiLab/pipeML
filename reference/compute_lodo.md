@@ -224,11 +224,7 @@ lodo <- compute_lodo(X, target_var = y, positive_class = "1", cohort = cohort,
                      methods = "LASSO", k_folds = 3, n_rep = 1)
 #> Held-out cohort: A
 #> 
-#> Running ML models with fold 1 
-#> 
-#> Running ML models with fold 2 
-#> 
-#> Running ML models with fold 3 
+#> Running 1 models in 3 folds
 #> 
 #> Running LASSO ....................
 #> Best ML model found:  LASSO 
@@ -239,11 +235,7 @@ lodo <- compute_lodo(X, target_var = y, positive_class = "1", cohort = cohort,
 #> Prediction finished!.................................................
 #> Held-out cohort: B
 #> 
-#> Running ML models with fold 1 
-#> 
-#> Running ML models with fold 2 
-#> 
-#> Running ML models with fold 3 
+#> Running 1 models in 3 folds
 #> 
 #> Running LASSO ....................
 #> Best ML model found:  LASSO 
@@ -254,11 +246,7 @@ lodo <- compute_lodo(X, target_var = y, positive_class = "1", cohort = cohort,
 #> Prediction finished!.................................................
 #> Held-out cohort: C
 #> 
-#> Running ML models with fold 1 
-#> 
-#> Running ML models with fold 2 
-#> 
-#> Running ML models with fold 3 
+#> Running 1 models in 3 folds
 #> 
 #> Running LASSO ....................
 #> Best ML model found:  LASSO 

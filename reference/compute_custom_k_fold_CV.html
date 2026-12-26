@@ -64,7 +64,8 @@ grid on the training part of the fold and predicts the test part.</p>
 <span>  <span class="va">tuneGrid</span>,</span>
 <span>  covariates <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  fold <span class="op">=</span> <span class="fl">1</span></span>
+<span>  fold <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  single_thread <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -102,6 +103,10 @@ as supported by the <code>caret</code> package (e.g., <code>"rf"</code>, <code>"
 
 <dt id="arg-fold">fold<a class="anchor" aria-label="anchor" href="#arg-fold"></a></dt>
 <dd><p>Position of the fold among the folds, for <code><a href="fit_seed.html">fit_seed()</a></code>.</p></dd>
+
+
+<dt id="arg-single-thread">single_thread<a class="anchor" aria-label="anchor" href="#arg-single-thread"></a></dt>
+<dd><p>Logical: xgboost and ranger use one thread (folds run on parallel workers, see <code><a href="run_models.html">run_models()</a></code>).</p></dd>
 
 </dl></div>
     <div class="section level2">

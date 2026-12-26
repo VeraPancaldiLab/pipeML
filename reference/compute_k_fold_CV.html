@@ -112,8 +112,8 @@ and model selection: <code>"AUROC"</code> (default), <code>"AUPRC"</code>, <code
 
 <dt id="arg-ncores">ncores<a class="anchor" aria-label="anchor" href="#arg-ncores"></a></dt>
 <dd><p>Integer. Number of cores used for parallel computation.
-If <code>NULL</code> (default), the plan set with <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code> is used (sequential if none). Not used when
-<code>fold_construction_fun</code> is provided (the models are trained sequentially).</p></dd>
+If <code>NULL</code> (default), the plan set with <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code> is used (sequential if none). With
+<code>fold_construction_fun</code>, every model of every fold is trained in parallel (see <code><a href="run_models.html">run_models()</a></code>).</p></dd>
 
 
 <dt id="arg-return">return<a class="anchor" aria-label="anchor" href="#arg-return"></a></dt>

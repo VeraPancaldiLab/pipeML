@@ -11,8 +11,9 @@ supported, with:
 - leave-one-cohort-out cross-validation (`inner_cv`);
 
 - features built inside each fold by a user function
-  (`custom_features`), so that features that depend on the other samples
-  do not leak information from the validation samples.
+  (`custom_features`), so that global dataset features (computed from
+  several samples at once) do not leak information from the validation
+  samples.
 
 Predict new samples with
 [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md).
@@ -244,9 +245,9 @@ train_models(
 
 - custom_features:
 
-  Features built inside each fold, so that features depending on the
-  other samples are learned on the training samples of each fold only.
-  Either a fold construction function, or a list with:
+  Features built inside each fold, so that global dataset features are
+  learned on the training samples of each fold only. Either a fold
+  construction function, or a list with:
 
   - `build`: the fold construction function (see below);
 
@@ -314,9 +315,9 @@ train_models(
 - independent_features:
 
   Character. Only with `custom_features`: names of columns of
-  `features_train` that are measured on each sample alone (they do not
-  depend on the other samples), so they do not need to be built inside
-  the folds, e.g. the expression of a biomarker such as PD-L1
+  `features_train` that are per-sample features (measured on each sample
+  alone, not global dataset features), so they do not need to be built
+  inside the folds, e.g. the expression of a biomarker such as PD-L1
   (`"CD274"`), the tumour mutational burden or a score computed per
   sample. They must be numeric. The fold construction function does not
   receive them; they are added to the features it builds in each fold
@@ -345,12 +346,11 @@ train_models(
   SD: give them one cohort at a time, with enough samples. The default
   is `"none"` here but `"within_cohort"` in
   [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md):
-  in `train_models()`, any scaling makes the classification models train
-  one after another (`ncores` is not used), and SHAP values, permutation
-  importance and partial dependence are then given on the scaled
-  features. glmnet and the SVMs scale the features themselves and tree
-  models do not depend on scale; KNN does, so scale features of very
-  different ranges for it.
+  in `train_models()`, any scaling sends classification through the
+  custom-fold path, and SHAP values, permutation importance and partial
+  dependence are then given on the scaled features. glmnet and the SVMs
+  scale the features themselves and tree models do not depend on scale;
+  KNN does, so scale features of very different ranges for it.
 
 - feature_selection:
 
@@ -466,7 +466,10 @@ train_models(
   `future::plan(future::multisession, workers = 4)`, or a cluster
   scheduler with future.batchtools), and the computation is sequential
   if no plan was set. For classification with `custom_features`, the
-  models are trained sequentially and `ncores` is not used.
+  features of the folds are built first (in parallel only with
+  [`future::plan()`](https://future.futureverse.org/reference/plan.html)),
+  then every model of every fold is trained in parallel (one thread each
+  for XGboost and RANGER).
 
 - output_dir:
 

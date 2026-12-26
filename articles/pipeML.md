@@ -166,7 +166,7 @@ navigation bar:
   importance and partial dependence
 - **Multi-cohort analysis** — leave-one-dataset-out validation across
   cohorts
-- **Leakage-aware custom cross-validation** — recompute sample-dependent
+- **Leakage-aware custom cross-validation** — recompute global dataset
   features inside each fold, with or without tunable parameters, and
   write your own fold function
 - **Prebuilt fold functions for omics data** — the prebuilt fold
