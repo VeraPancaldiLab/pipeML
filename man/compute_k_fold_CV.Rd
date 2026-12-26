@@ -43,8 +43,8 @@ and model selection: \code{"AUROC"} (default), \code{"AUPRC"}, \code{"Brier"} or
 \code{dataset} with the cohort of each sample; it is removed before training.}
 
 \item{ncores}{Integer. Number of cores used for parallel computation.
-If \code{NULL} (default), the plan set with \code{future::plan()} is used (sequential if none). Not used when
-\code{fold_construction_fun} is provided (the models are trained sequentially).}
+If \code{NULL} (default), the plan set with \code{future::plan()} is used (sequential if none). With
+\code{fold_construction_fun}, every model of every fold is trained in parallel (see \code{run_models()}).}
 
 \item{return}{Logical. Whether to save the cross-validation performance plots
 in the \code{Results/} directory.}

@@ -20,7 +20,9 @@ Draws the comparison of the main model with the baselines of \code{train_models(
 models trained on shuffled labels of \code{train_models(shuffle_labels = TRUE)}:
 \itemize{
 \item bars of the test AUROC (survival: C-index) of the main model and of each baseline, with their 95\%
-bootstrap intervals, and the difference between the main model and each baseline with its p-value;
+bootstrap intervals, and a bracket from the main model to each baseline with the difference (main model minus
+baseline) and its significance (paired bootstrap test: \code{***} p < 0.001, \code{**} p < 0.01, \code{*}
+p < 0.05, \code{ns} not significant);
 \item classification: the ROC curves of the main model and of each baseline on the test samples, with 95\%
 pointwise bootstrap bands (the same resamples as the bars);
 \item survival: the Kaplan-Meier curves of the low-risk and high-risk test samples of each model (split at the

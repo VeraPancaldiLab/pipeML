@@ -16,8 +16,8 @@
 #'   (for Leave-One-Dataset-Out analyses). \code{train_data} must then contain a column named
 #'   \code{dataset} with the cohort of each sample; it is removed before training.
 #' @param ncores Integer. Number of cores used for parallel computation.
-#'   If \code{NULL} (default), the plan set with \code{future::plan()} is used (sequential if none). Not used when
-#'   \code{fold_construction_fun} is provided (the models are trained sequentially).
+#'   If \code{NULL} (default), the plan set with \code{future::plan()} is used (sequential if none). With
+#'   \code{fold_construction_fun}, every model of every fold is trained in parallel (see \code{run_models()}).
 #' @param return Logical. Whether to save the cross-validation performance plots
 #'   in the \code{Results/} directory.
 #' @param fold_construction_fun Function used to construct cross-validation folds.
@@ -162,74 +162,34 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", LODO 
     # Grid of each model, the same in all folds
     grids <- lapply(ml_models, model_grid, data = grid_data, search = search, tune_length = tune_length)
 
-
-    # Initialize master list to store everything in memory
-    models_all_folds <- vector("list", length(result_files))
-
-    # Iterate across folds and inside each subfold corresponding to each param combination (if exist)
+    ### Every fold x feature parameter combination x model is one task, run on the ncores local workers or the user's
+    # future::plan() (released also on error), so no fold waits for its slowest model. Started after the fold
+    # construction, which starts its own workers (see run_fold_function())
+    parallel <- parallel_backend(ncores)
+    tasks <- list()
     for (fold_i in seq_along(result_files)) { ### number of folds (k_fold x n_rep)
-      cat("\nRunning ML models with fold", fold_i, "\n")
-
-      result = readRDS(result_files[[fold_i]]) ## per resample
-
-      # Each fold contains multiple parameter sets (list of lists) --> fold_construction_args_tunable != NULL
-      if (!is.null(fold_construction_args_tunable)) {
-
-        models_all_params <- vector("list", length(result))
-
-        for (parameter_i in seq_along(result)) {
-
-          train_data_i <- result[[parameter_i]][["train_data"]]
-          test_data_i  <- result[[parameter_i]][["test_data"]]
-
-          # Replace in original train/test datasets
-          result[[parameter_i]][["train_data"]] <- train_data_i
-          result[[parameter_i]][["test_data"]]  <- test_data_i[, setdiff(colnames(train_data_i), "target"), drop = FALSE]
-
-          # Run all ML methods for this parameter configuration
-          models <- lapply(
-             names(ml_models),
-             function(name) {
-               do.call(compute_custom_k_fold_CV,
-                         list(processed_folds = result[[parameter_i]],
-                              ml_method = ml_models[[name]]$method,
-                              tuneGrid = grids[[name]],
-                              covariates = covariates,
-                              seed = seed, fold = fold_index(result[[parameter_i]], multifolds, fold_i)))
-            }
-        )
-
-        models_all_params[[parameter_i]] <- models
+      result <- readRDS(result_files[[fold_i]]) ## per resample
+      # With tunable arguments of the fold function, a fold holds one data set per parameter combination
+      if (is.null(fold_construction_args_tunable)) result <- list(result)
+      for (parameter_i in seq_along(result)) {
+        r <- result[[parameter_i]]
+        r[["test_data"]] <- r[["test_data"]][, setdiff(colnames(r[["train_data"]]), "target"), drop = FALSE]
+        for (name in names(ml_models)) {
+          tasks[[length(tasks) + 1]] <- list(data = r, fold = fold_index(r, multifolds, fold_i), name = name,
+                                             fold_i = fold_i, parameter_i = parameter_i)
+        }
       }
-
-      # Store all parameter results for this fold
-      models_all_folds[[fold_i]] <- models_all_params
-
-      }else { # Custom function does not have hyperparams to tune --> fold_construction_args_tunable != NULL
-        train_data_i <- result[["train_data"]]
-        test_data_i <- result[["test_data"]]
-
-        # Replace
-        result[["train_data"]] = train_data_i
-        result[["test_data"]] = test_data_i[, setdiff(colnames(train_data_i), "target"), drop = FALSE]
-
-        models = lapply(
-          names(ml_models),
-          function(name){
-            # Custom CV validation and hyperparameter tuning
-            do.call(compute_custom_k_fold_CV,
-                    list(processed_folds = result,
-                         ml_method = ml_models[[name]]$method,
-                         tuneGrid = grids[[name]],
-                         covariates = covariates,
-                         seed = seed, fold = fold_index(result, multifolds, fold_i)))
-          }
-        )
-
-        models_all_folds[[fold_i]] <- models
-      }
-
     }
+    cat("\nRunning", length(ml_models), "models in", length(result_files), "folds\n")
+    fits <- run_models(tasks, ml_models, grids, covariates, seed, parallel)
+
+    # Back to one list per fold (per parameter combination with tunable arguments), models in registry order
+    models_all_folds <- lapply(seq_along(result_files), function(fold_i) {
+      in_fold <- vapply(tasks, function(t) t$fold_i == fold_i, logical(1))
+      per_param <- split(fits[in_fold], vapply(tasks[in_fold], function(t) t$parameter_i, integer(1)))
+      per_param <- lapply(per_param, unname)
+      if (is.null(fold_construction_args_tunable)) per_param[[1]] else unname(per_param)
+    })
 
     unlink(fold_run$dir, recursive = TRUE) ## Delete the files after using them
     agg <- aggregate_results(models_all_folds, task = 'classification')
@@ -545,6 +505,7 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", LODO 
 #' @param covariates Names of the clinical covariate columns, not penalized by glmnet (\code{caret_train()}).
 #' @param seed Base seed of the run (\code{fit_seed()}); \code{NULL}: no seed is set.
 #' @param fold Position of the fold among the folds, for \code{fit_seed()}.
+#' @param single_thread Logical: xgboost and ranger use one thread (folds run on parallel workers, see \code{run_models()}).
 #'
 #' @return A list with two elements:
 #' \enumerate{
@@ -567,13 +528,16 @@ compute_k_fold_CV = function(train_data, k_folds, n_rep, metric = "AUROC", LODO 
 #' hyperparameters are selected afterwards (\code{calculate_cv_metrics()}).
 #'
 #' @keywords internal
-compute_custom_k_fold_CV <- function(processed_folds, ml_method, tuneGrid, covariates = NULL, seed = NULL, fold = 1) {
+compute_custom_k_fold_CV <- function(processed_folds, ml_method, tuneGrid, covariates = NULL, seed = NULL, fold = 1,
+                                     single_thread = FALSE) {
 
   train_data = processed_folds[["train_data"]]
   test_data = processed_folds[["test_data"]]
 
   all_preds = list()
   setting <- caret_setting_index(ml_method, tuneGrid) # seed of each grid row: that of its fit in caret's resamples
+  # One thread for the models with their own threads when the folds run on parallel workers (same results)
+  threads <- if (single_thread) switch(ml_method, xgbTree = list(nthread = 1), ranger = list(num.threads = 1))
 
   for (grid_row in seq(nrow(tuneGrid))) {
     # Extract hyperparameters
@@ -583,7 +547,7 @@ compute_custom_k_fold_CV <- function(processed_folds, ml_method, tuneGrid, covar
     # values in 'x'") gives NA predictions, so this hyperparameter combination is excluded in calculate_cv_metrics()
     # instead of stopping the run (as caret does for the resamples it runs itself).
     fitted <- tryCatch({
-      model <- suppressWarnings({caret_train(
+      model <- suppressWarnings({do.call(caret_train, c(list(
         target ~ .,
         data = train_data,
         method = ml_method,
@@ -593,8 +557,8 @@ compute_custom_k_fold_CV <- function(processed_folds, ml_method, tuneGrid, covar
                                         seeds = if (is.null(seed)) NA else list(fit_seed(seed, fold, setting[grid_row]))),
         tuneGrid = hp,
         metric = "Accuracy",
-        covariates = covariates
-      )})
+        covariates = covariates),
+        threads))})
       test_data <- test_data[, colnames(test_data) %in% model$coefnames, drop = FALSE]
       list(probs = stats::predict(model, newdata = test_data, type = "prob"),
            preds = stats::predict(model, newdata = test_data))

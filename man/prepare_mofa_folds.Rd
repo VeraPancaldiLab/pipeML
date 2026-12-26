@@ -48,6 +48,7 @@ res <- train_models(cbind(rna, methylation), target_var = response, task_type = 
                     positive_class = "R",
                     custom_features = prepare_mofa_folds(views = list(rna = colnames(rna),
                                                                       methylation = colnames(methylation))))
+compute_prediction(res, cbind(rna_test, methylation_test), target_var = response_test)
 }
 
 }

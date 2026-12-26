@@ -70,29 +70,8 @@
 #'
 #' @export
 fold_features <- function(fit, project, fixed = list(), tunable = list(), sample_data = list()) {
-  build_fold_features(fit, project, fixed, tunable, sample_data)
-}
-
-#' Fold construction function of fold_features()
-#'
-#' Internal: the body of \code{fold_features()}, with \code{per_sample} for the ready-made \code{prepare_*_folds()}
-#' functions.
-#'
-#' @inheritParams fold_features
-#' @param per_sample \code{NULL} or a function \code{function(x)} for features that each sample gets from its own
-#'   data alone (see \code{sample_independent()}). It returns one row per sample of \code{x}. It is called once on
-#'   all the training samples, before the folds, and its columns are added to those of \code{fit()} (training
-#'   samples) and \code{project()} (validation samples) in each fold; it is called on new samples by \code{test}.
-#'   \code{fit()} may then build no feature.
-#'
-#' @return As \code{fold_features()}.
-#'
-#' @keywords internal
-build_fold_features <- function(fit, project, fixed = list(), tunable = list(), sample_data = list(),
-                                per_sample = NULL) {
   if (!is.function(fit)) stop("`fit` must be a function(x, ...).\n")
   if (!is.function(project)) stop("`project` must be a function(fitted, x).\n")
-  if (!is.null(per_sample) && !is.function(per_sample)) stop("`per_sample` must be NULL or a function(x).\n")
   for (arg in c("fixed", "tunable", "sample_data")) {
     value <- get(arg)
     if (is.null(value)) value <- list()
@@ -133,7 +112,7 @@ build_fold_features <- function(fit, project, fixed = list(), tunable = list(), 
     if (nrow(features) != length(idx)) {
       stop("fit()$features has ", nrow(features), " rows for ", length(idx), " samples", label, ".\n", call. = FALSE)
     }
-    if (ncol(features) == 0 && is.null(per_sample)) stop("fit() built no feature", label, ".\n", call. = FALSE)
+    if (ncol(features) == 0) stop("fit() built no feature", label, ".\n", call. = FALSE)
     if (any(duplicated(colnames(features)))) stop("fit()$features has duplicated column names", label, ".\n", call. = FALSE)
     rownames(features) <- samples[idx]
     fitted$features <- features
@@ -162,30 +141,6 @@ build_fold_features <- function(fit, project, fixed = list(), tunable = list(), 
     out
   }
 
-  # per_sample() on samples x: features of each sample from its own data alone (NULL without per_sample)
-  run_per_sample <- function(x, label) {
-    if (is.null(per_sample)) return(NULL)
-    out <- tryCatch(as.data.frame(per_sample(x), check.names = FALSE), error = function(e) {
-      stop("per_sample() failed", label, ": ", conditionMessage(e), call. = FALSE)
-    })
-    if (nrow(out) != nrow(x)) {
-      stop("per_sample() returned ", nrow(out), " rows for ", nrow(x), " samples", label, ".\n", call. = FALSE)
-    }
-    rownames(out) <- rownames(x)
-    out
-  }
-
-  # features of fit() or project() followed by the per-sample features of the same samples (rows idx of ps)
-  add_per_sample <- function(features, ps, idx) {
-    if (is.null(ps)) return(features)
-    both <- intersect(colnames(features), colnames(ps))
-    if (length(both) > 0) stop("fit() and per_sample() both build the feature '", both[1], "'.\n", call. = FALSE)
-    cbind(features, ps[idx, , drop = FALSE])
-  }
-
-  # the per-sample features of the training samples, computed once for the folds and the final model
-  cache <- new.env()
-
   # fit() and project() get the features with their own names (e.g. gene symbols such as HLA-A); the features they
   # build are given to the models with syntactic names, as pipeML's standard path does (same mapping for all samples:
   # project() returns the columns of fit())
@@ -205,12 +160,6 @@ build_fold_features <- function(fit, project, fixed = list(), tunable = list(), 
     if (is.null(rownames(x)) || any(duplicated(rownames(x)))) rownames(x) <- paste0("Sample", seq_len(nrow(x)))
     if (!is.null(cohort)) cohort <- as.character(cohort)
     all_rows <- seq_len(nrow(x))
-    if (!is.null(per_sample) && !identical(cache$x, x)) {
-      cache$ps <- run_per_sample(x, " on the training samples")
-      check_not_outcome(cache$ps, outcome, "")
-      cache$x <- x
-    }
-    ps <- cache$ps
 
     # Final model: fit() on all the training samples, with the selected parameter values
     if (!is.null(bestune)) {
@@ -221,7 +170,7 @@ build_fold_features <- function(fit, project, fixed = list(), tunable = list(), 
       }
       fitted <- run_fit(x, all_rows, params, outcome, cohort, "")
       selected <- if (length(tunable) > 0) as.data.frame(params, check.names = FALSE) else bestune
-      return(list(cbind(syntactic(add_per_sample(fitted$features, ps, all_rows)), outcome), fitted, selected))
+      return(list(cbind(syntactic(fitted$features), outcome), fitted, selected))
     }
 
     # Folds: fit() on the training samples of each fold, project() on its validation samples, for each combination
@@ -241,9 +190,9 @@ build_fold_features <- function(fit, project, fixed = list(), tunable = list(), 
                           if (length(params) > 0) paste0(" (", paste(names(params), params, sep = " = ", collapse = ", "), ")"))
           fitted <- run_fit(x, train_idx, params, outcome, cohort, label)
           test <- run_project(fitted, x[test_idx, , drop = FALSE], if (!is.null(cohort)) cohort[test_idx], label)
-          test <- syntactic(add_per_sample(test, ps, test_idx))
+          test <- syntactic(test)
           if (survival) test <- cbind(test, outcome[test_idx, , drop = FALSE])
-          out <- list(train_data = cbind(syntactic(add_per_sample(fitted$features, ps, train_idx)),
+          out <- list(train_data = cbind(syntactic(fitted$features),
                                          outcome[train_idx, , drop = FALSE]),
                       test_data = test,
                       obs_test = if (survival) outcome[test_idx, , drop = FALSE] else outcome$target[test_idx],
@@ -276,33 +225,154 @@ build_fold_features <- function(fit, project, fixed = list(), tunable = list(), 
   test <- function(custom_output, test_data) {
     test_data <- as.data.frame(test_data, check.names = FALSE)
     features <- run_project(custom_output, test_data, NULL, " on the new samples")
-    syntactic(add_per_sample(features, run_per_sample(test_data, " on the new samples"), seq_len(nrow(test_data))))
+    syntactic(features)
   }
 
   list(build = build, test = test, tunable = if (length(tunable) > 0) tunable)
 }
 
-#' Features that each sample gets from its own data alone
+#' Combine several fold functions
 #'
-#' Internal helper of the \code{prepare_*_folds()} functions: computes the features on all the samples of \code{x}
-#' and on the first half of them (same random numbers); a feature is independent of the other samples if each sample
-#' of the first half has the same value both times. Such features have no leakage and are computed once, before the
-#' folds (\code{per_sample} of \code{build_fold_features()}).
+#' Builds the \code{custom_features} argument of \code{train_models()} and \code{compute_lodo()} from several fold
+#' functions made with \code{fold_features()} (all the \code{prepare_*_folds()} functions are), for a feature table
+#' that mixes several kinds of global dataset features (e.g. multideconv subgroups and CellTFusion cell groups). In
+#' each fold, every function builds its features on the training samples of the fold, and their features are put
+#' side by side; the same for the final model and for new samples. Per-sample features (e.g. a biomarker) are given
+#' in \code{independent_features} of \code{train_models()}, as with a single fold function.
 #'
-#' @param fun Function of \code{x} returning one row per sample.
-#' @param x Samples x variables (two samples or more).
+#' @param ... Results of \code{prepare_*_folds()} or \code{fold_features()}, two or more. Named (e.g.
+#'   \code{multideconv = prepare_multideconv_folds()}): their features are prefixed with the name (needed if two of
+#'   them build a feature with the same name).
+#' @param columns \code{NULL} (default): every function gets all the features. Or a list with, for each function,
+#'   the names of the columns of \code{features_train} it gets (they may overlap). Then every column must be given to
+#'   a function, or be in \code{independent_features} or \code{covariates}.
 #'
-#' @return The names of the columns of \code{fun(x)} that are independent of the other samples.
+#' @return A list with \code{build}, \code{test} and \code{tunable}, to give to \code{custom_features}. The tunable
+#'   parameters of the functions are tuned together (every combination); two functions cannot tune a parameter with
+#'   the same name. The custom output of the final model (\code{res$Custom_output}) is a list with the custom output
+#'   of each function.
 #'
-#' @keywords internal
-sample_independent <- function(fun, x) {
-  half <- seq_len(ceiling(nrow(x) / 2))
-  all <- as.data.frame(withr::with_seed(1, fun(x)), check.names = FALSE)
-  part <- as.data.frame(withr::with_seed(1, fun(x[half, , drop = FALSE])), check.names = FALSE)
-  same <- vapply(intersect(colnames(all), colnames(part)), function(f) {
-    isTRUE(all.equal(unname(all[half, f]), unname(part[[f]])))
-  }, logical(1))
-  names(same)[same]
+#' @examples
+#' pca_folds <- combine_folds(pca = prepare_pca_folds(n_components = 2),
+#'                            pca_unscaled = prepare_pca_folds(n_components = 2, scale = FALSE))
+#'
+#' \donttest{
+#' data <- pipeML::data_example_classification
+#' X <- data[, setdiff(colnames(data), "target")]
+#' train <- seq_len(400)
+#' set.seed(123)
+#' res <- train_models(X[train, ], target_var = data$target[train], task_type = "classification",
+#'                     positive_class = "1", methods = "LASSO", k_folds = 3, n_rep = 1, custom_features = pca_folds)
+#' compute_prediction(res, X[-train, ], target_var = data$target[-train])
+#' }
+#'
+#' @export
+combine_folds <- function(..., columns = NULL) {
+  parts <- list(...)
+  if (length(parts) < 2) stop("Give two fold functions or more to combine_folds().\n")
+  made <- vapply(parts, function(p) is.list(p) && inherits(p$build, "pipeml_fold_features") && is.function(p$test),
+                 logical(1))
+  if (!all(made)) stop("Every fold function of combine_folds() must be made with fold_features() or prepare_*_folds().\n")
+  prefixes <- if (is.null(names(parts))) rep("", length(parts)) else ifelse(names(parts) == "", "", paste0(names(parts), "_"))
+  if (!is.null(columns) && (!is.list(columns) || length(columns) != length(parts))) {
+    stop("`columns` must be a list with the columns of each fold function (", length(parts), ").\n")
+  }
+  tunable <- unlist(unname(lapply(parts, function(p) p$tunable)), recursive = FALSE)
+  if (any(duplicated(names(tunable)))) {
+    stop("Two fold functions tune the same parameter: ", paste(unique(names(tunable)[duplicated(names(tunable))]),
+                                                               collapse = ", "), ".\n")
+  }
+
+  # the columns of part i (and the outcome columns)
+  part_data <- function(data, i, outcome_cols) {
+    if (is.null(columns)) return(data)
+    missing <- setdiff(columns[[i]], colnames(data))
+    if (length(missing) > 0) stop("`columns` of fold function ", i, " not found in the features: ", paste(utils::head(missing, 3), collapse = ", "), ".\n")
+    data[, intersect(colnames(data), c(columns[[i]], outcome_cols)), drop = FALSE]
+  }
+  rename <- function(features, i) {
+    if (prefixes[i] != "") colnames(features) <- make.names(paste0(prefixes[i], colnames(features)))
+    features
+  }
+  # the features of every part side by side (each a data frame without the outcome)
+  join <- function(features) {
+    out <- do.call(cbind, unname(features))
+    if (any(duplicated(colnames(out)))) {
+      stop("Two fold functions build the feature '", colnames(out)[duplicated(colnames(out))][1],
+           "': name them in combine_folds() to prefix their features.\n", call. = FALSE)
+    }
+    out
+  }
+
+  build <- function(data, folds = NULL, bestune = NULL, cohort = NULL, ...) {
+    outcome_cols <- intersect(c("target", "time", "event"), colnames(data))
+    if (!is.null(columns)) {
+      unused <- setdiff(colnames(data), c(unlist(columns), outcome_cols))
+      if (length(unused) > 0) {
+        stop("Columns given to no fold function of combine_folds(): ", paste(utils::head(unused, 3), collapse = ", "),
+             ". Add them to `columns`, `independent_features` or `covariates`.\n", call. = FALSE)
+      }
+    }
+
+    # Final model: each part on all the training samples, with its selected parameters
+    if (!is.null(bestune)) {
+      out <- lapply(seq_along(parts), function(i) parts[[i]]$build(part_data(data, i, outcome_cols), bestune = bestune, cohort = cohort))
+      features <- join(lapply(seq_along(out), function(i) rename(out[[i]][[1]][, setdiff(colnames(out[[i]][[1]]), outcome_cols), drop = FALSE], i)))
+      selected <- if (length(tunable) > 0) {
+        do.call(cbind, unname(Filter(Negate(is.null), lapply(seq_along(out), function(i) {
+          if (length(parts[[i]]$tunable) > 0) out[[i]][[3]][, names(parts[[i]]$tunable), drop = FALSE]
+        }))))
+      } else bestune
+      return(list(cbind(features, data[, outcome_cols, drop = FALSE]), lapply(out, `[[`, 2), selected))
+    }
+
+    # Folds: each part saves its fold files in its own folder; they are joined by fold name
+    fold_sets <- lapply(seq_along(parts), function(i) {
+      dir <- file.path("Results", paste0("combine_part", i))
+      dir.create(file.path(dir, "Results"), recursive = TRUE, showWarnings = FALSE)
+      on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+      withr::with_dir(dir, parts[[i]]$build(part_data(data, i, outcome_cols), folds = folds, cohort = cohort))
+      files <- list.files(file.path(dir, "Results"), pattern = "^fold_.*\\.rds$", full.names = TRUE)
+      stats::setNames(lapply(files, function(f) {
+        fold <- readRDS(f)
+        if (!is.null(fold$train_data)) list(fold) else fold # a list per combination of the tunable parameters
+      }), basename(files))
+    })
+    for (f in names(fold_sets[[1]])) {
+      combos <- expand.grid(lapply(fold_sets, function(set) seq_along(set[[f]])))
+      joined <- lapply(seq_len(nrow(combos)), function(k) {
+        folds_k <- lapply(seq_along(parts), function(i) fold_sets[[i]][[f]][[combos[k, i]]])
+        first <- folds_k[[1]]
+        train <- join(lapply(seq_along(folds_k), function(i) {
+          d <- folds_k[[i]]$train_data
+          rename(d[, setdiff(colnames(d), outcome_cols), drop = FALSE], i)
+        }))
+        test <- join(lapply(seq_along(folds_k), function(i) {
+          d <- folds_k[[i]]$test_data
+          rename(d[, setdiff(colnames(d), outcome_cols), drop = FALSE], i)
+        }))
+        survival_cols <- intersect(c("time", "event"), colnames(first$test_data))
+        first$train_data <- cbind(train, first$train_data[, outcome_cols, drop = FALSE])
+        first$test_data <- cbind(test, first$test_data[, survival_cols, drop = FALSE])
+        if (length(tunable) > 0) {
+          first$params <- do.call(cbind, unname(Filter(Negate(is.null), lapply(folds_k, function(fk) fk$params))))
+        }
+        first
+      })
+      saveRDS(if (length(tunable) > 0) joined else joined[[1]], file.path("Results", f))
+    }
+    invisible(NULL)
+  }
+  class(build) <- c("pipeml_fold_features", class(build))
+
+  test <- function(custom_output, test_data) {
+    join(lapply(seq_along(parts), function(i) {
+      x <- if (is.null(columns)) test_data else test_data[, columns[[i]], drop = FALSE]
+      rename(parts[[i]]$test(custom_output[[i]], x), i)
+    }))
+  }
+
+  list(build = build, test = test, tunable = if (length(tunable) > 0) tunable)
 }
 
 #' Restrict an object with one entry per sample to some samples

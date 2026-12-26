@@ -40,3 +40,11 @@ The features are TF activities (samples x TFs), computed sample by sample (e.g. 
 which does not need to be done inside the folds. With \code{batch_var}, it is given as \code{batch} to
 \code{compute.WTCNA()} (consensus modules across the cohorts).
 }
+\examples{
+\dontrun{
+res <- train_models(tf_activities, target_var = response, task_type = "classification", positive_class = "R",
+                    custom_features = prepare_wtcna_folds())
+compute_prediction(res, tf_activities_test, target_var = response_test)
+}
+
+}

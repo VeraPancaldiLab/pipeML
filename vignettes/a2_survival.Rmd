@@ -219,7 +219,7 @@ Here the lasso keeps fewer than 2 features, so the 2 features with the largest u
 
 ### **Features built inside the folds**
 
-`custom_features` builds features that depend on several samples (gene set scores, principal components, co-expression modules...) inside each fold, for survival as for classification. See the [custom folds](a5_custom_folds.html) and [omics fold functions](a6_omics_folds.html) articles.
+`custom_features` builds global dataset features (gene set scores, principal components, co-expression modules...) inside each fold, for survival as for classification. See the [custom folds](a5_custom_folds.html) and [omics fold functions](a6_omics_folds.html) articles.
 
 ## **Predict on test data**
 

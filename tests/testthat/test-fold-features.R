@@ -42,45 +42,6 @@ test_that("fold_features(): fit() on the training samples of each fold, project(
   expect_equal(unname(as.matrix(cf$test(res$Custom_output, d$X[71:90, ]))), unname(expected))
 })
 
-test_that("build_fold_features(): per-sample features computed once and added to the fold features", {
-  skip_on_cran()
-  local_temp_wd()
-  d <- sim_classification(n = 90)
-  calls <- 0
-  cf <- pipeML:::build_fold_features(
-    fit = function(x) {
-      pca <- stats::prcomp(x, center = TRUE, scale. = TRUE)
-      list(features = pca$x[, 1:2], pca = pca)
-    },
-    project = function(fitted, x) stats::predict(fitted$pca, x)[, 1:2, drop = FALSE],
-    per_sample = function(x) {
-      calls <<- calls + 1
-      data.frame(total = rowSums(x))
-    })
-  set.seed(1)
-  res <- suppressWarnings(suppressMessages(train_models(d$X[1:70, ], target_var = d$y[1:70], task_type = "classification",
-                                                        positive_class = "R", methods = "LASSO",
-                                                        k_folds = 3, n_rep = 1, custom_features = cf)))
-  expect_equal(calls, 1) # once for the folds and the final model
-  expect_equal(setdiff(colnames(res$Model$trainingData), ".outcome"), c("PC1", "PC2", "total"))
-  new <- cf$test(res$Custom_output, d$X[71:90, ])
-  expect_equal(new$total, unname(rowSums(d$X[71:90, ])))
-  expect_length(predict(res, d$X[71:90, ]), 20)
-  # only per-sample features: fit() may build none
-  cf <- pipeML:::build_fold_features(fit = function(x) list(features = data.frame(row.names = rownames(x))),
-                      project = function(fitted, x) data.frame(row.names = rownames(x)),
-                      per_sample = function(x) data.frame(total = rowSums(x), first = x[[1]]))
-  res <- suppressWarnings(suppressMessages(train_models(d$X[1:70, ], target_var = d$y[1:70], task_type = "classification",
-                                                        positive_class = "R", methods = "LASSO",
-                                                        k_folds = 3, n_rep = 1, custom_features = cf)))
-  expect_length(predict(res, d$X[71:90, ]), 20)
-  expect_error(pipeML:::build_fold_features(function(x) x, function(fitted, x) x, per_sample = 1), "per_sample")
-  # sample_independent(): a per-sample score is found, a score centred on the samples is not
-  x <- d$X[1:10, ]
-  found <- pipeML:::sample_independent(function(x) data.frame(own = rowSums(x), centred = rowSums(scale(x))), x)
-  expect_equal(found, "own")
-})
-
 test_that("fold_features(): outcome, cohort and per-sample data are given to fit() for its samples only", {
   skip_on_cran()
   local_temp_wd()
@@ -355,27 +316,117 @@ test_that("prepare_easier_folds(): easier's scores on the training samples, new 
   set.seed(8)
   n <- 60
   tpm <- matrix(2^stats::rnorm(n * length(genes), 3, 2), n, dimnames = list(paste0("S", 1:n), genes))
-  scores <- c("CYT", "chemokines", "Davoli_IS", "RIR", "Tcell_inflamed")
+  scores <- c("chemokines", "Davoli_IS", "RIR")
   fit <- environment(prepare_easier_folds(scores)$build)$fit
   set.seed(1)
   utils::capture.output(ref <- suppressMessages(easier::compute_scores_immune_response(t(tpm[1:40, ]), scores, verbose = FALSE)))
   set.seed(1)
   out <- fit(x = as.data.frame(tpm[1:40, ]), scores = scores, num_rounds = 1000)
-  # CYT and Tcell_inflamed use each sample alone: found by sample_independent(), computed once, not by fit()
-  per_sample <- environment(prepare_easier_folds(scores)$build)$per_sample
-  expect_setequal(environment(per_sample)$one_sample, c("CYT", "Tcell_inflamed"))
   expect_setequal(colnames(out$features), c("chemokines", "Davoli_IS", "resF_down", "resF_up", "resF"))
-  features <- cbind(out$features, pipeML:::run_easier(tpm[1:40, ], c("CYT", "Tcell_inflamed")))
-  expect_equal(as.matrix(features[, colnames(ref)]), as.matrix(ref), ignore_attr = TRUE)
+  expect_equal(as.matrix(out$features[, colnames(ref)]), as.matrix(ref), ignore_attr = TRUE)
   # a new sample's scores do not depend on the other new samples
   new <- as.data.frame(tpm[41:60, ])
   expect_equal(pipeML:::easier_scores(out, new)[1, ], pipeML:::easier_scores(out, new[1, ]), ignore_attr = TRUE)
-  y <- ifelse(features$CYT > stats::median(features$CYT), "R", "NR")
+  # scores of one sample alone are refused: they go in independent_features
+  expect_error(prepare_easier_folds(c("CYT", "RIR")), "independent_features")
+  utils::capture.output(own <- suppressMessages(easier::compute_scores_immune_response(t(tpm), "CYT", verbose = FALSE)))
+  own <- data.frame(CYT = as.numeric(own[, "CYT"]), row.names = rownames(tpm))
+  x <- cbind(as.data.frame(tpm), own)
+  y <- ifelse(own$CYT[1:40] > stats::median(own$CYT[1:40]), "R", "NR")
   res <- suppressWarnings(suppressMessages(
-    train_models(as.data.frame(tpm[1:40, ]), target_var = y, task_type = "classification", positive_class = "R",
-                 methods = "LASSO", k_folds = 3, n_rep = 1, custom_features = prepare_easier_folds(scores, num_rounds = 50))))
-  expect_length(predict(res, new), 20)
-  expect_setequal(colnames(predict_features(res, new)), c(colnames(out$features), "CYT", "Tcell_inflamed"))
+    train_models(x[1:40, ], target_var = y, task_type = "classification", positive_class = "R",
+                 methods = "LASSO", k_folds = 3, n_rep = 1, custom_features = prepare_easier_folds(scores, num_rounds = 50),
+                 independent_features = "CYT")))
+  expect_length(predict(res, x[41:60, ]), 20)
+  expect_setequal(setdiff(colnames(res$Model$trainingData), ".outcome"), c(colnames(out$features), "CYT"))
+})
+
+test_that("custom folds: models of all folds trained in parallel give the sequential results", {
+  skip_on_cran()
+  local_temp_wd()
+  d <- sim_classification(n = 70)
+  d$X$g4 <- d$X$g1 + rnorm(70); d$X$g5 <- rnorm(70)
+  run <- function(ncores) {
+    set.seed(11)
+    suppressWarnings(suppressMessages(train_models(d$X, target_var = d$y, task_type = "classification",
+      positive_class = "R", methods = c("KNN", "RANGER", "XGboost", "LASSO", "RF"), k_folds = 3, n_rep = 1,
+      ncores = ncores, custom_features = prepare_pca_folds(tunable = list(n_components = c(2, 3))))))
+  }
+  seq_res <- run(NULL)
+  par_res <- run(2)
+  expect_setequal(par_res$CV_metrics$model, c("KNN", "RANGER", "XGboost", "LASSO", "RF")) # KNN fitted on the workers too
+  expect_equal(par_res$CV_metrics, seq_res$CV_metrics)
+  for (m in names(seq_res$ML_Models)) expect_equal(par_res$ML_Models[[m]]$pred, seq_res$ML_Models[[m]]$pred, label = m)
+})
+
+test_that("combine_folds(): several fold functions side by side, with per-sample features", {
+  skip_on_cran()
+  local_temp_wd()
+  set.seed(3)
+  n <- 90
+  X <- data.frame(a1 = rnorm(n), a2 = rnorm(n), a3 = rnorm(n), b1 = rnorm(n), b2 = rnorm(n), b3 = rnorm(n))
+  rownames(X) <- paste0("P", seq_len(n))
+  X$marker <- X$a1 + rnorm(n, sd = 0.5)
+  y <- ifelse(X$a1 + X$b1 + rnorm(n, sd = 0.7) > 0, "R", "NR")
+  a <- c("a1", "a2", "a3"); b <- c("b1", "b2", "b3")
+  cf <- combine_folds(A = prepare_pca_folds(n_components = 2), B = prepare_pca_folds(tunable = list(n_components = c(1, 2))),
+                      columns = list(a, b))
+  tr <- 1:70
+  res <- suppressWarnings(suppressMessages(train_models(X[tr, ], target_var = y[tr], task_type = "classification",
+                                                        positive_class = "R", methods = "LASSO", k_folds = 3, n_rep = 1,
+                                                        custom_features = cf, independent_features = "marker")))
+  k <- res$Custom_output$Parameters$n_components
+  expect_true(k %in% c(1, 2))
+  expect_setequal(setdiff(colnames(res$Model$trainingData), ".outcome"),
+                  c("A_PC1", "A_PC2", paste0("B_PC", seq_len(k)), "marker"))
+  # final features of each part = that part alone on its columns
+  pa <- stats::prcomp(X[tr, a], center = TRUE, scale. = TRUE)
+  expect_equal(abs(unname(res$Model$trainingData$A_PC1)), abs(unname(pa$x[, 1])))
+  # the test samples: each part projects its own columns
+  new <- predict_features(res, X[-tr, ])
+  expect_equal(abs(unname(new$A_PC1)), abs(unname(stats::predict(pa, X[-tr, a])[, 1])))
+  expect_equal(new$marker, X$marker[-tr])
+  expect_length(predict(res, X[-tr, ]), 20)
+  expect_equal(nrow(compute_prediction(res, X[-tr, ], target_var = y[-tr])$Predictions), 20)
+  # errors
+  expect_error(combine_folds(prepare_pca_folds()), "two fold functions")
+  expect_error(combine_folds(prepare_pca_folds(), function(data) NULL), "fold_features")
+  expect_error(combine_folds(prepare_pca_folds(tunable = list(n_components = 1:2)),
+                             prepare_pca_folds(tunable = list(n_components = 2:3))), "tune the same parameter")
+  expect_error(suppressMessages(train_models(X[tr, ], target_var = y[tr], task_type = "classification", positive_class = "R",
+                                             methods = "LASSO", k_folds = 3, n_rep = 1,
+                                             custom_features = combine_folds(prepare_pca_folds(2), prepare_pca_folds(2)))),
+               "name them")
+  expect_error(suppressMessages(train_models(X[tr, ], target_var = y[tr], task_type = "classification", positive_class = "R",
+                                             methods = "LASSO", k_folds = 3, n_rep = 1,
+                                             custom_features = combine_folds(A = prepare_pca_folds(2), B = prepare_pca_folds(2),
+                                                                             columns = list(a, b)))),
+               "given to no fold function")
+  # compute_lodo(): held-out cohorts built with what was learned on the others
+  cohort <- rep(c("C1", "C2", "C3"), length.out = n)
+  lodo <- suppressWarnings(suppressMessages(compute_lodo(X, target_var = y, positive_class = "R", cohort = cohort,
+                                                         methods = "LASSO", k_folds = 3, n_rep = 1, custom_features = cf,
+                                                         independent_features = "marker")))
+  expect_setequal(unique(lodo$Performance$Cohort), c("C1", "C2", "C3"))
+})
+
+test_that("prepare_*_folds(): only arguments with a single value are tunable", {
+  expect_error(prepare_pca_folds(tunable = list(n_components = 2:3, foo = 1)), "Not tunable in prepare_pca_folds\\(\\): foo")
+  expect_error(pipeML:::check_tunable(list(gene_sets = list()), c("method", "min_size"), "prepare_gsva_folds"),
+               "Not tunable in prepare_gsva_folds\\(\\): gene_sets. Tunable: method, min_size")
+  expect_true(pipeML:::check_tunable(list(method = "a"), "method", "f"))
+})
+
+test_that("prepare_celltfusion_folds(): same defaults as CellTFusion(), only network and cell group arguments tunable", {
+  skip_if_not_installed("CellTFusion")
+  ours <- formals(prepare_celltfusion_folds)
+  theirs <- formals(CellTFusion::CellTFusion)
+  shared <- setdiff(names(ours), c("raw_counts", "tunable"))
+  expect_true(all(shared %in% names(theirs)))
+  for (arg in shared) expect_identical(ours[[arg]], theirs[[arg]], label = arg)
+  expect_error(prepare_celltfusion_folds(matrix(1), tunable = list(method = c("ulm", "mlm"))), "Not tunable")
+  expect_error(prepare_celltfusion_folds(matrix(1), tfs = list(A = matrix(1))), "not a list")
+  expect_error(prepare_celltfusion_folds(matrix(1), dt = 1), "unused argument")
 })
 
 test_that("prepare_moon_folds(): TF anchors and upstream nodes chosen on the training samples", {

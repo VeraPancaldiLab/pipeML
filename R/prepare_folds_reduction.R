@@ -24,14 +24,17 @@
 #' \donttest{
 #' data <- pipeML::data_example_classification
 #' X <- data[, setdiff(colnames(data), "target")]
+#' train <- seq_len(400)
 #' set.seed(123)
-#' res <- train_models(X, target_var = data$target, task_type = "classification", positive_class = "1",
-#'                     methods = "LASSO", k_folds = 3, n_rep = 1,
+#' res <- train_models(X[train, ], target_var = data$target[train], task_type = "classification",
+#'                     positive_class = "1", methods = "LASSO", k_folds = 3, n_rep = 1,
 #'                     custom_features = prepare_pca_folds(n_components = 3))
+#' compute_prediction(res, X[-train, ], target_var = data$target[-train])
 #' }
 #'
 #' @export
 prepare_pca_folds <- function(n_components = 5, scale = TRUE, tunable = list()) {
+  check_tunable(tunable, c("n_components", "scale"), "prepare_pca_folds")
   fixed <- list(n_components = n_components, scale = scale)
   fold_features(
     fit = function(x, n_components, scale) {
@@ -69,8 +72,16 @@ prepare_pca_folds <- function(n_components = 5, scale = TRUE, tunable = list()) 
 #' @return The \code{custom_features} argument of \code{train_models()} (see \code{fold_features()}). The custom
 #'   output of the final model has \code{features} and \code{basis} (features x factors).
 #'
+#' @examples
+#' \dontrun{
+#' res <- train_models(tpm, target_var = response, task_type = "classification", positive_class = "R",
+#'                     custom_features = prepare_nmf_folds(rank = 5))
+#' compute_prediction(res, tpm_test, target_var = response_test)
+#' }
+#'
 #' @export
 prepare_nmf_folds <- function(rank = 5, method = "brunet", nrun = 1, seed = 123, tunable = list()) {
+  check_tunable(tunable, c("rank", "method", "nrun"), "prepare_nmf_folds")
   require_package("NMF", "NMF")
   require_package("nnls", "nnls")
   fixed <- list(rank = rank, method = method, nrun = nrun, seed = seed)
@@ -120,9 +131,18 @@ prepare_nmf_folds <- function(rank = 5, method = "brunet", nrun = 1, seed = 123,
 #'   output of the final model has \code{features}, \code{modules} (genes of each module) and \code{eigengenes}
 #'   (what is needed to project new samples).
 #'
+#' @examples
+#' \dontrun{
+#' res <- train_models(log_expression, target_var = response, task_type = "classification", positive_class = "R",
+#'                     custom_features = prepare_wgcna_folds(n_genes = 5000))
+#' compute_prediction(res, log_expression_test, target_var = response_test)
+#' }
+#'
 #' @export
 prepare_wgcna_folds <- function(power = 6, n_genes = 5000, min_module_size = 30, merge_cut_height = 0.25,
                                 deep_split = 2, network_type = "signed", tunable = list()) {
+  check_tunable(tunable, c("power", "n_genes", "min_module_size",
+                           "merge_cut_height", "deep_split", "network_type"), "prepare_wgcna_folds")
   require_package("WGCNA", "WGCNA")
   fixed <- list(power = power, n_genes = n_genes, min_module_size = min_module_size,
                 merge_cut_height = merge_cut_height, deep_split = deep_split, network_type = network_type)
@@ -171,9 +191,18 @@ prepare_wgcna_folds <- function(power = 6, n_genes = 5000, min_module_size = 30,
 #'   output of the final model has \code{features}, \code{modules} (TFs of each module), \code{eigengenes} and
 #'   \code{network} (the \code{compute.WTCNA()} result).
 #'
+#' @examples
+#' \dontrun{
+#' res <- train_models(tf_activities, target_var = response, task_type = "classification", positive_class = "R",
+#'                     custom_features = prepare_wtcna_folds())
+#' compute_prediction(res, tf_activities_test, target_var = response_test)
+#' }
+#'
 #' @export
 prepare_wtcna_folds <- function(min_module_size = 5, corr_mod = 0.9, corr_type = "spearman", soft_power = NULL,
                                 network_type = "signed", clustering_method = "ward.D2", tunable = list()) {
+  check_tunable(tunable, c("min_module_size", "corr_mod", "corr_type", "soft_power", "network_type",
+                           "clustering_method"), "prepare_wtcna_folds")
   require_package("CellTFusion", "VeraPancaldiLab/CellTFusion")
   fixed <- list(min_module_size = min_module_size, corr_mod = corr_mod, corr_type = corr_type,
                 soft_power = soft_power, network_type = network_type, clustering_method = clustering_method)

@@ -33,10 +33,12 @@
 #'                     positive_class = "R",
 #'                     custom_features = prepare_mofa_folds(views = list(rna = colnames(rna),
 #'                                                                       methylation = colnames(methylation))))
+#' compute_prediction(res, cbind(rna_test, methylation_test), target_var = response_test)
 #' }
 #'
 #' @export
 prepare_mofa_folds <- function(views = NULL, n_factors = 10, scale_views = FALSE, tunable = list()) {
+  check_tunable(tunable, c("n_factors", "scale_views"), "prepare_mofa_folds")
   require_package("MOFA2", "MOFA2")
   if (!is.null(views) && (!is.list(views) || is.null(names(views)) || any(duplicated(unlist(views))))) {
     stop("`views` must be a named list of column names, each column in one view only.")

@@ -5,8 +5,8 @@
 #' \itemize{
 #'   \item stratified k-fold cross-validation, stratified by cohort too when \code{batch_var} is given;
 #'   \item leave-one-cohort-out cross-validation (\code{inner_cv});
-#'   \item features built inside each fold by a user function (\code{custom_features}), so that features that
-#'     depend on the other samples do not leak information from the validation samples.
+#'   \item features built inside each fold by a user function (\code{custom_features}), so that global dataset
+#'     features (computed from several samples at once) do not leak information from the validation samples.
 #' }
 #' Predict new samples with \code{compute_prediction()}.
 #'
@@ -103,8 +103,8 @@
 #'   from the random numbers of the session (use \code{set.seed()}). LASSO and RIDGE keep \code{alpha} at 1 and 0, a
 #'   model without hyperparameters is trained once, and grids given in \code{tune_grids} or \code{custom_models} are
 #'   used as they are.
-#' @param custom_features Features built inside each fold, so that features depending on the other samples are
-#'   learned on the training samples of each fold only. Either a fold construction function, or a list with:
+#' @param custom_features Features built inside each fold, so that global dataset features are learned on the
+#'   training samples of each fold only. Either a fold construction function, or a list with:
 #'   \itemize{
 #'     \item \code{build}: the fold construction function (see below);
 #'     \item \code{test} (optional): a function \code{function(custom_output, test_data)} building the features of new
@@ -144,8 +144,8 @@
 #'   learned inside the folds, after the features are built; \code{compute_prediction()} then applies them to the
 #'   test samples.
 #' @param independent_features Character. Only with \code{custom_features}: names of columns of \code{features_train}
-#'   that are measured on each sample alone (they do not depend on the other samples), so they do not need to be
-#'   built inside the folds, e.g. the expression of a biomarker such as PD-L1 (\code{"CD274"}), the tumour mutational
+#'   that are per-sample features (measured on each sample alone, not global dataset features), so they do not need
+#'   to be built inside the folds, e.g. the expression of a biomarker such as PD-L1 (\code{"CD274"}), the tumour mutational
 #'   burden or a score computed per sample. They must be numeric. The fold construction function does not receive
 #'   them; they are added to the features it builds in each fold and to the test features, and are then used as any
 #'   other feature (imputed, selected and scaled; penalized in the glmnet models, unlike \code{covariates}). The test
@@ -159,7 +159,7 @@
 #'   \code{compute_prediction()} and \code{predict()} treat all the samples they are given as one new cohort, scaled
 #'   with its own mean and SD: give them one cohort at a time, with enough samples. The default is \code{"none"} here
 #'   but \code{"within_cohort"} in \code{compute_lodo()}: in \code{train_models()},
-#'   any scaling makes the classification models train one after another (\code{ncores} is not used), and SHAP
+#'   any scaling sends classification through the custom-fold path, and SHAP
 #'   values, permutation importance and partial dependence are then given on the scaled features. glmnet and the
 #'   SVMs scale the features themselves and tree models do not depend on scale; KNN does, so scale features of
 #'   very different ranges for it.
@@ -221,7 +221,8 @@
 #'   parallel). Default: \code{NULL}: the plan set with \code{future::plan()} is used (for example
 #'   \code{future::plan(future::multisession, workers = 4)}, or a cluster scheduler with \pkg{future.batchtools}),
 #'   and the computation is sequential if no plan was set. For classification with \code{custom_features}, the
-#'   models are trained sequentially and \code{ncores} is not used.
+#'   features of the folds are built first (in parallel only with \code{future::plan()}), then every model of every
+#'   fold is trained in parallel (one thread each for XGboost and RANGER).
 #' @param output_dir Character. Folder where the cross-validation performance plots are saved (created if
 #'   needed). \code{NULL} (default): nothing is written.
 #' @param baselines Named list of baseline models, each trained on its own variables, to show what the main model adds

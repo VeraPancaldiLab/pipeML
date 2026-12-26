@@ -44,11 +44,13 @@
 #' \dontrun{
 #' res <- train_models(expression, target_var = response, task_type = "classification", positive_class = "R",
 #'                     custom_features = prepare_deg_folds(enrichment = "ORA", gene_sets = hallmarks))
+#' compute_prediction(res, expression_test, target_var = response_test)
 #' }
 #'
 #' @export
 prepare_deg_folds <- function(method = "limma", n_genes = 50, enrichment = "none", gene_sets = NULL, n_sets = 10,
                               tunable = list()) {
+  check_tunable(tunable, c("method", "n_genes", "enrichment", "n_sets"), "prepare_deg_folds")
   check_deg_methods(unique(c(method, tunable$method)))
   enrichments <- unique(c(enrichment, tunable$enrichment))
   if (!all(enrichments %in% c("none", "ORA", "GSEA"))) stop("`enrichment` must be \"none\", \"ORA\" or \"GSEA\".")
@@ -151,11 +153,13 @@ prepare_deg_folds <- function(method = "limma", n_genes = 50, enrichment = "none
 #' \dontrun{
 #' res <- train_models(expression, target_var = response, task_type = "classification", positive_class = "R",
 #'                     custom_features = prepare_differential_TFs_folds())
+#' compute_prediction(res, expression_test, target_var = response_test)
 #' }
 #'
 #' @export
 prepare_differential_TFs_folds <- function(network = "CollecTRI", method = "limma", statistic = "consensus", n_tfs = 20,
                                   n_perm = 1000, min_size = 5, tunable = list()) {
+  check_tunable(tunable, c("method", "statistic", "n_tfs", "n_perm", "min_size"), "prepare_differential_TFs_folds")
   network <- check_tf_options(network, method, statistic, tunable)
   fixed <- list(method = method, statistic = statistic, n_tfs = n_tfs, n_perm = n_perm, min_size = min_size)
   project <- function(fitted, x) {

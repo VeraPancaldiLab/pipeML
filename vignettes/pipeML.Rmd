@@ -89,7 +89,7 @@ Step-by-step tutorials are available in the **Articles** section of the navigati
 - **Survival tasks** — the same workflow for time-to-event outcomes, with risk groups and Kaplan-Meier curves
 - **Interpreting models with SHAP values** — SHAP values, permutation importance and partial dependence
 - **Multi-cohort analysis** — leave-one-dataset-out validation across cohorts
-- **Leakage-aware custom cross-validation** — recompute sample-dependent features inside each fold, with or without tunable parameters, and write your own fold function
+- **Leakage-aware custom cross-validation** — recompute global dataset features inside each fold, with or without tunable parameters, and write your own fold function
 - **Prebuilt fold functions for omics data** — the prebuilt fold functions: method and an example for each
 - **Baselines comparisons** — comparison of the model with clinical variables or published signatures
 

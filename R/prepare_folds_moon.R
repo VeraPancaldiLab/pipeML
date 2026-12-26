@@ -51,12 +51,15 @@
 #' \dontrun{
 #' res <- train_models(expression, target_var = response, task_type = "classification", positive_class = "R",
 #'                     custom_features = prepare_moon_folds())
+#' compute_prediction(res, expression_test, target_var = response_test)
 #' }
 #'
 #' @export
 prepare_moon_folds <- function(network = "CollecTRI", tf_network = network, method = "limma",
                                statistic = "consensus", n_tfs = 20, n_nodes = 20, n_steps = 7, n_perm = 1000,
                                min_size = 5, tunable = list()) {
+  check_tunable(tunable, c("method", "statistic", "n_tfs", "n_nodes",
+                           "n_steps", "n_perm", "min_size"), "prepare_moon_folds")
   require_package("cosmosR", "cosmosR")
   if (!"moon" %in% getNamespaceExports("cosmosR")) {
     stop("prepare_moon_folds() needs cosmosR >= 1.19.1 (Bioconductor >= 3.23, R >= 4.6), which exports moon(). Install ",

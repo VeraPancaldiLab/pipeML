@@ -36,10 +36,12 @@
 #' \dontrun{
 #' res <- train_models(tpm, target_var = response, task_type = "classification", positive_class = "R",
 #'                     custom_features = prepare_racing_folds(deconv = quantiseq_fractions))
+#' compute_prediction(res, tpm_test, target_var = response_test) # quantiseq_fractions includes the test samples
 #' }
 #'
 #' @export
 prepare_racing_folds <- function(deconv, cc_network = NULL, expr_threshold = 10, zero_threshold = 1, tunable = list()) {
+  check_tunable(tunable, c("expr_threshold", "zero_threshold"), "prepare_racing_folds")
   require_package("RaCInG", "VeraPancaldiLab/RaCInG_package")
   require_package("nnls", "nnls")
   if (!is.function(deconv) && (is.null(dim(deconv)) || is.null(rownames(deconv)))) {

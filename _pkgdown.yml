@@ -77,9 +77,10 @@ reference:
 - title: Features built inside the folds
   desc: >
     fold_features() turns a fit() and a project() function into custom_features; the prepare_*_folds() functions
-    are ready-made custom_features for analyses that use the other samples or the outcome
+    are ready-made custom_features for global dataset features; combine_folds() joins several of them
   contents:
   - fold_features
+  - combine_folds
   - prepare_pca_folds
   - prepare_nmf_folds
   - prepare_wgcna_folds

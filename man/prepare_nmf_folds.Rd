@@ -40,3 +40,11 @@ samples are scored the same way. Requires the NMF and nnls packages.
 The features (samples x features) must be non-negative (e.g. expression in TPM or log2(TPM + 1), cell type proportions). Features that
 are 0 in all the training samples of a fold are left out of its factorization.
 }
+\examples{
+\dontrun{
+res <- train_models(tpm, target_var = response, task_type = "classification", positive_class = "R",
+                    custom_features = prepare_nmf_folds(rank = 5))
+compute_prediction(res, tpm_test, target_var = response_test)
+}
+
+}

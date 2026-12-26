@@ -43,3 +43,11 @@ training samples; the other samples are projected on them. Requires the WGCNA pa
 \details{
 The features are gene expression values on a log scale (e.g. log2(TPM + 1)), samples in rows.
 }
+\examples{
+\dontrun{
+res <- train_models(log_expression, target_var = response, task_type = "classification", positive_class = "R",
+                    custom_features = prepare_wgcna_folds(n_genes = 5000))
+compute_prediction(res, log_expression_test, target_var = response_test)
+}
+
+}

@@ -10,7 +10,8 @@ compute_custom_k_fold_CV(
   tuneGrid,
   covariates = NULL,
   seed = NULL,
-  fold = 1
+  fold = 1,
+  single_thread = FALSE
 )
 }
 \arguments{
@@ -33,6 +34,8 @@ as supported by the \code{caret} package (e.g., \code{"rf"}, \code{"svmRadial"},
 \item{seed}{Base seed of the run (\code{fit_seed()}); \code{NULL}: no seed is set.}
 
 \item{fold}{Position of the fold among the folds, for \code{fit_seed()}.}
+
+\item{single_thread}{Logical: xgboost and ranger use one thread (folds run on parallel workers, see \code{run_models()}).}
 }
 \value{
 A list with two elements:

@@ -70,7 +70,7 @@ pred <- compute_prediction(res, X[-train_idx, ], target_var = y[-train_idx])
 pred$Baseline_comparison[, c("Model", "Estimate", "Lower", "Upper", "Difference", "Difference_pvalue")]
 ```
 
-`plot_baselines()` returns two plots: the test AUROC of each model (`AUROC`) and their ROC curves (`ROC`), with 95% pointwise bands from the same bootstrap resamples.
+`plot_baselines()` returns two plots: the test AUROC of each model (`AUROC`) and their ROC curves (`ROC`), with 95% pointwise bands from the same bootstrap resamples. In `AUROC`, a bracket from the main model to each baseline gives the difference and its significance. A difference can be significant and small: the test asks whether the main model is better in nearly every resample, not by how much.
 
 ```{r fig-baselines, fig.cap="Figure 1. Test AUROC of the main model and of the baselines.", fig.align='center', out.width='70%'}
 plots <- plot_baselines(pred)

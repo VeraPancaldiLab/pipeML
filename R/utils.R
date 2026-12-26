@@ -28,6 +28,56 @@ parallel_backend <- function(ncores, envir = parent.frame()) {
   TRUE
 }
 
+#' Train the models of the custom folds
+#'
+#' Internal helper of \code{compute_k_fold_CV()}: trains every task (one model on one fold, for one combination of the
+#' tunable arguments of the fold function), on the workers of the backend started by \code{parallel_backend()} when
+#' \code{parallel} is \code{TRUE}, one task per worker at a time (models with the largest grids first), otherwise one
+#' after another. On the workers, xgboost and ranger use one thread each (their results do not depend on the number of
+#' threads). Each fit sets its own seed (\code{fit_seed()}), so the results do not depend on the number of workers.
+#'
+#' @param tasks List of tasks: \code{data} (fold data), \code{fold} (position of the fold, for \code{fit_seed()}) and
+#'   \code{name} (model).
+#' @param ml_models,grids Models (\code{select_ml_models()}) and their grids.
+#' @param covariates,seed As in \code{compute_custom_k_fold_CV()}.
+#' @param parallel Logical, from \code{parallel_backend()}.
+#'
+#' @return A list with the output of \code{compute_custom_k_fold_CV()} for each task, in the order of \code{tasks}.
+#'
+#' @details \code{future.seed = NULL} leaves the generator of the workers untouched (Mersenne-Twister): each fit sets
+#'   its own seed right before it. \code{future.seed = TRUE} would switch the workers to L'Ecuyer-CMRG, which
+#'   \code{set.seed()} keeps, and change the result of every model that uses random numbers.
+#'
+#' @keywords internal
+run_models <- function(tasks, ml_models, grids, covariates, seed, parallel) {
+  fit_task <- task_fitter(ml_models, grids, covariates, seed, single_thread = parallel)
+  if (!parallel) return(lapply(tasks, fit_task))
+  first <- order(-vapply(tasks, function(t) nrow(grids[[t$name]]), numeric(1)))
+  fits <- vector("list", length(tasks))
+  fits[first] <- future.apply::future_lapply(tasks[first], fit_task, future.seed = NULL, future.chunk.size = 1)
+  fits
+}
+
+#' Function training one task of run_models()
+#'
+#' Internal helper of \code{run_models()}: the returned function keeps only the models, grids, covariates and seed,
+#' so each worker receives the data of its own task and not those of every fold.
+#'
+#' @inheritParams run_models
+#' @param single_thread Logical: one thread for xgboost and ranger.
+#'
+#' @return A function of one task.
+#'
+#' @keywords internal
+task_fitter <- function(ml_models, grids, covariates, seed, single_thread) {
+  force(ml_models); force(grids); force(covariates); force(seed); force(single_thread)
+  function(task) {
+    ensure_caret() # caret attached on the workers too: its knn model calls knn3() without a namespace
+    compute_custom_k_fold_CV(task$data, ml_models[[task$name]]$method, grids[[task$name]], covariates = covariates,
+                             seed = seed, fold = task$fold, single_thread = single_thread)
+  }
+}
+
 #' Ensure the censored package is loaded
 #'
 #' Internal helper that loads the \pkg{censored} namespace, which registers the
@@ -122,7 +172,10 @@ xgbtree_model <- function() {
     }
     dtrain <- xgboost::xgb.DMatrix(x, label = y, missing = NA)
     if (!is.null(wts)) xgboost::setinfo(dtrain, "weight", wts)
-    list(booster = xgboost::xgb.train(params = params, data = dtrain, nrounds = param$nrounds, ...))
+    dots <- list(...)
+    params$nthread <- dots$nthread # one thread on parallel workers (run_models())
+    dots$nthread <- NULL
+    list(booster = do.call(xgboost::xgb.train, c(list(params = params, data = dtrain, nrounds = param$nrounds), dots)))
   }
 
   # Raw predictions of the first n_trees rounds (all rounds when NULL)

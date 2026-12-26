@@ -51,6 +51,7 @@ The features are gene expression in linear TPM, samples x genes (HGNC symbols).
 \dontrun{
 res <- train_models(tpm, target_var = response, task_type = "classification", positive_class = "R",
                     custom_features = prepare_racing_folds(deconv = quantiseq_fractions))
+compute_prediction(res, tpm_test, target_var = response_test) # quantiseq_fractions includes the test samples
 }
 
 }

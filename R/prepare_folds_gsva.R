@@ -43,10 +43,12 @@
 #' \dontrun{
 #' res <- train_models(expression, target_var = response, task_type = "classification", positive_class = "R",
 #'                     custom_features = prepare_gsva_folds(hallmarks, method = "gsva"))
+#' compute_prediction(res, expression_test, target_var = response_test)
 #' }
 #'
 #' @export
 prepare_gsva_folds <- function(gene_sets, method = "gsva", min_size = 5, max_size = 500, tunable = list()) {
+  check_tunable(tunable, c("method", "min_size", "max_size"), "prepare_gsva_folds")
   gene_sets <- load_gene_sets(gene_sets) # a named list, or a collection loaded once, before the folds
   if (!all(unique(c(method, tunable$method)) %in% c("gsva", "ssgsea", "zscore", "plage"))) {
     stop("`method` must be \"gsva\", \"ssgsea\", \"zscore\" or \"plage\".")

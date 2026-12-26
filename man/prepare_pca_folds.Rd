@@ -33,10 +33,12 @@ The features are numeric, samples x features.
 \donttest{
 data <- pipeML::data_example_classification
 X <- data[, setdiff(colnames(data), "target")]
+train <- seq_len(400)
 set.seed(123)
-res <- train_models(X, target_var = data$target, task_type = "classification", positive_class = "1",
-                    methods = "LASSO", k_folds = 3, n_rep = 1,
+res <- train_models(X[train, ], target_var = data$target[train], task_type = "classification",
+                    positive_class = "1", methods = "LASSO", k_folds = 3, n_rep = 1,
                     custom_features = prepare_pca_folds(n_components = 3))
+compute_prediction(res, X[-train, ], target_var = data$target[-train])
 }
 
 }

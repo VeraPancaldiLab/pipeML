@@ -193,7 +193,9 @@ plot_label_shuffle <- function(x) {
 #' models trained on shuffled labels of \code{train_models(shuffle_labels = TRUE)}:
 #' \itemize{
 #'   \item bars of the test AUROC (survival: C-index) of the main model and of each baseline, with their 95%
-#'     bootstrap intervals, and the difference between the main model and each baseline with its p-value;
+#'     bootstrap intervals, and a bracket from the main model to each baseline with the difference (main model minus
+#'     baseline) and its significance (paired bootstrap test: \code{***} p < 0.001, \code{**} p < 0.01, \code{*}
+#'     p < 0.05, \code{ns} not significant);
 #'   \item classification: the ROC curves of the main model and of each baseline on the test samples, with 95%
 #'     pointwise bootstrap bands (the same resamples as the bars);
 #'   \item survival: the Kaplan-Meier curves of the low-risk and high-risk test samples of each model (split at the
@@ -250,19 +252,35 @@ baseline_plots <- function(table) {
   table$Cohort <- factor(table$Cohort, levels = cohorts)
   models <- unique(table$Model)
   table$Model <- factor(table$Model, levels = models)
-  table$label <- ifelse(is.na(table$Difference), "",
-                        paste0("Diff. ", sprintf("%+.2f", table$Difference), "\np = ", signif(table$Difference_pvalue, 2)))
+  # One bracket from the main model to each baseline, stacked above the bars: difference and significance stars
+  top <- max(table$Upper, na.rm = TRUE) + 0.05
+  step <- 0.12
+  brackets <- table[!is.na(table$Difference), c("Cohort", "Model", "Difference", "Difference_pvalue")]
+  brackets$x <- as.integer(brackets$Model)
+  brackets$y <- top + step * (match(brackets$Model, models) - 2)
+  brackets$label <- paste0("Diff. ", sprintf("%+.2f", brackets$Difference), "\n",
+                           as.character(cut(brackets$Difference_pvalue, c(-Inf, 0.001, 0.01, 0.05, Inf),
+                                            c("***", "**", "*", "ns"))))
+  tick <- 0.015
+  test <- paste0("Two-sided paired bootstrap test (1000 resamples stratified by ",
+                 if (metric == "CINDEX") "event" else "class", ")\n",
+                 "*** p < 0.001, ** p < 0.01, * p < 0.05, ns: not significant\n",
+                 "Error bars: 95% bootstrap interval")
   bars <- ggplot2::ggplot(table, ggplot2::aes(x = Model, y = Estimate, fill = Model == "Main")) +
     ggplot2::geom_col(width = 0.6) +
     ggplot2::geom_errorbar(ggplot2::aes(ymin = Lower, ymax = Upper), width = 0.2, colour = "grey20") +
     ggplot2::geom_hline(yintercept = 0.5, linetype = "dashed", colour = "grey40") +
-    ggplot2::geom_text(ggplot2::aes(y = Upper, label = label), vjust = -0.3, size = 3, colour = "black") +
+    ggplot2::geom_segment(data = brackets, ggplot2::aes(x = 1, xend = x, y = y, yend = y), inherit.aes = FALSE) +
+    ggplot2::geom_segment(data = brackets, ggplot2::aes(x = 1, xend = 1, y = y, yend = y - tick), inherit.aes = FALSE) +
+    ggplot2::geom_segment(data = brackets, ggplot2::aes(x = x, xend = x, y = y, yend = y - tick), inherit.aes = FALSE) +
+    ggplot2::geom_text(data = brackets, ggplot2::aes(x = (1 + x) / 2, y = y, label = label), vjust = -0.15,
+                       size = 3, lineheight = 0.9, inherit.aes = FALSE) +
     ggplot2::scale_fill_manual(values = c(`TRUE` = "#1f78b4", `FALSE` = "grey70"), guide = "none") +
-    ggplot2::scale_y_continuous(limits = c(0, NA), expand = ggplot2::expansion(mult = c(0, 0.2))) +
+    ggplot2::scale_y_continuous(limits = c(0, top + step * (length(models) - 1)), breaks = seq(0, 1, by = 0.25),
+                                expand = ggplot2::expansion(mult = c(0, 0.02))) +
     ggplot2::facet_wrap(~Cohort, nrow = 1) +
     ggplot2::labs(x = NULL, y = paste("Test", if (metric == "CINDEX") "C-index" else metric),
-                  title = "Main model against the baseline models",
-                  subtitle = "Error bars: 95% bootstrap interval. Diff.: main model minus baseline (paired bootstrap)") +
+                  title = "Main model against the baseline models", subtitle = test) +
     ggplot2::theme_bw()
   # One colour per model, the main model in blue
   colours <- stats::setNames(c("#1f78b4", "#e66101", "#5e3c99", "#4dac26", "#d01c8b", "#7f7f7f")[seq_along(models)],
