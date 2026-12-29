@@ -65,6 +65,8 @@
 <code><a href="../reference/plot_baselines.html">plot_baselines()</a></code>: the bars show a bracket from the main model to each baseline with the difference and its significance stars; the subtitle names the test (two-sided paired bootstrap, 1000 stratified resamples).</li>
 <li>Classification with <code>custom_features</code> uses <code>ncores</code> (or the <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code>): every model of every fold is trained in parallel (XGboost and RANGER with one thread each), with the same results as sequentially. <code>future.apply</code> added to Imports.</li>
 <li>
+<code>compute_lodo(save_dir = )</code>: the results of each held-out cohort are saved as soon as it finishes, and a run that was stopped continues where it stopped (cohorts already saved are read, not trained again).</li>
+<li>
 <code><a href="../reference/compute_lodo.html">compute_lodo()</a></code> scales the features within each cohort by default (<code>scaling = "within_cohort"</code>, was <code>"pooled"</code>); the deprecated <code><a href="../reference/pipeML-deprecated.html">compute_LODO.ML()</a></code> keeps <code>"pooled"</code>.</li>
 <li>
 <code>plot_shap_summary(type = )</code> draws, besides the beeswarm plot (default), a bar plot of the mean absolute SHAP values (<code>"bar"</code>), a waterfall plot of one sample (<code>"waterfall"</code>, <code>sample</code>) and a dependence plot of one feature (<code>"dependence"</code>, <code>feature</code>). The SHAP article shows each one with its interpretation, and explains how to read a partial dependence plot.</li>

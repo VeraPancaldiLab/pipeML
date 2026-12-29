@@ -169,7 +169,9 @@ the rows of <code>features</code> (as <code>target_var</code>). The
 other arguments of <code><a href="../reference/train_models.html">train_models()</a></code> (<code>methods</code>,
 <code>metric</code>, <code>k_folds</code>, <code>n_rep</code>,
 <code>inner_cv</code>, <code>threshold</code>, <code>calibrate</code>,
-<code>stacking</code>, <code>ncores</code>…) are passed on to it.</p>
+<code>stacking</code>, <code>ncores</code>…) are passed on to it. With
+<code>save_dir</code>, each held-out cohort is saved as soon as it
+finishes, and a stopped run continues where it stopped.</p>
 <p>With <code>inner_cv = "leave_one_cohort_out"</code>, each fold of the
 inner cross-validation is one training cohort: the models are validated
 on a cohort they have not seen, as the held-out cohort will be, so the

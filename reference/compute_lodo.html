@@ -77,6 +77,7 @@ Classification (give <code>target_var</code> and <code>positive_class</code>) or
 <span>  feature_selection <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"auc"</span>, <span class="st">"lasso"</span>, <span class="st">"boruta"</span><span class="op">)</span>,</span>
 <span>  covariates <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  impute <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"median"</span><span class="op">)</span>,</span>
+<span>  save_dir <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -166,6 +167,13 @@ columns. See <code><a href="train_models.html">train_models()</a></code>. <code>
 <dd><p>Character. <code>"none"</code> (default): stops if a feature has missing values. <code>"median"</code>: missing values are
 filled with the median of the training samples of each fold, and the held-out cohort with the medians of its
 training cohorts.</p></dd>
+
+
+<dt id="arg-save-dir">save_dir<a class="anchor" aria-label="anchor" href="#arg-save-dir"></a></dt>
+<dd><p>Character. Folder where the results of each held-out cohort are saved (<code>&lt;cohort&gt;.rds</code>) as
+soon as it finishes. A cohort whose file is already there is read instead of trained again, so a run that was
+stopped continues where it stopped (with the same arguments). Each cohort then uses its own random seed, drawn at
+the start, so the results do not depend on where the run stopped. <code>NULL</code> (default): nothing is saved.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

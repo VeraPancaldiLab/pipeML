@@ -28,6 +28,7 @@ compute_lodo(
   feature_selection = c("none", "auc", "lasso", "boruta"),
   covariates = NULL,
   impute = c("none", "median"),
+  save_dir = NULL,
   ...
 )
 ```
@@ -142,6 +143,16 @@ compute_lodo(
   `"median"`: missing values are filled with the median of the training
   samples of each fold, and the held-out cohort with the medians of its
   training cohorts.
+
+- save_dir:
+
+  Character. Folder where the results of each held-out cohort are saved
+  (`<cohort>.rds`) as soon as it finishes. A cohort whose file is
+  already there is read instead of trained again, so a run that was
+  stopped continues where it stopped (with the same arguments). Each
+  cohort then uses its own random seed, drawn at the start, so the
+  results do not depend on where the run stopped. `NULL` (default):
+  nothing is saved.
 
 - ...:
 
