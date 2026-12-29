@@ -61,6 +61,10 @@
 #' @param impute Character. \code{"none"} (default): stops if a feature has missing values. \code{"median"}: missing values are
 #'   filled with the median of the training samples of each fold, and the held-out cohort with the medians of its
 #'   training cohorts.
+#' @param save_dir Character. Folder where the results of each held-out cohort are saved (\code{<cohort>.rds}) as
+#'   soon as it finishes. A cohort whose file is already there is read instead of trained again, so a run that was
+#'   stopped continues where it stopped (with the same arguments). Each cohort then uses its own random seed, drawn at
+#'   the start, so the results do not depend on where the run stopped. \code{NULL} (default): nothing is saved.
 #' @param ... Other arguments of \code{train_models()} (for example \code{inner_cv},
 #'   \code{k_folds}, \code{n_rep}, \code{methods}, \code{threshold}, \code{ncores}). With \code{output_dir}, the plots
 #'   of each held-out cohort are saved in its subfolder \code{out_<cohort>}.
@@ -115,7 +119,7 @@ compute_lodo <- function(features, target_var = NULL, positive_class = NULL, coh
                          custom_features = NULL, independent_features = NULL,
                          scaling = c("within_cohort", "pooled", "combat", "none"),
                          feature_selection = c("none", "auc", "lasso", "boruta"), covariates = NULL,
-                         impute = c("none", "median"), ...) {
+                         impute = c("none", "median"), save_dir = NULL, ...) {
   scaling <- match.arg(scaling)
   feature_selection <- match.arg(feature_selection)
   impute <- match.arg(impute)
@@ -165,12 +169,8 @@ compute_lodo <- function(features, target_var = NULL, positive_class = NULL, coh
   }
   custom$build <- fold_fun
 
-  performance <- list()
-  predictions <- list()
-  model_predictions <- list()
-  models <- list()
-  for (co in unique(cohort)) {
-    message("Held-out cohort: ", co)
+  # Training on the other cohorts, then prediction of the held-out cohort `co` by every model
+  hold_out <- function(co) {
     train <- cohort != co
     test <- cohort == co
 
@@ -199,19 +199,43 @@ compute_lodo <- function(features, target_var = NULL, positive_class = NULL, coh
                         time_var = time_var[test], event_var = event_var[test])
     })
 
-    performance[[co]] <- prediction_summary(preds, res, predicted, selected,
-                                            if (survival) survival::Surv(time_var[test], event_var[test]) else
-                                              target_var[test] == positive_class,
-                                            n_perm = 1000)
-    performance[[co]] <- cbind(Cohort = co, performance[[co]])
-    predictions[[co]] <- preds[[selected]]
-    model_predictions[[co]] <- preds
-    models[[co]] <- res
+    performance <- prediction_summary(preds, res, predicted, selected,
+                                      if (survival) survival::Surv(time_var[test], event_var[test]) else
+                                        target_var[test] == positive_class,
+                                      n_perm = 1000)
+    comparison <- NULL
     if (!is.null(res$Baselines)) {
-      comparisons[[co]] <- compare_baselines(res, prediction_scores(preds[[selected]]),
-                                             baseline_data[test, , drop = FALSE], target_var[test], time_var[test],
-                                             event_var[test])
+      comparison <- compare_baselines(res, prediction_scores(preds[[selected]]),
+                                      baseline_data[test, , drop = FALSE], target_var[test], time_var[test],
+                                      event_var[test])
     }
+    list(Performance = cbind(Cohort = co, performance), Predictions = preds[[selected]], Model_predictions = preds,
+         Model = res, Baseline_comparison = comparison)
+  }
+
+  performance <- list()
+  predictions <- list()
+  model_predictions <- list()
+  models <- list()
+  if (!is.null(save_dir)) {
+    dir.create(save_dir, recursive = TRUE, showWarnings = FALSE)
+    seeds <- stats::setNames(sample.int(1e8, length(unique(cohort))), unique(cohort))
+  }
+  for (co in unique(cohort)) {
+    file <- if (!is.null(save_dir)) file.path(save_dir, paste0(make.names(co), ".rds"))
+    if (!is.null(file) && file.exists(file)) {
+      message("Held-out cohort: ", co, " (read from ", file, ")")
+      saved <- readRDS(file)
+    } else {
+      message("Held-out cohort: ", co)
+      saved <- if (is.null(save_dir)) hold_out(co) else withr::with_seed(seeds[[co]], hold_out(co))
+      if (!is.null(file)) saveRDS(saved, file)
+    }
+    performance[[co]] <- saved$Performance
+    predictions[[co]] <- saved$Predictions
+    model_predictions[[co]] <- saved$Model_predictions
+    models[[co]] <- saved$Model
+    comparisons[[co]] <- saved$Baseline_comparison
   }
 
   performance <- do.call(rbind, performance)

@@ -42,6 +42,8 @@
 * Classification with `custom_features` uses `ncores` (or the `future::plan()`): every model of every fold is trained
   in parallel (XGboost and RANGER with one thread each), with the same results as sequentially. `future.apply` added
   to Imports.
+* `compute_lodo(save_dir = )`: the results of each held-out cohort are saved as soon as it finishes, and a run that
+  was stopped continues where it stopped (cohorts already saved are read, not trained again).
 * `compute_lodo()` scales the features within each cohort by default (`scaling = "within_cohort"`, was `"pooled"`);
   the deprecated `compute_LODO.ML()` keeps `"pooled"`.
 * `plot_shap_summary(type = )` draws, besides the beeswarm plot (default), a bar plot of the mean absolute SHAP

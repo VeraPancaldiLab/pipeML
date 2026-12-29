@@ -120,6 +120,23 @@ test_that("compute_lodo(): one held-out prediction per cohort, everything learne
   expect_length(list.files(), 0) # nothing written to the working directory
 })
 
+test_that("compute_lodo(save_dir): each held-out cohort saved, a stopped run continues with the same results", {
+  skip_on_cran()
+  local_temp_wd()
+  d <- make_cohorts()
+  y <- ifelse(d$y, "R", "NR")
+  run <- function() suppressWarnings(compute_lodo(d$X, target_var = y, positive_class = "R", cohort = d$cohort,
+                                                  methods = "KNN", k_folds = 2, n_rep = 1, save_dir = "lodo"))
+  set.seed(1)
+  full <- run()
+  expect_setequal(list.files("lodo"), c("A.rds", "B.rds", "C.rds"))
+  unlink("lodo/B.rds") # as if the run had stopped during cohort B
+  set.seed(1)
+  expect_message(resumed <- run(), "Held-out cohort: A (read from", fixed = TRUE)
+  expect_equal(resumed$Performance, full$Performance)
+  expect_equal(resumed$Pooled_metrics, full$Pooled_metrics)
+})
+
 test_that("compute_lodo() with custom features: their test function and cohort_arg", {
   skip_on_cran()
   skip_if_not_installed("glmnet")

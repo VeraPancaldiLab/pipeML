@@ -17,6 +17,7 @@ compute_lodo(
   feature_selection = c("none", "auc", "lasso", "boruta"),
   covariates = NULL,
   impute = c("none", "median"),
+  save_dir = NULL,
   ...
 )
 }
@@ -81,6 +82,11 @@ columns. See \code{train_models()}. \code{NULL} (default): no covariates.}
 \item{impute}{Character. \code{"none"} (default): stops if a feature has missing values. \code{"median"}: missing values are
 filled with the median of the training samples of each fold, and the held-out cohort with the medians of its
 training cohorts.}
+
+\item{save_dir}{Character. Folder where the results of each held-out cohort are saved (\code{<cohort>.rds}) as
+soon as it finishes. A cohort whose file is already there is read instead of trained again, so a run that was
+stopped continues where it stopped (with the same arguments). Each cohort then uses its own random seed, drawn at
+the start, so the results do not depend on where the run stopped. \code{NULL} (default): nothing is saved.}
 
 \item{...}{Other arguments of \code{train_models()} (for example \code{inner_cv},
 \code{k_folds}, \code{n_rep}, \code{methods}, \code{threshold}, \code{ncores}). With \code{output_dir}, the plots
