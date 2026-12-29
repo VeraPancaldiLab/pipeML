@@ -13,10 +13,10 @@ Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
 Imports: 
     doFuture,
-    future.apply,
+    future.apply (>= 1.21.0),
     dplyr,
     foreach,
-    future,
+    future (>= 1.80.0),
     caret,
     ggplot2,
     grDevices,

@@ -59,6 +59,9 @@
 
 ## Bug fixes
 
+* Parallel runs need `future (>= 1.80.0)` and `future.apply (>= 1.21.0)`: older versions (future 1.49.0 to 1.76.0)
+  sent every task to each worker, so a worker's memory grew with the number of folds x models (out of memory with
+  16 models on large data).
 * `train_models()` (classification): a model none of whose hyperparameter combinations has class probabilities in
   every fold (e.g. an SVM in small folds) is excluded with a warning; the run stopped with "No hyperparameter
   combination could compute class probabilities in every fold".
