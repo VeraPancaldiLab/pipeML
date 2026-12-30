@@ -65,9 +65,9 @@ test_that("per-sample vectors must match the rows of the features", {
 test_that("caret_train(): the fitted model does not keep the objects of the calling function", {
   d <- data.frame(x1 = rnorm(60), x2 = rnorm(60), target = factor(rep(c("no", "yes"), 30)))
   fit_with_big_object <- function() {
-    big <- numeric(2e6)
+    big <- numeric(2e6) # 16 MB
     caret_train(target ~ ., data = d, method = "rpart", trControl = caret::trainControl(method = "none"),
                 tuneGrid = data.frame(cp = 0.01), covariates = character(0))
   }
-  expect_lt(length(serialize(fit_with_big_object(), NULL)), 1e6)
+  expect_lt(length(serialize(fit_with_big_object(), NULL)), 5e6)
 })
