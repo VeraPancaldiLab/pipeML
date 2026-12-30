@@ -11,10 +11,14 @@ and keeps the caret name as the `method` of the returned object.
 ## Usage
 
 ``` r
-caret_train(..., method, covariates = NULL)
+caret_train(form, ..., method, covariates = NULL)
 ```
 
 ## Arguments
+
+- form:
+
+  Formula (`target ~ .`).
 
 - ...:
 
