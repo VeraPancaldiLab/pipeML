@@ -254,6 +254,7 @@ spls_model <- function() {
 #' \code{xgbtree_model()} and \code{method = "spls"} with \code{spls_model()}, and keeps the caret name as the
 #' \code{method} of the returned object.
 #'
+#' @param form Formula (\code{target ~ .}).
 #' @param ... Arguments passed to \code{caret::train()}.
 #' @param method Character. caret method name.
 #' @param covariates Names of the clinical covariate columns of \code{data}. With \code{method = "glmnet"} (LASSO,
@@ -263,19 +264,24 @@ spls_model <- function() {
 #' @return A caret \code{train} object.
 #'
 #' @keywords internal
-caret_train <- function(..., method, covariates = NULL) {
+caret_train <- function(form, ..., method, covariates = NULL) {
+  # The fitted model keeps the formula's environment and reaches unevaluated arguments: without these two lines, each
+  # model saved with it the whole frame of the calling function (fold models, fold function and its data; 3.9 GB per
+  # held-out cohort in a 14-model LODO)
+  environment(form) <- globalenv()
+  force(covariates)
   if (identical(method, "glmnet") && length(covariates) > 0) {
     # Columns of glmnet's x: the columns of data without the outcome, in this order
     predictors <- setdiff(colnames(list(...)$data), "target")
-    return(caret::train(..., method = method, penalty.factor = as.numeric(!predictors %in% covariates)))
+    return(caret::train(form, ..., method = method, penalty.factor = as.numeric(!predictors %in% covariates)))
   }
   if (identical(method, "spls")) {
-    fit <- caret::train(..., method = spls_model())
+    fit <- caret::train(form, ..., method = spls_model())
     fit$method <- "spls"
     return(fit)
   }
-  if (!identical(method, "xgbTree")) return(caret::train(..., method = method))
-  fit <- caret::train(..., method = xgbtree_model())
+  if (!identical(method, "xgbTree")) return(caret::train(form, ..., method = method))
+  fit <- caret::train(form, ..., method = xgbtree_model())
   fit$method <- "xgbTree"
   fit
 }

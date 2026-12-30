@@ -4,9 +4,11 @@
 \alias{caret_train}
 \title{Train a caret model, with pipeML's xgbTree and spls definitions}
 \usage{
-caret_train(..., method, covariates = NULL)
+caret_train(form, ..., method, covariates = NULL)
 }
 \arguments{
+\item{form}{Formula (\code{target ~ .}).}
+
 \item{...}{Arguments passed to \code{caret::train()}.}
 
 \item{method}{Character. caret method name.}

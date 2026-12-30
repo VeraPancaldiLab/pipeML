@@ -61,3 +61,13 @@ test_that("per-sample vectors must match the rows of the features", {
   expect_null(pipeML:::check_sample_vectors(data.frame(a = 1:4), target_var = y)) # automatic row names: not compared
   expect_error(train_models(X, target_var = rev(y), positive_class = "R"), "not in the order")
 })
+
+test_that("caret_train(): the fitted model does not keep the objects of the calling function", {
+  d <- data.frame(x1 = rnorm(60), x2 = rnorm(60), target = factor(rep(c("no", "yes"), 30)))
+  fit_with_big_object <- function() {
+    big <- numeric(2e6)
+    caret_train(target ~ ., data = d, method = "rpart", trControl = caret::trainControl(method = "none"),
+                tuneGrid = data.frame(cp = 0.01), covariates = character(0))
+  }
+  expect_lt(length(serialize(fit_with_big_object(), NULL)), 1e6)
+})

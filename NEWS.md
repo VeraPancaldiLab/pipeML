@@ -61,6 +61,7 @@
 
 ## Bug fixes
 
+* Trained models no longer keep a reference to pipeML's internal objects (every fold model, the fold function and its data): a `compute_lodo()` result saved for one held-out cohort went from 3.9 GB to the size of its models and data.
 * Parallel runs need `future (>= 1.80.0)` and `future.apply (>= 1.21.0)`: older versions (future 1.49.0 to 1.76.0)
   sent every task to each worker, so a worker's memory grew with the number of folds x models (out of memory with
   16 models on large data).
