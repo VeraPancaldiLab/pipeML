@@ -238,6 +238,7 @@ compute_lodo <- function(features, target_var = NULL, positive_class = NULL, coh
     model_predictions[[co]] <- saved$Model_predictions
     if (is.null(save_dir)) models[[co]] <- saved$Model # with save_dir, in the files only (memory)
     comparisons[[co]] <- saved$Baseline_comparison
+    rm(saved) # with save_dir, its models would stay in memory during the next cohort
   }
 
   performance <- do.call(rbind, performance)
