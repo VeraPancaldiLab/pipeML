@@ -130,6 +130,8 @@ test_that("compute_lodo(save_dir): each held-out cohort saved, a stopped run con
   set.seed(1)
   full <- run()
   expect_setequal(list.files("lodo"), c("A.rds", "B.rds", "C.rds"))
+  expect_null(full$Models) # the models are in the files only
+  expect_s3_class(readRDS("lodo/A.rds")$Model, "pipeml_fit")
   unlink("lodo/B.rds") # as if the run had stopped during cohort B
   set.seed(1)
   expect_message(resumed <- run(), "Held-out cohort: A (read from", fixed = TRUE)

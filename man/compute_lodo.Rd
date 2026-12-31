@@ -86,7 +86,9 @@ training cohorts.}
 \item{save_dir}{Character. Folder where the results of each held-out cohort are saved (\code{<cohort>.rds}) as
 soon as it finishes. A cohort whose file is already there is read instead of trained again, so a run that was
 stopped continues where it stopped (with the same arguments). Each cohort then uses its own random seed, drawn at
-the start, so the results do not depend on where the run stopped. \code{NULL} (default): nothing is saved.}
+the start, so the results do not depend on where the run stopped. The trained models are then kept only in these
+files (\code{readRDS(<file>)$Model}), not in memory: \code{Models} is \code{NULL}. \code{NULL} (default):
+nothing is saved.}
 
 \item{...}{Other arguments of \code{train_models()} (for example \code{inner_cv},
 \code{k_folds}, \code{n_rep}, \code{methods}, \code{threshold}, \code{ncores}). With \code{output_dir}, the plots
@@ -95,7 +97,7 @@ of each held-out cohort are saved in its subfolder \code{out_<cohort>}.}
 \value{
 A list with \code{Performance}, \code{Predictions} (output of \code{compute_prediction()} of the selected
 model, per cohort), \code{Model_predictions} (output of \code{compute_prediction()} per cohort and model),
-\code{Models} (output of \code{train_models()} per cohort) and \code{Pooled_metrics} (each model over all
+\code{Models} (output of \code{train_models()} per cohort; \code{NULL} with \code{save_dir}) and \code{Pooled_metrics} (each model over all
 held-out cohorts).
 
 \code{Performance} has the columns of \code{compute_prediction_models()$Summary}, with \code{Cohort} first (the
