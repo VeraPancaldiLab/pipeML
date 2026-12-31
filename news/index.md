@@ -85,6 +85,8 @@
 - `compute_lodo(save_dir = )`: the results of each held-out cohort are
   saved as soon as it finishes, and a run that was stopped continues
   where it stopped (cohorts already saved are read, not trained again).
+  The trained models are then kept in these files only, not in memory
+  (`Models` is `NULL`).
 - [`compute_lodo()`](https://verapancaldilab.github.io/pipeML/reference/compute_lodo.md)
   scales the features within each cohort by default
   (`scaling = "within_cohort"`, was `"pooled"`); the deprecated

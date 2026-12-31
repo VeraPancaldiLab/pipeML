@@ -103,7 +103,8 @@ the trained models in `lodo$Models`.
 (`methods`, `metric`, `k_folds`, `n_rep`, `inner_cv`, `threshold`,
 `calibrate`, `stacking`, `ncores`…) are passed on to it. With
 `save_dir`, each held-out cohort is saved as soon as it finishes, and a
-stopped run continues where it stopped.
+stopped run continues where it stopped; the trained models are then kept
+in these files only (`lodo$Models` is `NULL`).
 
 With `inner_cv = "leave_one_cohort_out"`, each fold of the inner
 cross-validation is one training cohort: the models are validated on a

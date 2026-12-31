@@ -171,7 +171,9 @@ other arguments of <code><a href="../reference/train_models.html">train_models()
 <code>inner_cv</code>, <code>threshold</code>, <code>calibrate</code>,
 <code>stacking</code>, <code>ncores</code>…) are passed on to it. With
 <code>save_dir</code>, each held-out cohort is saved as soon as it
-finishes, and a stopped run continues where it stopped.</p>
+finishes, and a stopped run continues where it stopped; the trained
+models are then kept in these files only (<code>lodo$Models</code> is
+<code>NULL</code>).</p>
 <p>With <code>inner_cv = "leave_one_cohort_out"</code>, each fold of the
 inner cross-validation is one training cohort: the models are validated
 on a cohort they have not seen, as the held-out cohort will be, so the

@@ -173,7 +173,9 @@ training cohorts.</p></dd>
 <dd><p>Character. Folder where the results of each held-out cohort are saved (<code>&lt;cohort&gt;.rds</code>) as
 soon as it finishes. A cohort whose file is already there is read instead of trained again, so a run that was
 stopped continues where it stopped (with the same arguments). Each cohort then uses its own random seed, drawn at
-the start, so the results do not depend on where the run stopped. <code>NULL</code> (default): nothing is saved.</p></dd>
+the start, so the results do not depend on where the run stopped. The trained models are then kept only in these
+files (<code>readRDS(&lt;file&gt;)$Model</code>), not in memory: <code>Models</code> is <code>NULL</code>. <code>NULL</code> (default):
+nothing is saved.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -186,7 +188,7 @@ of each held-out cohort are saved in its subfolder <code>out_&lt;cohort&gt;</cod
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with <code>Performance</code>, <code>Predictions</code> (output of <code><a href="compute_prediction.html">compute_prediction()</a></code> of the selected
 model, per cohort), <code>Model_predictions</code> (output of <code><a href="compute_prediction.html">compute_prediction()</a></code> per cohort and model),
-<code>Models</code> (output of <code><a href="train_models.html">train_models()</a></code> per cohort) and <code>Pooled_metrics</code> (each model over all
+<code>Models</code> (output of <code><a href="train_models.html">train_models()</a></code> per cohort; <code>NULL</code> with <code>save_dir</code>) and <code>Pooled_metrics</code> (each model over all
 held-out cohorts).</p>
 <p><code>Performance</code> has the columns of <code>compute_prediction_models()$Summary</code>, with <code>Cohort</code> first (the
 held-out cohort is the test set) and one row per model: <code>Model</code>, <code>Selected</code>, the

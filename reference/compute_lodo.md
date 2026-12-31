@@ -151,8 +151,9 @@ compute_lodo(
   already there is read instead of trained again, so a run that was
   stopped continues where it stopped (with the same arguments). Each
   cohort then uses its own random seed, drawn at the start, so the
-  results do not depend on where the run stopped. `NULL` (default):
-  nothing is saved.
+  results do not depend on where the run stopped. The trained models are
+  then kept only in these files (`readRDS(<file>)$Model`), not in
+  memory: `Models` is `NULL`. `NULL` (default): nothing is saved.
 
 - ...:
 
@@ -170,7 +171,8 @@ of the selected model, per cohort), `Model_predictions` (output of
 [`compute_prediction()`](https://verapancaldilab.github.io/pipeML/reference/compute_prediction.md)
 per cohort and model), `Models` (output of
 [`train_models()`](https://verapancaldilab.github.io/pipeML/reference/train_models.md)
-per cohort) and `Pooled_metrics` (each model over all held-out cohorts).
+per cohort; `NULL` with `save_dir`) and `Pooled_metrics` (each model
+over all held-out cohorts).
 
 `Performance` has the columns of `compute_prediction_models()$Summary`,
 with `Cohort` first (the held-out cohort is the test set) and one row
